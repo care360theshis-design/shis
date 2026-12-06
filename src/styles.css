@@ -158,3 +158,13 @@ html.lg-site-dark .lg-app .shis-rail .prefs-menu summary{color:#f6f3ea}
 html.plain-cursor.has-glass-cursor,html.plain-cursor.has-glass-cursor *{cursor:auto!important}
 html.plain-cursor.has-glass-cursor :is(a,button,summary,label,select,[role=button]){cursor:pointer!important}
 html.plain-cursor .cursor-follower,html.plain-cursor .shis-click{display:none!important}
+
+@media (min-width:640px){
+.site-nav-bar{width:clamp(9.5rem,20vw,13rem)!important;overflow-x:hidden!important}
+.site-nav-bar .site-nav{min-width:0}
+.site-nav-bar a,.site-nav-bar button,.site-nav-bar summary,.site-nav-bar .site-nav-out{min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:.88rem}
+.site-nav-bar .prefs-menu{min-width:0;max-width:100%}
+.site-nav-bar .prefs-panel{min-width:0;padding:.4rem .5rem .6rem}
+.site-nav-bar .prefs-panel label,.site-nav-bar .prefs-panel select{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+}
+.site-nav-bar .prefs-menu summary .shis-rail-label{display:inline!important}

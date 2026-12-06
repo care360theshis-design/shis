@@ -12,7 +12,7 @@ export function applyPrefs(theme: ShisTheme, lang: ShisLang) {
 }
 
 export function applyCursor(plain: boolean) {
-  localStorage.setItem("shis-cursor", plain ? "plain" : "glass");
+  localStorage.setItem("shis-pointer", plain ? "plain" : "glass");
   document.documentElement.classList.toggle("plain-cursor", plain);
   window.dispatchEvent(new CustomEvent("shis-prefs", { detail: { cursor: plain ? "plain" : "glass" } }));
 }
@@ -23,7 +23,7 @@ export function PrefsApply() {
     const dark = localStorage.getItem("shis-theme") === "dark";
     document.documentElement.classList.toggle("lg-site-dark", dark);
     document.documentElement.lang = localStorage.getItem("shis-lang") === "hi" ? "hi" : "en";
-    document.documentElement.classList.toggle("plain-cursor", localStorage.getItem("shis-cursor") === "plain");
+    document.documentElement.classList.toggle("plain-cursor", localStorage.getItem("shis-pointer") === "plain");
   }, []);
   return null;
 }
@@ -35,7 +35,7 @@ export function PrefsMenu({ className = "" }: { className?: string }) {
   const [plain, setPlain] = useState(false);
 
   useEffect(() => {
-    setPlain(localStorage.getItem("shis-cursor") === "plain");
+    setPlain(localStorage.getItem("shis-pointer") === "plain");
     setTheme(localStorage.getItem("shis-theme") === "dark" ? "dark" : "light");
     setLang(localStorage.getItem("shis-lang") === "hi" ? "hi" : "en");
     const onPrefs = (event: Event) => {
@@ -103,7 +103,7 @@ export function PrefsMenu({ className = "" }: { className?: string }) {
 /** Mouse pointer choice for the staff and parent sidebars. */
 export function CursorChoice({ hindi = false }: { hindi?: boolean }) {
   const [plain, setPlain] = useState(false);
-  useEffect(() => setPlain(localStorage.getItem("shis-cursor") === "plain"), []);
+  useEffect(() => setPlain(localStorage.getItem("shis-pointer") === "plain"), []);
   const pick = (next: boolean) => { setPlain(next); applyCursor(next); };
   return (
     <div className="cursor-choice grid gap-1 text-xs">
