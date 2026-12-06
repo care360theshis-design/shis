@@ -11,12 +11,19 @@ export function applyPrefs(theme: ShisTheme, lang: ShisLang) {
   window.dispatchEvent(new CustomEvent("shis-prefs", { detail: { theme, lang } }));
 }
 
+export function applyCursor(plain: boolean) {
+  localStorage.setItem("shis-cursor", plain ? "plain" : "glass");
+  document.documentElement.classList.toggle("plain-cursor", plain);
+  window.dispatchEvent(new CustomEvent("shis-prefs", { detail: { cursor: plain ? "plain" : "glass" } }));
+}
+
 /** Applies the saved look once, on every page, even before a menu is opened. */
 export function PrefsApply() {
   useEffect(() => {
     const dark = localStorage.getItem("shis-theme") === "dark";
     document.documentElement.classList.toggle("lg-site-dark", dark);
     document.documentElement.lang = localStorage.getItem("shis-lang") === "hi" ? "hi" : "en";
+    document.documentElement.classList.toggle("plain-cursor", localStorage.getItem("shis-cursor") === "plain");
   }, []);
   return null;
 }
@@ -25,13 +32,17 @@ export function PrefsApply() {
 export function PrefsMenu({ className = "" }: { className?: string }) {
   const [theme, setTheme] = useState<ShisTheme>("light");
   const [lang, setLang] = useState<ShisLang>("en");
+  const [plain, setPlain] = useState(false);
 
   useEffect(() => {
+    setPlain(localStorage.getItem("shis-cursor") === "plain");
     setTheme(localStorage.getItem("shis-theme") === "dark" ? "dark" : "light");
     setLang(localStorage.getItem("shis-lang") === "hi" ? "hi" : "en");
     const onPrefs = (event: Event) => {
       const detail = (event as CustomEvent<{ theme?: ShisTheme; lang?: ShisLang }>).detail;
       if (detail?.theme === "dark" || detail?.theme === "light") setTheme(detail.theme);
+      const c = (detail as { cursor?: string } | undefined)?.cursor;
+      if (c === "plain" || c === "glass") setPlain(c === "plain");
       if (detail?.lang === "hi" || detail?.lang === "en") setLang(detail.lang);
     };
     window.addEventListener("shis-prefs", onPrefs);
@@ -77,7 +88,30 @@ export function PrefsMenu({ className = "" }: { className?: string }) {
             <option value="hi">हिन्दी</option>
           </select>
         </label>
+        <label>
+          {hi ? "माउस" : "Mouse pointer"}
+          <select value={plain ? "plain" : "glass"} onChange={(event) => { const next = event.target.value === "plain"; setPlain(next); applyCursor(next); }}>
+            <option value="glass">{hi ? "ग्लास (नया)" : "Glass (new)"}</option>
+            <option value="plain">{hi ? "सामान्य (पुराना)" : "Classic (old)"}</option>
+          </select>
+        </label>
       </div>
     </details>
+  );
+}
+
+/** Mouse pointer choice for the staff and parent sidebars. */
+export function CursorChoice({ hindi = false }: { hindi?: boolean }) {
+  const [plain, setPlain] = useState(false);
+  useEffect(() => setPlain(localStorage.getItem("shis-cursor") === "plain"), []);
+  const pick = (next: boolean) => { setPlain(next); applyCursor(next); };
+  return (
+    <div className="cursor-choice grid gap-1 text-xs">
+      <p className="font-semibold">{hindi ? "माउस" : "Mouse pointer"}</p>
+      <div className="grid grid-cols-2 gap-1">
+        <button type="button" aria-pressed={!plain} onClick={() => pick(false)} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${!plain ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70 text-slate-600"}`}>{hindi ? "ग्लास" : "Glass"}</button>
+        <button type="button" aria-pressed={plain} onClick={() => pick(true)} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${plain ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70 text-slate-600"}`}>{hindi ? "पुराना" : "Classic"}</button>
+      </div>
+    </div>
   );
 }

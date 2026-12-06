@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { applyPrefs } from "@/components/prefs-corner";
+import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import {
   Activity,
   Bell,
@@ -1082,6 +1082,7 @@ export function AdminDesk() {
                   <button type="button" onClick={() => { setLang("hi"); applyPrefs(theme, "hi"); }} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${lang === "hi" ? "border-amber-300 bg-white text-[#1e4d3a]" : dark ? "border-white/20 bg-transparent text-white" : "border-transparent bg-white/70 text-slate-600"}`}>हिन्दी</button>
                 </div>
               </details>
+              <CursorChoice hindi={lang === "hi"} />
             </div>
           </details>
           <Link to="/" className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[10px] font-medium lg:flex-row lg:gap-2 lg:px-3 lg:text-left lg:text-sm ${dark ? "text-white/80 hover:bg-white/10" : "text-slate-700 hover:bg-white/80"}`}>

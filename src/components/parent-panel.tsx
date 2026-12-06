@@ -1,7 +1,7 @@
 import { PrefsMenu } from "@/components/prefs-corner";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { applyPrefs } from "@/components/prefs-corner";
+import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import { type ParentAck } from "@/lib/shis/model";
 import { ackNotice, loadClassCompare, markAway, openNotices, openStaff, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
 
@@ -881,6 +881,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <button type="button" onClick={() => { setLang("en"); applyPrefs(theme, "en"); }} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${lang === "en" ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70"}`}>English</button>
                 <button type="button" onClick={() => { setLang("hi"); applyPrefs(theme, "hi"); }} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${lang === "hi" ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70"}`}>हिन्दी</button>
               </div>
+              <CursorChoice hindi={lang === "hi"} />
             </div>
           </details>
           <button type="button" onClick={() => void navigate({ to: "/" })} className={sideItem(false)}>
