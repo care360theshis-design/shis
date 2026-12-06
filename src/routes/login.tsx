@@ -1,9 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HomePage } from "@/components/home-page";
+import { ParentPanel } from "@/components/parent-panel";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({
-    meta: [{ title: "Log in · SHIS" }],
+  validateSearch: (search: Record<string, unknown>): { role?: "parent" | "staff" } => ({
+    role: search.role === "staff" ? "staff" : search.role === "parent" ? "parent" : undefined,
   }),
-  component: () => <HomePage start="parents" />,
+  head: () => ({
+    meta: [{ title: "Login · SHIS" }],
+  }),
+  component: LoginPage,
 });
+
+function LoginPage() {
+  const { role } = Route.useSearch();
+  return (
+    <div className="h-full min-h-0 overflow-hidden">
+      <ParentPanel role={role} />
+    </div>
+  );
+}

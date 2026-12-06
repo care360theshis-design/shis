@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CoreDesk } from "@/components/core-desk";
+import { AdminDesk } from "@/components/admin-desk";
 
 export const Route = createFileRoute("/console")({
   head: () => ({
     meta: [{ title: "Medical room · SHIS" }],
   }),
-  component: CoreDesk,
+  component: AdminDesk,
 });

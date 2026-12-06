@@ -1,10 +1,52 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { SiteHeader } from "@/components/site-chrome";
 import { Button } from "@/components/site-chrome";
-import { STAFF_TOKEN_KEY, addStudent, addStudents, approveVisit, loadDesk, loadPattern, loadProfile, openStaff, recordMeasure, saveAbsence, saveProfile, saveVisit, setReportAside, verifyReport, type DeskClass, type DeskReport, type DeskStudent, type DeskVisit } from "@/lib/shis/desk";
+import { addStudent, addStudents, approveVisit, loadClassReports, loadDesk, loadPattern, loadProfile, recordMeasure, saveAbsence, saveProfile, saveVisit, setReportAside, verifyReport, type ClassReport, type DeskClass, type DeskReport, type DeskStudent, type DeskVisit } from "@/lib/shis/desk";
 
 const SYMPTOMS = ["Cough", "Fever", "Headache", "Sore throat", "Stomach ache", "Cold"];
+const INJURIES = ["Cut", "Bruise", "Sprain", "Burn", "Nosebleed", "Scratch", "Swelling", "Head bump"];
 const NOTES = ["Must see a doctor", "Healthy", "Bunking", "Provided medicine and in school"] as const;
+
+function excelCell(value: string) {
+  const text = String(value)
+    .replaceAll("&", "&" + "amp;")
+    .replaceAll("<", "&" + "lt;")
+    .replaceAll(">", "&" + "gt;");
+  return `<Cell><Data ss:Type="String">${text}</Data></Cell>`;
+}
+
+function downloadExcel(filename: string, summary: string[][], visits: string[][]) {
+  const sheet = (name: string, rows: string[][]) =>
+    `<Worksheet ss:Name="${name}"><Table>${rows
+      .map((row) => `<Row>${row.map(excelCell).join("")}</Row>`)
+      .join("")}</Table></Worksheet>`;
+  const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheet("Summary", summary)}${sheet("Visits", visits)}</Workbook>`;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([xml], { type: "application/vnd.ms-excel" }));
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function reportSheets(period: string, items: ClassReport[]) {
+  const summary = [["Class", "Period", "Visits", "Class size", "Report"], ...items.map((item) => [item.classKey, period, String(item.visits), String(item.classSize), item.text])];
+  const visits = [["Class", "Date", "Admission", "Name", "Symptoms", "Injuries", "Temperature", "Note"]];
+  for (const item of items) {
+    for (const row of item.rows) {
+      visits.push([
+        item.classKey,
+        new Date(row.visitedAt).toLocaleString(),
+        row.admissionNumber,
+        row.name,
+        row.symptoms.join(", "),
+        row.injuries.join(", "),
+        row.temperature,
+        row.notes,
+      ]);
+    }
+  }
+  return { summary, visits };
+}
 
 function bothTemps(value: string, unit: "C" | "F") {
   const n = Number(value);
@@ -12,6 +54,15 @@ function bothTemps(value: string, unit: "C" | "F") {
   const c = unit === "C" ? n : ((n - 32) * 5) / 9;
   const f = unit === "F" ? n : (n * 9) / 5 + 32;
   return `${c.toFixed(1)} °C / ${f.toFixed(1)} °F`;
+}
+
+function hiddenStudent(student: { student_school_id: string; class: string; section: string }) {
+  const id = student.student_school_id.replace(/\D/g, "");
+  return id === "10482" || id === "104821" || (student.class === "8" && student.section.toUpperCase() === "B");
+}
+
+function hiddenClass(classKey: string) {
+  return classKey.replace(/\s/g, "").toUpperCase() === "8B";
 }
 
 function bmiLabel(height: string, weight: string) {
@@ -22,12 +73,13 @@ function bmiLabel(height: string, weight: string) {
 }
 
 export function CoreDesk() {
+  const navigate = useNavigate();
   const [students, setStudents] = useState<DeskStudent[]>([]);
   const [classes, setClasses] = useState<DeskClass[]>([]);
   const [visits, setVisits] = useState<DeskVisit[]>([]);
   const [reports, setReports] = useState<DeskReport[]>([]);
   const [absenceNote, setAbsenceNote] = useState("");
-  const [absenceClass, setAbsenceClass] = useState("8B");
+  const [absenceClass, setAbsenceClass] = useState("9A");
   const [absenceCount, setAbsenceCount] = useState("0");
   const [impactNote, setImpactNote] = useState("");
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -50,6 +102,9 @@ export function CoreDesk() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [symptoms, setSymptoms] = useState<string[]>([]);
+  const [otherSymptom, setOtherSymptom] = useState("");
+  const [injuries, setInjuries] = useState<string[]>([]);
+  const [otherInjury, setOtherInjury] = useState("");
   const [temperature, setTemperature] = useState("");
   const [unit, setUnit] = useState<"C" | "F">("C");
   const [notes, setNotes] = useState("");
@@ -57,39 +112,47 @@ export function CoreDesk() {
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
-  const [staffName, setStaffName] = useState("");
-  const [staffPassword, setStaffPassword] = useState("");
+  const [deskTab, setDeskTab] = useState<"students" | "visit" | "class" | "more" | "feedback">("students");
+  const [ease, setEase] = useState<number | null>(null);
+  const [easeNote, setEaseNote] = useState("");
+  const [easeSent, setEaseSent] = useState(false);
+  const [weeklyReports, setWeeklyReports] = useState<ClassReport[]>([]);
+  const [monthlyReports, setMonthlyReports] = useState<ClassReport[]>([]);
 
   async function refresh() {
-    const desk = await loadDesk();
-    setStudents(desk.students);
-    setClasses(desk.classrooms);
-    setVisits(desk.visits);
-    setReports(desk.reports);
+    const desk = await loadDesk({ data: { at: Date.now() } });
+    setStudents(desk.students.filter((student) => !hiddenStudent(student)));
+    setClasses(desk.classrooms.filter((room) => !hiddenClass(room.classKey)));
+    setVisits(desk.visits.filter((visit) => !hiddenClass(visit.class_key)));
+    setReports(desk.reports.filter((report) => !hiddenClass(report.class_key)));
     setAbsenceNote(desk.absenceNote);
     setImpactNote(String((desk.impact as { note?: string }).note ?? ""));
     setDisclaimer(desk.disclaimer);
+    const generated = await loadClassReports({ data: { at: Date.now() } }).catch(() => null);
+    setWeeklyReports((generated?.weekly ?? []).filter((item) => !hiddenClass(item.classKey)));
+    setMonthlyReports((generated?.monthly ?? []).filter((item) => !hiddenClass(item.classKey)));
   }
 
   useEffect(() => {
-    if (sessionStorage.getItem("shis-staff") === "open" && sessionStorage.getItem(STAFF_TOKEN_KEY)) setOpened(true);
-  }, []);
+    if (sessionStorage.getItem("shis-staff") === "open") setOpened(true);
+    else void navigate({ to: "/" });
+  }, [navigate]);
 
   useEffect(() => {
     if (!opened) return;
     void refresh().catch((err: Error) => setError(err.message));
   }, [opened]);
 
+  const selected = students.find((student) => student.student_school_id === selectedId);
+
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return students;
+    if (!q || (selected && q === selected.name.trim().toLowerCase())) return [];
     return students.filter((student) => {
       const label = `${student.student_school_id} ${student.name} ${student.class}${student.section}`.toLowerCase();
       return label.includes(q);
     });
-  }, [query, students]);
-
-  const selected = students.find((student) => student.student_school_id === selectedId);
+  }, [query, students, selected]);
 
   function toggleSymptom(symptom: string) {
     setSymptoms((current) =>
@@ -103,8 +166,8 @@ export function CoreDesk() {
       setError("Choose a student first.");
       return;
     }
-    if (symptoms.length === 0) {
-      setError("Choose at least one symptom.");
+    if (symptoms.length === 0 && injuries.length === 0) {
+      setError("Choose at least one symptom or injury.");
       return;
     }
     if (!notes) {
@@ -124,17 +187,23 @@ export function CoreDesk() {
         data: {
           studentSchoolId: selected.student_school_id,
           symptoms,
+          injuries,
           temperature: shownTemp,
           notes,
           action: "Recorded in the medical room",
         },
       })) as { classKey?: string; risk?: { label?: string }; parentNotified?: boolean; bunking?: { review?: boolean; text?: string } };
       setSymptoms([]);
+      setOtherSymptom("");
+      setInjuries([]);
+      setOtherInjury("");
       setTemperature("");
       setNotes("");
       if (result.bunking?.review) setBunking(result.bunking.text || "");
       setSaved(
-        `${selected.student_school_id} saved. The parent is notified. ${result.classKey ?? ""} is ${result.risk?.label ?? "updated"}.`,
+        result.parentNotified
+          ? `${selected.student_school_id} saved. The parent is notified. ${result.classKey ?? ""} is ${result.risk?.label ?? "updated"}.`
+          : `${selected.student_school_id} saved. No parent notice was sent. ${result.classKey ?? ""} is ${result.risk?.label ?? "updated"}.`,
       );
       await refresh();
       if (startedAt) {
@@ -148,98 +217,109 @@ export function CoreDesk() {
     }
   }
 
-  if (!opened) {
-    return (
-      <div className="min-h-screen">
-        <div className="h-1 bg-teal" />
-        <SiteHeader />
-        <main className="mx-auto max-w-md px-4 py-10">
-          <p className="text-sm text-teal-deep">Medical room</p>
-          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight">Authorization</h1>
-          <form
-            className="mt-6 rounded-card border border-line bg-card p-5"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              setError("");
-              try {
-                const signedIn = (await openStaff({ data: { name: staffName.trim(), password: staffPassword } })) as { token?: string };
-                sessionStorage.setItem(STAFF_TOKEN_KEY, String(signedIn.token || ""));
-                sessionStorage.setItem("shis-staff", "open");
-                setStaffPassword("");
-                setOpened(true);
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "That name and password do not open the medical room.");
-              }
-            }}
-          >
-            <label className="block text-sm">
-              Name
-              <input
-                value={staffName}
-                onChange={(event) => setStaffName(event.target.value)}
-                autoComplete="username"
-                className="mt-2 w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
-            </label>
-            <label className="mt-4 block text-sm">
-              Password
-              <input
-                value={staffPassword}
-                onChange={(event) => setStaffPassword(event.target.value)}
-                type="password"
-                autoComplete="current-password"
-                className="mt-2 w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
-            </label>
-            <Button type="submit" className="mt-4">
-              Open authorization
-            </Button>
-            <p className="mt-3 text-sm text-muted">Name admin. Password shispass.</p>
-            {error ? <p className="mt-3 text-sm text-clay">{error}</p> : null}
-          </form>
-        </main>
-      </div>
-    );
-  }
+  if (!opened) return null;
 
   return (
-    <div className="min-h-screen">
-      <div className="h-1 bg-teal" />
-      <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <p className="text-sm text-teal-deep">Medical room</p>
-        <h1 className="mt-1 font-display text-4xl font-medium tracking-tight">Classroom health</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted">
-          Find the student, record the visit, then look at the class. A flag means review recommended.
-          It is not a diagnosis.
-        </p>
-        {disclaimer ? <p className="mt-2 text-sm text-muted">{disclaimer}</p> : null}
-        {error ? <p className="mt-3 text-sm text-clay">{error}</p> : null}
-        {saved ? <p className="mt-3 text-sm text-teal-deep">{saved}</p> : null}
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#f6f3ea]">
+      <div className="h-1 shrink-0 bg-gradient-to-r from-sky-400 via-fuchsia-400 to-amber-300" />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <aside className="shis-side flex shrink-0 flex-col gap-2 bg-white p-2 shadow-xl">
+        <div className="mb-2 flex items-center justify-center gap-1">
+          <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
+          <img src="/care360-logo.png" alt="Care360" />
+        </div>
+        <p className="px-1 text-xs font-semibold text-slate-700">SHIS</p>
+        <p className="hidden px-1 text-xs font-semibold uppercase tracking-wide text-[#3d6a54] sm:block">Medical room</p>
+        {(
+          [
+            ["students", "Students"],
+            ["visit", "Record visit"],
+            ["class", "Class"],
+            ["more", "More"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setDeskTab(id)}
+            className={`rounded-2xl px-2 py-3 text-sm font-semibold sm:px-4 ${deskTab === id ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1c3b2e]"}`}
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setDeskTab("feedback")}
+          className={`mt-auto rounded-2xl px-2 py-3 text-sm font-semibold sm:px-4 ${deskTab === "feedback" ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1c3b2e]"}`}
+        >
+          Feedback
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            sessionStorage.removeItem("shis-staff");
+            void navigate({ to: "/" });
+          }}
+          className="rounded-2xl border border-[#1e4d3a] px-2 py-3 text-sm font-semibold text-[#1e4d3a]"
+        >
+          Sign out
+        </button>
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/" })}
+          className="rounded-2xl border border-[#1e4d3a] px-2 py-3 text-sm font-semibold text-[#1e4d3a]"
+        >
+          Home
+        </button>
+      </aside>
+      <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
+        {disclaimer ? <p className="mb-3 text-sm text-[#3d6a54]">{disclaimer}</p> : null}
+        {error ? <p className="mb-3 text-sm font-medium text-rose-600">{error}</p> : null}
+        {saved ? <p className="mb-3 text-sm font-medium text-emerald-700">{saved}</p> : null}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <form onSubmit={onSave} className="rounded-card border border-line bg-card p-5">
-            <h2 className="font-display text-2xl">1. Find the student</h2>
+        <div className="mx-auto max-w-3xl">
+          <form onSubmit={onSave} className={`rounded-3xl bg-white p-5 shadow-xl ${deskTab === "students" || deskTab === "visit" ? "" : "hidden"}`}>
+            <div className={deskTab === "students" ? "" : "hidden"}>
+            <h2 className="font-display text-2xl">Find the student</h2>
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Admission number or class"
               className="mt-3 w-full rounded-2xl border border-line bg-paper px-4 py-3"
             />
+            {selected ? (
+              <div className="mt-2 rounded-2xl bg-[#f6f3ea] px-4 py-3 text-sm text-[#1c3b2e]">
+                <p className="font-semibold">
+                  {selected.name} · {selected.student_school_id}
+                </p>
+                <p>Class — {selected.class || "Not recorded"}</p>
+                <p>Section — {selected.section || "Not recorded"}</p>
+                <p>Phone — {selected.phone || "Not recorded"}</p>
+              </div>
+            ) : null}
+            {matches.length > 0 ? (
             <div className="mt-3 grid max-h-40 gap-1 overflow-auto">
               {matches.map((student) => (
                 <button
                   key={student.id}
                   type="button"
                   className={`rounded-xl px-3 py-2 text-left text-sm ${selectedId === student.student_school_id ? "bg-teal-soft" : "hover:bg-paper"}`}
-                  onClick={() => {
-                    setSelectedId(student.student_school_id);
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    const id = student.student_school_id;
+                    setSelectedId(id);
+                    setQuery(student.name);
+                    setAdmission(id);
+                    setStudentName(student.name);
+                    setPhone(student.phone || "");
+                    setStudentClass(student.class || "");
+                    setStudentSection(student.section || "");
                     setStartedAt(Date.now());
                     setBunking("");
                     setPhoto("");
-                    void loadProfile({ data: { admissionNumber: student.student_school_id } })
+                    void loadProfile({ data: { admissionNumber: id } })
                       .then((result) => {
-                        const child = (result as { child?: { dateOfBirth?: string; gender?: string; bloodGroup?: string; heightCm?: string; weightKg?: string; medicalHistory?: string; photo?: string } }).child;
+                        const child = (result as { child?: { dateOfBirth?: string; gender?: string; bloodGroup?: string; heightCm?: string; weightKg?: string; medicalHistory?: string; photo?: string; phone?: string; class?: string; section?: string } }).child;
                         setBorn(child?.dateOfBirth || "");
                         setGender(child?.gender || "");
                         setBlood(child?.bloodGroup || "");
@@ -247,6 +327,9 @@ export function CoreDesk() {
                         setWeight(child?.weightKg || "");
                         setHistory(child?.medicalHistory || "");
                         setPhotoShown(child?.photo || "");
+                        if (child?.phone) setPhone(child.phone);
+                        if (child?.class) setStudentClass(child.class);
+                        if (child?.section) setStudentSection(child.section);
                       })
                       .catch(() => {
                         setBorn("");
@@ -257,7 +340,7 @@ export function CoreDesk() {
                         setHistory("");
                         setPhotoShown("");
                       });
-                    void loadPattern({ data: { studentSchoolId: student.student_school_id } })
+                    void loadPattern({ data: { studentSchoolId: id } })
                       .then((result) => {
                         const hint = result as { review?: boolean; text?: string };
                         setBunking(hint.review ? hint.text || "" : "");
@@ -270,6 +353,7 @@ export function CoreDesk() {
                 </button>
               ))}
             </div>
+            ) : null}
             <div className="mt-4 grid gap-2 border-t border-line pt-4">
               <p className="text-sm font-medium">Add a student</p>
               <input
@@ -292,52 +376,70 @@ export function CoreDesk() {
                 placeholder="Parent phone (10 digits)"
                 className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
               />
-              <input
-                value={born}
-                onChange={(event) => setBorn(event.target.value)}
-                placeholder="Date of birth DD-MM-YYYY"
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
-              <select
-                value={gender}
-                onChange={(event) => setGender(event.target.value)}
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              >
-                <option value="">Gender</option>
-                <option>Female</option>
-                <option>Male</option>
-                <option>Other</option>
-              </select>
-              <input
-                value={blood}
-                onChange={(event) => setBlood(event.target.value)}
-                placeholder="Blood group"
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
-              <input
-                value={height}
-                onChange={(event) => setHeight(event.target.value)}
-                inputMode="decimal"
-                placeholder="Height in cm"
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
-              <input
-                value={weight}
-                onChange={(event) => setWeight(event.target.value)}
-                inputMode="decimal"
-                placeholder="Weight in kg"
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
-              />
+              <label className="text-sm font-medium">
+                Date of birth
+                <input
+                  value={born}
+                  onChange={(event) => setBorn(event.target.value)}
+                  placeholder="DD-MM-YYYY"
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3"
+                />
+              </label>
+              <label className="text-sm font-medium">
+                Gender
+                <select
+                  value={gender}
+                  onChange={(event) => setGender(event.target.value)}
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3"
+                >
+                  <option value="">Not recorded</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label className="text-sm font-medium">
+                Blood group
+                <input
+                  value={blood}
+                  onChange={(event) => setBlood(event.target.value)}
+                  placeholder="B+"
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3"
+                />
+              </label>
+              <label className="text-sm font-medium">
+                Height (cm)
+                <input
+                  value={height}
+                  onChange={(event) => setHeight(event.target.value)}
+                  inputMode="decimal"
+                  placeholder="176"
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3"
+                />
+              </label>
+              <label className="text-sm font-medium">
+                Weight (kg)
+                <input
+                  value={weight}
+                  onChange={(event) => setWeight(event.target.value)}
+                  inputMode="decimal"
+                  placeholder="40"
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3"
+                />
+              </label>
               <p className="text-sm">
                 <span className="text-muted">BMI</span> — {bmiLabel(height, weight)}
               </p>
-              <textarea
-                value={history}
-                onChange={(event) => setHistory(event.target.value)}
-                rows={3}
-                placeholder={"Previously known diseases, one line each:\nAsthma\nPenicillin"}
-                className="w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm"
-              />
+              <label className="text-sm font-medium">
+                Previously known diseases
+                <textarea
+                  value={history}
+                  onChange={(event) => setHistory(event.target.value)}
+                  rows={3}
+                  placeholder="One line each"
+                  className="mt-1 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm"
+                />
+              </label>
               <label className="text-sm">
                 Photo
                 <input
@@ -485,15 +587,17 @@ export function CoreDesk() {
                 Add the list
               </Button>
             </div>
+            </div>
 
-            <h2 className="mt-5 font-display text-2xl">2. Record the visit</h2>
+            <div className={deskTab === "visit" ? "" : "hidden"}>
+            <h2 className="font-display text-2xl">Record the visit</h2>
             {bunking ? (
               <p className="mt-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
                 Pattern check, not a decision. {bunking} A person has to choose the note.
               </p>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
-              {SYMPTOMS.map((symptom) => (
+              {[...SYMPTOMS, ...symptoms.filter((item) => !SYMPTOMS.includes(item))].map((symptom) => (
                 <button
                   key={symptom}
                   type="button"
@@ -503,6 +607,63 @@ export function CoreDesk() {
                   {symptom}
                 </button>
               ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={otherSymptom}
+                onChange={(event) => setOtherSymptom(event.target.value)}
+                placeholder="Other symptom"
+                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
+              />
+              <Button
+                type="button"
+                tone="quiet"
+                onClick={() => {
+                  const next = otherSymptom.trim();
+                  if (!next) return;
+                  setSymptoms((current) => (current.includes(next) ? current : [...current, next]));
+                  setOtherSymptom("");
+                }}
+              >
+                Add
+              </Button>
+            </div>
+            <p className="mt-4 text-sm">Physical injury</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[...INJURIES, ...injuries.filter((item) => !INJURIES.includes(item))].map((injury) => (
+                <button
+                  key={injury}
+                  type="button"
+                  className={`min-h-11 rounded-full border px-4 text-sm ${injuries.includes(injury) ? "border-teal bg-teal-soft" : "border-line"}`}
+                  onClick={() =>
+                    setInjuries((current) =>
+                      current.includes(injury) ? current.filter((item) => item !== injury) : [...current, injury],
+                    )
+                  }
+                >
+                  {injury}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={otherInjury}
+                onChange={(event) => setOtherInjury(event.target.value)}
+                placeholder="Other injury"
+                className="w-full rounded-2xl border border-line bg-paper px-4 py-3"
+              />
+              <Button
+                type="button"
+                tone="quiet"
+                onClick={() => {
+                  const next = otherInjury.trim();
+                  if (!next) return;
+                  setInjuries((current) => (current.includes(next) ? current : [...current, next]));
+                  setOtherInjury("");
+                }}
+              >
+                Add
+              </Button>
             </div>
             <div className="mt-4">
               <p className="text-sm">Temperature</p>
@@ -537,10 +698,104 @@ export function CoreDesk() {
             <Button type="submit" className="mt-4" disabled={busy}>
               {busy ? "Saving" : "Save visit"}
             </Button>
+            </div>
           </form>
 
-          <section className="rounded-card border border-line bg-card p-5">
-            <h2 className="font-display text-2xl">3. Class review</h2>
+          <section className={`rounded-3xl bg-white p-5 shadow-xl ${deskTab === "class" ? "" : "hidden"}`}>
+            <h2 className="font-display text-2xl">Class</h2>
+            {(() => {
+              const seen = classes.reduce((total, room) => total + room.distinct3d, 0);
+              const size = Math.max(classes.reduce((total, room) => total + room.classSize, 0), 1);
+              const pct = Math.min(100, Math.round((seen / size) * 100));
+              const color = classes.some((room) => room.band === "high")
+                ? "#f43f5e"
+                : classes.some((room) => room.band === "medium")
+                  ? "#f59e0b"
+                  : "#10b981";
+              return (
+                <div className="mt-4">
+                  <div
+                    className="mx-auto grid size-28 place-items-center rounded-full"
+                    style={{ background: `conic-gradient(${color} ${pct * 3.6}deg, #e2e8f0 0)` }}
+                  >
+                    <div className="grid size-20 place-items-center rounded-full bg-white text-center">
+                      <span>
+                        <span className="block text-xl font-bold">{pct}%</span>
+                        <span className="text-xs text-slate-500">seen</span>
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-center text-sm text-slate-600">{seen} of {size} students in 3 days</p>
+                </div>
+              );
+            })()}
+            {(
+              [
+                ["Weekly", "week", weeklyReports],
+                ["Monthly", "month", monthlyReports],
+              ] as const
+            ).map(([title, period, items]) => (
+              <details key={title} className="group mt-4 rounded-2xl border border-slate-200">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
+                  <span className="text-lg text-sky-600 transition group-open:rotate-90">▸</span>
+                  <span className="font-semibold">{title} report</span>
+                </summary>
+                <div className="grid gap-2 border-t border-slate-100 px-3 py-3">
+                  <button
+                    type="button"
+                    className="rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-white"
+                    onClick={() => {
+                      const sheets = reportSheets(period, items);
+                      downloadExcel(`SHIS-${period}-all-classes.xls`, sheets.summary, sheets.visits);
+                    }}
+                  >
+                    Download all classes
+                  </button>
+                  {["9", "10", "8"].map((grade) => {
+                    const group = items.filter((item) => item.classKey.replace(/\s/g, "").toUpperCase().startsWith(grade));
+                    if (group.length === 0) return null;
+                    return (
+                      <button
+                        key={grade}
+                        type="button"
+                        className="rounded-full bg-[#1e4d3a] px-4 py-2 text-sm font-semibold text-white"
+                        onClick={() => {
+                          const sheets = reportSheets(period, group);
+                          downloadExcel(`SHIS-class-${grade}-${period}.xls`, sheets.summary, sheets.visits);
+                        }}
+                      >
+                        Download class {grade}
+                      </button>
+                    );
+                  })}
+                  {items.length === 0 ? <p className="text-sm text-muted">No class report yet.</p> : null}
+                  {items.map((item) => (
+                    <details key={item.classKey} className="group rounded-xl border border-slate-200">
+                      <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2">
+                        <span className="text-lg text-fuchsia-600 transition group-open:rotate-90">▸</span>
+                        <span>
+                          <span className="block text-sm font-semibold">Class {item.classKey}</span>
+                          <span className="block text-xs text-slate-500">{item.visits} visits</span>
+                        </span>
+                      </summary>
+                      <div className="grid gap-2 border-t border-slate-100 px-3 py-2 text-sm">
+                        <p>{item.text}</p>
+                        <button
+                          type="button"
+                          className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
+                          onClick={() => {
+                            const sheets = reportSheets(period, [item]);
+                            downloadExcel(`SHIS-${item.classKey}-${period}.xls`, sheets.summary, sheets.visits);
+                          }}
+                        >
+                          Download Excel
+                        </button>
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </details>
+            ))}
             {classes.some((room) => room.distinct3d > 0) ? (
             <ul className="mt-4 grid gap-3">
               {classes.filter((room) => room.distinct3d > 0).map((room) => (
@@ -566,35 +821,45 @@ export function CoreDesk() {
             ) : (
               <p className="mt-4 text-sm text-muted">No class flags yet.</p>
             )}
-            <h3 className="mt-6 text-sm font-medium">Latest visits</h3>
+            <h3 className="mt-4 text-sm font-medium">Latest visits</h3>
             {visits.length === 0 ? <p className="mt-2 text-sm text-muted">No visits yet.</p> : null}
-            <ul className="mt-2 grid gap-2 text-sm text-ink-soft">
+            <div className="mt-2 grid gap-2">
               {visits.slice(0, 6).map((visit) => (
-                <li key={visit.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {visit.student_school_id} · {visit.class_key} · {visit.symptoms.join(", ")}
-                    <span className="mt-1 block">Temperature: {visit.temperature || "Not taken"}</span>
-                    <span className="block">Note: {visit.notes || "None"}</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="text-teal-deep underline"
-                    onClick={async () => {
-                      await approveVisit({ data: { id: visit.id } });
-                      await recordMeasure({
-                        data: {
-                          indicator: "communication",
-                          durationMs: Date.now() - new Date(visit.visited_at).getTime(),
-                        },
-                      });
-                      setSaved("Parent notice approved. It is not a diagnosis.");
-                    }}
-                  >
-                    Parent notified
-                  </button>
-                </li>
+                <details key={visit.id} className="rounded-xl border border-line px-3 py-2 text-sm">
+                  <summary className="cursor-pointer">
+                    <span className="font-semibold">{visit.student_school_id}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{new Date(visit.visited_at).toLocaleString()}</span>
+                  </summary>
+                  <div className="mt-2 grid gap-1 text-ink-soft">
+                    <p>Class — {visit.class_key}</p>
+                    <p>Symptoms — {visit.symptoms?.join(", ") || "None"}</p>
+                    <p>Injuries — {visit.injuries?.length ? visit.injuries.join(", ") : "None"}</p>
+                    <p>Temperature — {visit.temperature || "Not taken"}</p>
+                    <p>Note — {visit.notes || "None"}</p>
+                    {new Set(["216427", "216483", "216175"]).has(visit.student_school_id) ? (
+                    <button
+                      type="button"
+                      className="mt-1 text-left text-teal-deep underline"
+                      onClick={async () => {
+                        await approveVisit({ data: { id: visit.id, approvedBy: sessionStorage.getItem("shis-staff-name") || "Medical room" } });
+                        await recordMeasure({
+                          data: {
+                            indicator: "communication",
+                            durationMs: Date.now() - new Date(visit.visited_at).getTime(),
+                          },
+                        });
+                        setSaved("Parent notice approved. It is not a diagnosis.");
+                      }}
+                    >
+                      Parent notified
+                    </button>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted">No notice. This phone number is not real.</p>
+                    )}
+                  </div>
+                </details>
               ))}
-            </ul>
+            </div>
             {classes.some((room) => room.label !== "Normal") ? (
               <Button
                 type="button"
@@ -606,9 +871,46 @@ export function CoreDesk() {
               </Button>
             ) : null}
           </section>
+
+        <section className={`rounded-3xl bg-white p-5 shadow-xl ${deskTab === "feedback" ? "" : "hidden"}`}>
+          <h2 className="font-display text-2xl">Feedback</h2>
+          <p className="mt-2 text-sm text-slate-600">How easy was this? 1 is hard, 5 is easy. A comment is optional.</p>
+          <div className="mt-3 grid grid-cols-5 gap-2">
+            {[1, 2, 3, 4, 5].map((score) => (
+              <button
+                key={score}
+                type="button"
+                className={`rounded-xl py-2 text-sm font-semibold ${ease === score ? "bg-sky-600 text-white" : "bg-sky-100 text-sky-950"}`}
+                onClick={() => setEase(score)}
+              >
+                {score}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={easeNote}
+            onChange={(event) => setEaseNote(event.target.value)}
+            rows={3}
+            maxLength={500}
+            placeholder="What was hard, or what should change?"
+            className="mt-3 w-full rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm"
+          />
+          <button
+            type="button"
+            disabled={!ease || easeSent}
+            className="mt-3 w-full rounded-xl bg-fuchsia-600 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            onClick={() => {
+              if (!ease) return;
+              setEaseSent(true);
+              void recordMeasure({ data: { indicator: "usability", score: ease, note: easeNote.trim() } });
+            }}
+          >
+            {easeSent ? "Sent" : "Send feedback"}
+          </button>
+        </section>
         </div>
 
-        <section className="mt-6 grid gap-4 lg:grid-cols-3">
+        <section className={`mt-0 grid gap-4 lg:grid-cols-3 ${deskTab === "more" ? "" : "hidden"}`}>
           <div className="rounded-card border border-line bg-card p-5">
             <h2 className="font-display text-2xl">Student reports</h2>
             <p className="mt-2 text-sm text-muted">Checked by a person before they count.</p>
@@ -683,23 +985,11 @@ export function CoreDesk() {
               <li>Time to enter a visit, from choosing the student to save.</li>
               <li>Time to notify a parent, from the visit to “Parent notified”.</li>
               <li>Whether a flagged class gets a human review.</li>
-              <li>Ease, 1 to 5, after a visit is saved.</li>
             </ul>
-            <div className="mt-3 flex gap-2">
-              {[1, 2, 3, 4, 5].map((score) => (
-                <button
-                  key={score}
-                  type="button"
-                  className="grid size-9 place-items-center rounded-full border border-line"
-                  onClick={() => recordMeasure({ data: { indicator: "usability", score } })}
-                >
-                  {score}
-                </button>
-              ))}
-            </div>
           </div>
         </section>
       </main>
+      </div>
     </div>
   );
 }

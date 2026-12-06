@@ -19,12 +19,17 @@ const staffAuth = createMiddleware({ type: "function" })
     return next();
   });
 
+async function readJson(path: string, init?: RequestInit) {
+  return (await callApi(path, init)) as { [key: string]: any };
+}
+
 export type DeskStudent = {
   id: string;
   student_school_id: string;
   name: string;
   class: string;
   section: string;
+  phone?: string;
 };
 
 export type DeskClass = {
@@ -41,6 +46,7 @@ export type DeskVisit = {
   student_school_id: string;
   class_key: string;
   symptoms: string[];
+  injuries: string[];
   temperature: string | null;
   action: string;
   notes: string;
@@ -50,16 +56,13 @@ export type DeskVisit = {
 export type DeskReport = {
   id: string;
   student_school_id: string;
+  name?: string;
   class_key: string;
   feeling: string;
 };
 
-async function readJson(path: string, init?: RequestInit) {
-  return (await callApi(path, init)) as Record<string, unknown>;
-}
-
 export const openStaff = createServerFn({ method: "POST" })
-  .inputValidator((input: { name: string; password: string }) => input)
+  .validator((input: { name: string; password: string }) => input)
   .handler(async ({ data }) =>
     readJson("/staff/login", {
       method: "POST",
@@ -75,15 +78,18 @@ export const loadTopClass = createServerFn({ method: "GET" }).handler(async () =
   return body.top ?? null;
 });
 
-export const loadDesk = createServerFn({ method: "GET" })
-  .middleware([staffAuth]).handler(async () => {
-  const [studentsBody, riskBody, visitsBody, reportsBody, absenceBody, impactBody] = await Promise.all([
+export const loadDesk = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async () => {
+  const [studentsBody, riskBody, visitsBody, reportsBody, absenceBody, impactBody, awayBody] = await Promise.all([
     readJson("/students?status=active"),
     readJson("/risk/classrooms"),
     readJson("/visits"),
     readJson("/wellbeing"),
     readJson("/attendance"),
     readJson("/impact"),
+    readJson("/away"),
   ]);
   return {
     students: (studentsBody.students as DeskStudent[]) ?? [],
@@ -92,6 +98,7 @@ export const loadDesk = createServerFn({ method: "GET" })
     reports: (reportsBody.reports as DeskReport[]) ?? [],
     absence: (absenceBody.rows as { class_key: string; absent_count: number }[]) ?? [],
     absenceNote: String(absenceBody.note ?? ""),
+    away: (awayBody.rows as { student_school_id: string; name: string; class_key: string; note: string }[]) ?? [],
     impact: impactBody,
     disclaimer: String(riskBody.disclaimer ?? ""),
   };
@@ -99,7 +106,7 @@ export const loadDesk = createServerFn({ method: "GET" })
 
 export const addStudent = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator(
+  .validator(
     (input: {
       admissionNumber: string;
       name: string;
@@ -125,14 +132,51 @@ export const addStudent = createServerFn({ method: "POST" })
 
 export const loadProfile = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { admissionNumber: string }) => input)
+  .validator((input: { admissionNumber: string }) => input)
   .handler(async ({ data }) =>
     readJson(`/students/profile?admission=${encodeURIComponent(data.admissionNumber)}`),
   );
 
+export const updateStudent = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator(
+    (input: {
+      admissionNumber: string;
+      name: string;
+      class: string;
+      section: string;
+      phone: string;
+      dateOfBirth: string;
+      bloodGroup: string;
+      medicalHistory: string;
+      gender: string;
+      heightCm: string;
+      weightKg: string;
+      allergy?: string;
+    }) => input,
+  )
+  .handler(async ({ data }) =>
+    readJson("/students/update", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+
+export const leaveStudent = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { admissionNumber: string }) => input)
+  .handler(async ({ data }) =>
+    readJson("/students/leave", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+
 export const saveProfile = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator(
+  .validator(
     (input: {
       admissionNumber: string;
       dateOfBirth: string;
@@ -154,7 +198,7 @@ export const saveProfile = createServerFn({ method: "POST" })
 
 export const addStudents = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { text: string }) => input)
+  .validator((input: { text: string }) => input)
   .handler(async ({ data }) =>
     readJson("/students/bulk", {
       method: "POST",
@@ -163,20 +207,53 @@ export const addStudents = createServerFn({ method: "POST" })
     }),
   );
 
+export const saveCare = createServerFn({ method: "POST" })
+  .validator((input: { admissionNumber: string; code: string; allergy: string; permission?: string }) => input)
+  .handler(async ({ data }) =>
+    readJson("/students/care", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+
+export const loadClassCompare = createServerFn({ method: "POST" })
+  .validator((input: { studentSchoolId: string; code: string }) => input)
+  .handler(async ({ data }) => {
+  const check = await readJson(
+    `/notices?${new URLSearchParams({ student: data.studentSchoolId.trim().toUpperCase(), code: data.code.trim() }).toString()}`,
+  );
+  if (!(check as { child?: { name?: string } }).child?.name) throw new Error("Open your child's record first.");
+  const riskBody = await readJson("/risk/classrooms");
+  const rooms = ((riskBody.classrooms as DeskClass[]) ?? [])
+    .filter((room) => String(room.classKey || "").replace(/\s/g, "").toUpperCase() !== "8B")
+    .map((room) => ({
+      classKey: room.classKey,
+      classSize: Number(room.classSize) || 0,
+      distinct3d: Number(room.distinct3d) || 0,
+      band: room.band,
+      label: room.label,
+    }))
+    .sort((left, right) => right.distinct3d - left.distinct3d || left.classKey.localeCompare(right.classKey));
+  return { rooms };
+});
+
 export const loadPattern = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { studentSchoolId: string }) => input)
+  .validator((input: { studentSchoolId: string }) => input)
   .handler(async ({ data }) => readJson(`/pattern?student=${encodeURIComponent(data.studentSchoolId)}`));
 
 export const saveVisit = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator(
+  .validator(
     (input: {
       studentSchoolId: string;
       symptoms: string[];
+      injuries: string[];
       temperature: string;
       notes: string;
       action: string;
+      followUp?: boolean;
     }) => input,
   )
   .handler(async ({ data }) => {
@@ -188,8 +265,7 @@ export const saveVisit = createServerFn({ method: "POST" })
   });
 
 export const reportUnwell = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
-  .inputValidator((input: { studentSchoolId: string; feeling: string }) => input)
+  .validator((input: { studentSchoolId: string; feeling: string }) => input)
   .handler(async ({ data }) => {
     return readJson("/wellbeing", {
       method: "POST",
@@ -200,17 +276,17 @@ export const reportUnwell = createServerFn({ method: "POST" })
 
 export const verifyReport = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { id: string }) => input)
+  .validator((input: { id: string }) => input)
   .handler(async ({ data }) => readJson(`/wellbeing/${data.id}/verify`, { method: "POST" }));
 
 export const setReportAside = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { id: string }) => input)
+  .validator((input: { id: string }) => input)
   .handler(async ({ data }) => readJson(`/wellbeing/${data.id}/aside`, { method: "POST" }));
 
 export const saveAbsence = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { classKey: string; absentCount: number }) => input)
+  .validator((input: { classKey: string; absentCount: number }) => input)
   .handler(async ({ data }) =>
     readJson("/attendance", {
       method: "POST",
@@ -220,8 +296,7 @@ export const saveAbsence = createServerFn({ method: "POST" })
   );
 
 export const recordMeasure = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
-  .inputValidator((input: { indicator: string; durationMs?: number; score?: number }) => input)
+  .validator((input: { indicator: string; durationMs?: number; score?: number; note?: string }) => input)
   .handler(async ({ data }) =>
     readJson("/impact", {
       method: "POST",
@@ -230,13 +305,81 @@ export const recordMeasure = createServerFn({ method: "POST" })
     }),
   );
 
+export type ClassReportVisit = {
+  admissionNumber: string;
+  name: string;
+  visitedAt: string;
+  symptoms: string[];
+  injuries: string[];
+  temperature: string;
+  notes: string;
+};
+
+export type ClassReport = {
+  classKey: string;
+  classSize: number;
+  visits: number;
+  text: string;
+  rows: ClassReportVisit[];
+};
+
+export const loadClassReports = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async () => {
+  const body = await readJson("/risk/reports");
+  return {
+    disclaimer: String(body.disclaimer ?? ""),
+    weekly: (body.weekly as ClassReport[]) ?? [],
+    monthly: (body.monthly as ClassReport[]) ?? [],
+  };
+});
+
 export const approveVisit = createServerFn({ method: "POST" })
   .middleware([staffAuth])
-  .inputValidator((input: { id: string }) => input)
-  .handler(async ({ data }) => readJson(`/visits/${data.id}/approve`, { method: "POST" }));
+  .validator((input: { id: string; note?: string; approvedBy?: string }) => input)
+  .handler(async ({ data }) =>
+    readJson(`/visits/${data.id}/approve`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ note: data.note || "", approvedBy: data.approvedBy || "Medical room" }),
+    }),
+  );
+
+export const setFollowUp = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { id: string; on: boolean }) => input)
+  .handler(async ({ data }) =>
+    readJson(`/visits/${data.id}/follow`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ on: data.on }),
+    }),
+  );
+
+export const markAway = createServerFn({ method: "POST" })
+  .validator((input: { studentSchoolId: string; code: string; note?: string; cancel?: boolean }) => input)
+  .handler(async ({ data }) =>
+    readJson("/away", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+
+export const dismissVisit = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { id: string; note?: string }) => input)
+  .handler(async ({ data }) =>
+    readJson(`/visits/${data.id}/dismiss`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ note: data.note || "" }),
+    }),
+  );
 
 export const openNotices = createServerFn({ method: "POST" })
-  .inputValidator((input: { studentSchoolId: string; code: string }) => input)
+  .validator((input: { studentSchoolId: string; code: string; at?: number }) => input)
   .handler(async ({ data }) => {
     const params = new URLSearchParams({
       student: data.studentSchoolId.trim().toUpperCase(),
@@ -245,12 +388,23 @@ export const openNotices = createServerFn({ method: "POST" })
     return readJson(`/notices?${params.toString()}`);
   });
 
+export const sendParentNote = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { studentSchoolId: string; text: string; kind: "advisory" | "emergency" }) => input)
+  .handler(async ({ data }) =>
+    readJson("/visits/note", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  );
+
 export const ackNotice = createServerFn({ method: "POST" })
-  .inputValidator((input: { id: string; code: string; ack: string }) => input)
+  .validator((input: { id: string; code: string; ack: string; reply?: string }) => input)
   .handler(async ({ data }) =>
     readJson(`/notices/${data.id}/ack`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: data.code, ack: data.ack }),
+      body: JSON.stringify({ code: data.code, ack: data.ack, reply: data.reply || "" }),
     }),
   );

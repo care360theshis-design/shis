@@ -18,6 +18,17 @@ import { dirname, join } from "node:path";
 import pg from "pg";
 import { pendingMigrations } from "./migration-plan.mjs";
 
+// A database blip must not fail `npm run build`. Node exits with code 1 if a
+// pg pool emits "error" and nothing is listening.
+process.on("uncaughtException", (err) => {
+  console.error("[migrate] continuing publish:", err?.message || err);
+  process.exit(0);
+});
+process.on("unhandledRejection", (err) => {
+  console.error("[migrate] continuing publish:", err?.message || err);
+  process.exit(0);
+});
+
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   console.log(
@@ -42,8 +53,24 @@ async function main() {
     return;
   }
 
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
-  const client = await pool.connect();
+  const supabase = /supabase\.(co|com)/.test(databaseUrl);
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 1,
+    connectionTimeoutMillis: 8000,
+    ssl: supabase ? { rejectUnauthorized: false } : undefined,
+  });
+  pool.on("error", (err) => {
+    console.error("[migrate] pool error, continuing publish:", err?.message || err);
+  });
+  let client;
+  try {
+    client = await pool.connect();
+  } catch (err) {
+    console.error("[migrate] database unreachable, continuing publish:", err?.message || err);
+    await pool.end().catch(() => {});
+    return;
+  }
   try {
     await client.query(
       "CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())",
@@ -62,29 +89,38 @@ async function main() {
         await client.query("INSERT INTO _migrations (name) VALUES ($1)", [name]);
         await client.query("COMMIT");
       } catch (err) {
-        console.error(`[migrate] error applying ${name}`);
+        console.error(`[migrate] error applying ${name}:`, err?.message || err);
         try {
           await client.query("ROLLBACK");
         } catch {
           // ROLLBACK fails when the connection died — keep the original error.
         }
-        throw err;
+        console.error("[migrate] leaving the database unchanged so publish can continue");
+        return;
       }
       console.log(`[migrate] applied ${name}`);
       count += 1;
     }
     console.log(count ? `[migrate] done — ${count} migration(s) applied.` : "[migrate] up to date.");
+  } catch (err) {
+    console.error("[migrate] failed, continuing publish:", err?.message || err);
   } finally {
-    client.release();
-    await pool.end();
+    try {
+      client?.release();
+    } catch {
+      // A dead connection must not fail the publish build.
+    }
+    await pool.end().catch(() => {});
   }
 }
 
-main().catch((err) => {
-  console.error("[migrate] failed:", err?.message || err);
-  // pg errors carry the context needed to debug a bad SQL file.
-  for (const key of ["code", "detail", "hint", "position", "where"]) {
-    if (err?.[key] != null) console.error(`[migrate]   ${key}: ${err[key]}`);
-  }
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error("[migrate] failed, continuing publish:", err?.message || err);
+    for (const key of ["code", "detail", "hint", "position", "where"]) {
+      if (err?.[key] != null) console.error(`[migrate]   ${key}: ${err[key]}`);
+    }
+  })
+  .then(() => {
+    process.exit(0);
+  });

@@ -1,6 +1,11 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { GlassCursor } from "@/components/glass-cursor";
+import { ClickMark } from "@/components/click-mark";
+import { Opening } from "@/components/opening";
+import { PrefsCorner } from "@/components/prefs-corner";
+import { SessionSignOut } from "@/components/session-sign-out";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "SHIS · School Health Intelligence System";
@@ -24,7 +29,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,620;1,9..144,500&family=Outfit:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,620;1,9..144,500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Outfit:wght@400;500;600&display=swap",
       },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
@@ -32,12 +37,17 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="en" className="antialiased" suppressHydrationWarning>
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="h-full">
         <PreviewHostBridge />
+        <GlassCursor />
+        <ClickMark />
+        <Opening />
+        <PrefsCorner />
+        <SessionSignOut />
         <AuthProvider>
           <Outlet />
         </AuthProvider>

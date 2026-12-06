@@ -1,0 +1,316 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { TabGlyph } from "@/components/parent-panel";
+
+const REPLIES = ["Seen", "Contacted school", "Call"] as const;
+
+const STEPS = [
+  { id: "login", label: "Login" },
+  { id: "child", label: "My child" },
+  { id: "logs", label: "Logs" },
+  { id: "class", label: "Class" },
+  { id: "feedback", label: "Feedback" },
+  { id: "customise", label: "Customise" },
+] as const;
+
+const NOTES = [
+  "Preview • login. There is one login for a parent and for the medical desk. The first box is the ID. Capital letters are accepted. The second box is the password, and that one must match exactly. A red line appears if either is wrong, and the record stays closed. After you sign in, Home shows Go to my child, so you do not sign in again. abc is a sample, not a student.",
+  "Preview • my child. This is your child’s page. The green bar shows the name, class, and ID. Below that are the photo, class, section, phone, gender, date of birth, blood group, height, weight, BMI, and any known condition. You cannot open another child’s page. abc is a sample, not a student.",
+  "Preview • logs. The heading of each visit is the ID and the date. The arrow opens the rest. An Alert means the medical room approved a notice for you. You may reply Seen, Contacted school, or Call, and you may write your own reply if you are unavailable. A visit without an alert is still listed. You are not asked to reply to it. This is not a diagnosis.",
+  "Preview • class. This ring is your child’s class over the last 3 days. The percent is how many students logged a symptom, not a mark for your child. Green means usual. Amber means the medical room may look again. Red means more students were seen than usual. Why this colour explains the colour. The medical desk shows the same comparison as a class card, with All classes and a class list in the top bar. You only see your own child’s class. This is a pattern only. It is not a diagnosis and it does not mean there is an outbreak.",
+  "Preview • feedback. Feedback is in the side list, above Home. 1 is hard and 5 is easy. A written comment is optional. Send feedback saves it. This sample does not.",
+  "Preview • customise. On this record the control is a gear and an arrow at the bottom of the side list, above Home. The arrow opens Appearance and Language as two separate lists. The chosen option has a border. Dark keeps the cards dark and the writing light. Hindi covers the pages, including Sign out. On Home and Login the same gear sits at the bottom left. Home returns to the front page. Sign out asks you to confirm, then closes this record on this phone.",
+];
+
+function Gear() {
+  return (
+    <span className="flex items-center gap-1">
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" />
+      </svg>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </span>
+  );
+}
+
+export function ParentGuide() {
+  const [step, setStep] = useState(0);
+  const [reply, setReply] = useState<string>("Seen");
+  const [score, setScore] = useState<number | null>(4);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setDark(document.documentElement.classList.contains("lg-site-dark"));
+    sync();
+    window.addEventListener("shis-prefs", sync);
+    return () => window.removeEventListener("shis-prefs", sync);
+  }, []);
+
+  return (
+    <div className={`lg-app flex h-full min-h-0 flex-col overflow-hidden ${dark ? "lg-app-dark text-[#f6f3ea]" : ""}`}>
+      <h1 className={`px-4 pt-3 text-center font-display text-2xl font-medium underline sm:text-3xl ${dark ? "text-[#f6f3ea]" : "text-[#1e4d3a]"}`}>PORTAL PREVIEW</h1>
+      <div className="flex min-h-0 flex-1 gap-2 p-2">
+        <div className="order-2 flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {step === 0 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass grid gap-3 rounded-[1.75rem] p-4">
+                  <p className="text-sm font-semibold">ID</p>
+                  <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#12211c]">abc</p>
+                  <p className="text-sm font-semibold">Password</p>
+                  <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#12211c]">••••</p>
+                  <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">That ID or password is not correct.</p>
+                  <p className="rounded-full bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">Log in</p>
+                </section>
+              </div>
+            ) : null}
+
+            {step === 1 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass overflow-hidden rounded-[1.75rem]">
+                  <header className="bg-[#1e4d3a] px-4 py-3 text-white">
+                    <p className="text-lg font-semibold">abc</p>
+                    <p className="text-sm text-white/90">Class 9A · abc</p>
+                  </header>
+                  <div className="grid gap-3 p-3">
+                    <div className="grid h-28 place-items-center rounded-2xl bg-[#f6f3ea] text-4xl font-bold text-[#1e4d3a]">a</div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      {[
+                        ["Class", "9"],
+                        ["Section", "A"],
+                        ["Phone", "Not a real number"],
+                        ["Gender", "Girl"],
+                        ["Born", "01-01-2012"],
+                        ["Blood", "O+"],
+                        ["Height", "150 cm"],
+                        ["Weight", "45 kg"],
+                        ["BMI", "20.0"],
+                      ].map(([label, value]) => (
+                        <p key={label} className="rounded-2xl bg-sky-100 px-3 py-2">
+                          <span className="block text-xs font-bold text-sky-700">{label}</span>
+                          {value}
+                        </p>
+                      ))}
+                    </div>
+                    <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm">
+                      <span className="block text-xs font-semibold text-amber-700">Known conditions</span>
+                      None recorded
+                    </p>
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {step === 2 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass overflow-hidden rounded-[1.75rem]">
+                  <header className="bg-[#1e4d3a] px-4 py-3 text-white">
+                    <p className="text-lg font-semibold">abc</p>
+                    <p className="text-sm text-white/90">Class 9A · abc</p>
+                  </header>
+                  <div className="grid gap-2 p-3">
+                    <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The medical room has asked you to check 1 visit.</p>
+                    <details open className="group rounded-2xl border border-rose-300 bg-white">
+                      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
+                        <span className="text-lg text-[#1e4d3a] transition group-open:rotate-90">▸</span>
+                        <span className="min-w-0">
+                          <span className="block text-base font-semibold text-[#1e4d3a]">abc</span>
+                          <span className="block text-sm text-slate-600">12 Nov 2026, 10:30 am</span>
+                        </span>
+                        <span className="ml-auto shrink-0 rounded-full bg-rose-100 px-2 py-1 text-xs font-bold text-rose-700">Alert</span>
+                      </summary>
+                      <div className="grid gap-1 border-t border-slate-100 px-4 py-3 text-sm">
+                        <p>Symptoms — Headache</p>
+                        <p>Injuries — None</p>
+                        <p>Temperature — 37.0 °C / 98.6 °F</p>
+                        <p>Note — Must see a doctor</p>
+                        <p>Message from the medical room — Please collect your child.</p>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {REPLIES.map((label) => (
+                            <button
+                              key={label}
+                              type="button"
+                              className={`rounded-xl py-2 text-xs font-bold ${reply === label ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}
+                              onClick={() => setReply(label)}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#3d5c4a]">You may write a reply if you wish, for example if you are unavailable.</p>
+                        <p className="rounded-xl bg-[#1e4d3a] py-2 text-center text-xs font-bold text-white">Send reply</p>
+                      </div>
+                    </details>
+                    <details className="group rounded-2xl border border-slate-200 bg-white">
+                      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
+                        <span className="text-lg text-[#1e4d3a]">▸</span>
+                        <span>
+                          <span className="block text-base font-semibold text-[#1e4d3a]">abc</span>
+                          <span className="block text-sm text-slate-600">10 Nov 2026, 9:15 am</span>
+                        </span>
+                      </summary>
+                    </details>
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass overflow-hidden rounded-[1.75rem]">
+                  <header className="bg-[#1e4d3a] px-4 py-3 text-white">
+                    <p className="text-lg font-semibold">abc</p>
+                    <p className="text-sm text-white/90">Class 9A · abc</p>
+                  </header>
+                  <div className="grid gap-3 p-4">
+                    <p className="text-sm font-semibold text-slate-500">Class 9A · last 3 days</p>
+                    <div
+                      className="mx-auto grid size-28 place-items-center rounded-full"
+                      style={{ background: "conic-gradient(#10b981 29deg, #e2e8f0 0)" }}
+                    >
+                      <div className="grid size-20 place-items-center rounded-full bg-white text-center">
+                        <span>
+                          <span className="block text-xl font-bold">8%</span>
+                          <span className="text-xs text-slate-500">seen</span>
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-center text-xl font-bold text-emerald-600">Normal</p>
+                    <p className="text-center text-sm">2 of 25 students logged a symptom.</p>
+                    <div className="h-3 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full w-[8%] rounded-full bg-emerald-500" />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold text-white">
+                      <p className="rounded-xl bg-emerald-500 py-2">Normal</p>
+                      <p className="rounded-xl bg-amber-400 py-2 text-amber-950">Review</p>
+                      <p className="rounded-xl bg-rose-500 py-2">Higher</p>
+                    </div>
+                    <details className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                      <summary className="cursor-pointer font-semibold">Why this colour</summary>
+                      <p className="mt-2">No unusual rise for this class.</p>
+                    </details>
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {step === 4 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass overflow-hidden rounded-[1.75rem]">
+                  <header className="bg-[#1e4d3a] px-4 py-3 text-white">
+                    <p className="text-lg font-semibold">abc</p>
+                    <p className="text-sm text-white/90">Class 9A · abc</p>
+                  </header>
+                  <div className="grid gap-3 p-4">
+                    <p className="text-sm font-semibold text-[#1e4d3a]">How easy was this?</p>
+                    <div className="grid grid-cols-5 gap-2">
+                      {[1, 2, 3, 4, 5].map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          className={`rounded-xl py-2 text-sm font-semibold ${score === item ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}
+                          onClick={() => setScore(item)}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-[#1e4d3a]">1 is hard, 5 is easy. A comment is optional.</p>
+                    <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-slate-400">What was hard, or what should change?</p>
+                    <p className="rounded-xl bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">Send feedback</p>
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {step === 5 ? (
+              <div className="grid gap-3">
+                <section className="lg-glass grid gap-3 rounded-[1.75rem] p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold"><Gear /> Appearance and language</p>
+                  <label className="grid gap-1 text-sm font-semibold">
+                    Appearance
+                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" defaultValue="dark">
+                      <option>Light</option>
+                      <option>Dark</option>
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold">
+                    Language
+                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" defaultValue="en">
+                      <option value="en">English</option>
+                      <option value="hi">हिन्दी</option>
+                    </select>
+                  </label>
+                </section>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <aside className="shis-rail order-1 lg-glass flex shrink-0 flex-col overflow-x-hidden overflow-y-auto rounded-[1.4rem]">
+          <p className="px-3 py-3 text-sm font-semibold text-[#1e4d3a]">SHIS</p>
+          <nav className="grid gap-1 px-2">
+            {STEPS.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setStep(index)}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${step === index ? "bg-[#1e4d3a] text-[#f6f3ea]" : dark ? "text-[#f6f3ea]" : "text-[#16382c]"}`}
+              >
+                {item.id === "customise" ? <Gear /> : item.id === "login" ? null : <TabGlyph name={item.id} />}
+                {item.id === "customise" ? null : <span className="shis-rail-label">{item.label}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-auto grid gap-1 p-2">
+            <Link to="/" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#16382c]">
+              <TabGlyph name="home" />
+              <span className="shis-rail-label">Home</span>
+            </Link>
+            <button type="button" onClick={() => setConfirmOut(true)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#16382c]">
+              <TabGlyph name="out" />
+              <span className="shis-rail-label">Sign out</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+      {confirmOut ? (
+        <div className="fixed inset-0 z-30 grid place-items-center bg-[#1c3b2e]/40 p-4">
+          <div className="signout-sheet w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+            <p className="font-display text-2xl">Sign out?</p>
+            <p className="mt-2 text-sm">This closes the record on this phone. The next person must enter an ID and password. In Hindi this reads बाहर निकलें. This sample does not sign anyone out.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmOut(false)} className="signout-cancel rounded-full border border-[#1e4d3a] py-2 text-sm font-semibold">
+                Cancel
+              </button>
+              <button type="button" onClick={() => setConfirmOut(false)} className="signout-go rounded-full py-2 text-sm font-semibold">
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <div className="fixed bottom-4 right-4 z-20 flex max-w-sm flex-col items-end">
+        {help ? (
+          <div className="guide-help mb-2 rounded-2xl border border-[#1e4d3a]/20 bg-[#fffcf7] px-4 py-3 text-sm leading-relaxed shadow-lg">
+            <p>{NOTES[step]}</p>
+            <p className="mt-2 text-xs">Please select an item in the side list to view its purpose.</p>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          aria-label="Explanation"
+          aria-expanded={help}
+          onClick={() => setHelp((open) => !open)}
+          className="grid size-8 place-items-center rounded-full border border-[#1e4d3a]/25 bg-[#f6f3ea]/80 text-sm text-[#1e4d3a] opacity-70"
+        >
+          ?
+        </button>
+      </div>
+    </div>
+  );
+}

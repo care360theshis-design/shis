@@ -1,97 +1,470 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ParentPanel } from "@/components/parent-panel";
-import { buttonClass, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
-import { SITE } from "@/lib/site";
+import { webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
-export function HomePage({ start = "parents" }: { start?: "parents" | "staff" }) {
-  const [copied, setCopied] = useState<"parents" | "medical" | "embed" | null>(null);
-  const [origin, setOrigin] = useState("");
+const COPY = {
+  en: {
+    audiences: [
+      ["I’m a parent", "Open your own child’s record.", "parent"],
+      ["I’m a school nurse / staff", "Record visits and approve notices.", "staff"],
+      ["I’m an admin", "Same medical desk as school staff.", "staff"],
+    ],
+    title: "School health, in one place.",
+    welcome: "Welcome to SHIS, the school health portal from Care360 for Bal Bharati Public School. Use your school-issued ID to get started.",
+    child: "Go to my child",
+    medical: "Go to medical interface",
+    login: "Log in to SHIS",
+    guide: "Portal preview",
+    privacy: "Secure school portal. Only authorised users can see student health data.",
+    aboutKicker: "About the portal",
+    aboutTitle: "Read how school health works here, before you sign in.",
+    aboutBody: "SHIS is the School Health Intelligence System from Care360 for Bal Bharati Public School. This page is public. A child’s name, photograph, visits, and telephone number stay behind a sign-in.",
+    blocksTitle: "What the portal is built from",
+    blocks: [
+      ["Child record", "One file for each student on the roll: class, known conditions, allergy, and who to call."],
+      ["Medical room", "Staff record a visit, a temperature, and a note. An alert is not sent until a person approves it."],
+      ["Class pattern", "The desk compares visits in a class with that class’s own recent pace. It never names a disease."],
+      ["Parent notice", "A parent opens only their own child, sees every visit, and is asked to look when a notice is approved."],
+    ],
+    stepsTitle: "How a visit reaches home",
+    steps: [
+      ["Seen in the medical room", "A student comes to the medical room. Staff open that student’s file."],
+      ["A note is written", "Symptoms, an injury, or a temperature may be recorded. This is an observation, not a diagnosis."],
+      ["A person decides", "Approve sends the parent an alert. Disapprove can still leave a note, without an alert."],
+      ["The parent reads it", "Every visit stays in the log. The newest approved notice is shown first."],
+    ],
+    openTitle: "How the portal works",
+    openItems: [
+      "SHIS is for parents and for the medical room.",
+      "A visit is written down, then a person approves the notice.",
+      "The medical room number is shown here once the school has set it.",
+      "A class colour shows a pattern. It is not an illness.",
+    ],
+    closedTitle: "A sign-in is required for a record",
+    closedItems: ["A child’s name, photograph, and medical history", "Visits, temperatures, and staff notes", "A reply to the medical room", "Class reports for the medical desk"],
+    principlesTitle: "How records are handled",
+    principles: [
+      ["Only your child", "A parent password opens the children tied to that password, and no one else."],
+      ["A person approves", "The portal does not send an alert on its own. Someone in the medical room approves it."],
+      ["Not a diagnosis", "A class flag never says that a disease or an outbreak exists."],
+      ["Medicine permission", "Staff see whether a parent has allowed medicine before they record a visit."],
+    ],
+    faqTitle: "Common questions",
+    faqs: [
+      ["Is this a diagnosis?", "No. SHIS stores what the medical room observed and whether a class has had more visits than its own recent pace. It does not name an illness."],
+      ["Who can see my child’s record?", "A parent, with the admission number and the parent password, and the medical staff after they sign in. The public page does not list students."],
+      ["Will I be told about every visit?", "You can read every visit after you sign in. You are asked to look only when the medical room approves a notice."],
+      ["What if two children share a phone?", "The same parent password can open each child tied to it. You choose which child after you sign in."],
+    ],
+    full: "School Health Intelligence System",
+    emergency: "Emergency",
+    emergencyLine: "Medical room",
+    emergencyCall: "xxx-xxx-xxxx",
+    navHome: "Home",
+    navLogin: "Log in",
+    navOut: "Sign out",
+    navGuide: "Portal preview",
+    navParent: "Parent",
+    navStaff: "Staff",
+    callAsk: "Call the medical room?",
+    callBody: "This places a call to the school medical room. No sign-in is required.",
+    callYes: "Call",
+    callNo: "Cancel",
+    notReady: "The medical room number is not on file yet.",
+    mostTitle: "Which class was seen most",
+    mostBody: "This counts students who logged a symptom in the last 3 days. It does not name an illness.",
+    mostNone: "No class has more visits than the others today.",
+    mostTag: "Most seen",
+    mostSign: "Sign in to see your own child’s class.",
+    newsTitle: "What's new",
+    webinarTitle: "Webinars",
+    newsEmpty: "Nothing has been listed yet.",
+    viewItem: "View",
+    navNews: "What's new",
+    navWebinars: "Webinars",
+  },
+  hi: {
+    audiences: [
+      ["मैं अभिभावक हूँ", "अपने बच्चे का रिकॉर्ड खोलें।", "parent"],
+      ["मैं स्कूल नर्स / स्टाफ हूँ", "विज़िट दर्ज करें और सूचना स्वीकृत करें।", "staff"],
+      ["मैं व्यवस्थापक हूँ", "स्कूल स्टाफ वाला वही मेडिकल डेस्क।", "staff"],
+    ],
+    title: "स्कूल स्वास्थ्य, एक ही स्थान पर।",
+    welcome: "SHIS में आपका स्वागत है। यह बाल भारती पब्लिक स्कूल के लिए Care360 का स्वास्थ्य पोर्टल है। स्कूल द्वारा दी गई पहचान संख्या से शुरू करें।",
+    child: "मेरे बच्चे पर जाएँ",
+    medical: "मेडिकल इंटरफ़ेस पर जाएँ",
+    login: "SHIS में प्रवेश करें",
+    guide: "पोर्टल पूर्वावलोकन",
+    privacy: "सुरक्षित स्कूल पोर्टल। केवल अधिकृत व्यक्ति छात्र का स्वास्थ्य डेटा देख सकते हैं।",
+    aboutKicker: "पोर्टल के बारे में",
+    aboutTitle: "प्रवेश से पहले पढ़ें कि स्कूल स्वास्थ्य यहाँ कैसे काम करता है।",
+    aboutBody: "SHIS, Care360 का स्कूल स्वास्थ्य इंटेलिजेंस सिस्टम है, बाल भारती पब्लिक स्कूल के लिए। यह पृष्ठ सार्वजनिक है। बच्चे का नाम, फ़ोटो, विज़िट और फ़ोन नंबर प्रवेश के बाद ही खुलते हैं।",
+    blocksTitle: "यह पोर्टल किन भागों से बना है",
+    blocks: [
+      ["बच्चे का रिकॉर्ड", "हर छात्र की एक फ़ाइल: कक्षा, ज्ञात स्थिति, एलर्जी, और किसे कॉल करना है।"],
+      ["मेडिकल रूम", "स्टाफ विज़िट, तापमान और नोट दर्ज करते हैं। सूचना तभी जाती है जब कोई व्यक्ति स्वीकृत करे।"],
+      ["कक्षा का पैटर्न", "डेस्क कक्षा की विज़िट की तुलना उसी कक्षा की हाल की गति से करता है। यह किसी बीमारी का नाम नहीं लेता।"],
+      ["अभिभावक की सूचना", "अभिभावक केवल अपने बच्चे को खोलते हैं, हर विज़िट देखते हैं, और स्वीकृत सूचना पर ध्यान देने को कहा जाता है।"],
+    ],
+    stepsTitle: "एक विज़िट घर तक कैसे पहुँचती है",
+    steps: [
+      ["मेडिकल रूम में देखा गया", "छात्र मेडिकल रूम आता है। स्टाफ उस छात्र की फ़ाइल खोलते हैं।"],
+      ["नोट लिखा जाता है", "लक्षण, चोट या तापमान दर्ज हो सकता है। यह अवलोकन है, निदान नहीं।"],
+      ["एक व्यक्ति निर्णय लेता है", "स्वीकृति अभिभावक को सूचना भेजती है। अस्वीकृति नोट छोड़ सकती है, सूचना के बिना।"],
+      ["अभिभावक पढ़ते हैं", "हर विज़िट लॉग में रहती है। सबसे नई स्वीकृत सूचना पहले दिखती है।"],
+    ],
+    openTitle: "पोर्टल कैसे काम करता है",
+    openItems: [
+      "SHIS अभिभावकों और मेडिकल रूम के लिए है।",
+      "विज़िट लिखी जाती है, फिर एक व्यक्ति सूचना स्वीकृत करता है।",
+      "मेडिकल रूम का नंबर यहाँ दिखेगा जब स्कूल उसे रखेगा।",
+      "कक्षा का रंग एक पैटर्न दिखाता है। यह बीमारी नहीं है।",
+    ],
+    closedTitle: "रिकॉर्ड के लिए प्रवेश ज़रूरी है",
+    closedItems: ["बच्चे का नाम, फ़ोटो और चिकित्सा इतिहास", "विज़िट, तापमान और स्टाफ के नोट", "मेडिकल रूम को जवाब", "मेडिकल डेस्क की कक्षा रिपोर्ट"],
+    principlesTitle: "रिकॉर्ड कैसे रखे जाते हैं",
+    principles: [
+      ["केवल आपका बच्चा", "अभिभावक का पासवर्ड केवल उससे जुड़े बच्चों को खोलता है।"],
+      ["एक व्यक्ति स्वीकृत करता है", "पोर्टल स्वयं सूचना नहीं भेजता। मेडिकल रूम का कोई व्यक्ति स्वीकृत करता है।"],
+      ["निदान नहीं", "कक्षा का संकेत कभी नहीं कहता कि कोई बीमारी या प्रकोप है।"],
+      ["दवा की अनुमति", "स्टाफ विज़िट लिखने से पहले देखते हैं कि अभिभावक ने दवा की अनुमति दी है या नहीं।"],
+    ],
+    faqTitle: "सामान्य प्रश्न",
+    faqs: [
+      ["क्या यह निदान है?", "नहीं। SHIS वही रखता है जो मेडिकल रूम ने देखा, और क्या कक्षा में विज़िट अपनी हाल की गति से अधिक हैं। यह किसी बीमारी का नाम नहीं लेता।"],
+      ["मेरे बच्चे का रिकॉर्ड कौन देख सकता है?", "अभिभावक, प्रवेश संख्या और पासवर्ड से, और साइन इन के बाद मेडिकल स्टाफ। सार्वजनिक पृष्ठ पर छात्रों की सूची नहीं है।"],
+      ["क्या हर विज़िट की सूचना मिलेगी?", "प्रवेश के बाद हर विज़िट पढ़ी जा सकती है। ध्यान देने को तभी कहा जाता है जब मेडिकल रूम सूचना स्वीकृत करे।"],
+      ["यदि दो बच्चों का फ़ोन एक हो?", "एक ही पासवर्ड उन सभी बच्चों को खोल सकता है। प्रवेश के बाद आप चुनते हैं कि कौन सा बच्चा।"],
+    ],
+    full: "स्कूल स्वास्थ्य इंटेलिजेंस सिस्टम",
+    emergency: "आपात संपर्क",
+    emergencyLine: "मेडिकल रूम",
+    emergencyCall: "xxx-xxx-xxxx",
+    navHome: "मुख्य पृष्ठ",
+    navLogin: "प्रवेश",
+    navOut: "बाहर निकलें",
+    navGuide: "पूर्वावलोकन",
+    navParent: "अभिभावक",
+    navStaff: "स्टाफ",
+    callAsk: "मेडिकल रूम को कॉल करें?",
+    callBody: "इससे स्कूल के मेडिकल रूम को कॉल लगेगी। प्रवेश की आवश्यकता नहीं है।",
+    callYes: "कॉल करें",
+    callNo: "रद्द करें",
+    notReady: "मेडिकल रूम का नंबर अभी दर्ज नहीं है।",
+    mostTitle: "किस कक्षा में सबसे अधिक बच्चे देखे गए",
+    mostBody: "यह पिछले 3 दिनों में लक्षण दर्ज कराने वाले विद्यार्थियों की गिनती है। यह किसी बीमारी का नाम नहीं लेता।",
+    mostNone: "आज किसी कक्षा में अन्य से अधिक विज़िट नहीं हैं।",
+    mostTag: "सबसे अधिक देखे गए",
+    mostSign: "अपने बच्चे की कक्षा देखने के लिए प्रवेश करें।",
+    newsTitle: "नया क्या है",
+    webinarTitle: "वेबिनार",
+    newsEmpty: "अभी कुछ सूची में नहीं है।",
+    viewItem: "देखें",
+    navNews: "नया क्या है",
+    navWebinars: "वेबिनार",
+  },
+} as const;
+
+function NavIcon({ name }: { name: "home" | "login" | "preview" | "parent" | "staff" | "phone" | "out" }) {
+  const props = { viewBox: "0 0 24 24", className: "nav-ico", fill: "none", stroke: "currentColor", strokeWidth: 1.8, "aria-hidden": true as const };
+  if (name === "home") return <svg {...props}><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" /></svg>;
+  if (name === "login") return <svg {...props}><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+  if (name === "preview") return <svg {...props}><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 9h8M8 13h5" /></svg>;
+  if (name === "parent") return <svg {...props}><circle cx="12" cy="8" r="3" /><path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" /></svg>;
+  if (name === "staff") return <svg {...props}><path d="M8 10V7a4 4 0 0 1 8 0v3" /><rect x="6" y="10" width="12" height="9" rx="1.5" /><path d="M12 13.5v2" /></svg>;
+  if (name === "out") return <svg {...props}><path d="M10 4H6v16h4" /><path d="M10 12h9M16 8l4 4-4 4" /></svg>;
+  return <svg {...props}><path d="M8 3h2l1 4-2 1a11 11 0 0 0 5 5l1-2 4 1v2a2 2 0 0 1-2 2A14 14 0 0 1 6 5a2 2 0 0 1 2-2z" /></svg>;
+}
+
+function LiveLine({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={className}>
+      {text.split(" ").map((word, index) => (
+        <span key={`${word}-${index}`}>
+          {index > 0 ? " " : null}
+          <span className="cb-word">{word}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function shownDate(value: string) {
+  const [year, month, day] = value.split("-");
+  if (!year || !month || !day) return value;
+  return `${day}/${month}/${year}`;
+}
+
+function UpdateColumn({ id, title, empty, view, items }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[] }) {
+  const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
+  return (
+    <section id={id} className="cb-panel p-5">
+      <h2 className="font-display text-2xl">{title}</h2>
+      {listed.length === 0 ? <p className="mt-3 text-sm text-[#3d5c4a]">{empty}</p> : (
+        <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
+          {listed.map((item) => (
+            <li key={`${item.date}-${item.title}`} className="py-3">
+              <p className="text-sm font-semibold leading-snug">{item.title}</p>
+              {item.date ? <p className="mt-1 text-xs text-[#3d5c4a]">{shownDate(item.date)}</p> : null}
+              {item.note ? <p className="mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
+              {item.href ? <a href={item.href} className="mt-1 inline-block text-sm font-semibold text-[#1e4d3a] underline">{view}</a> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mostNone: string; mostTag: string; mostSign: string } }) {
   const [top, setTop] = useState<{ classKey: string; students: number; review: boolean } | null>(null);
-  const [side, setSide] = useState<"parents" | "staff">(start);
+  useEffect(() => {
+    void loadTopClass()
+      .then(setTop)
+      .catch(() => setTop(null));
+  }, []);
+  return (
+    <section className="cb-panel p-5">
+      <h2 className="font-display text-2xl">{text.mostTitle}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{text.mostBody}</p>
+      {!top ? <p className="mt-3 text-sm">{text.mostNone}</p> : (
+        <ul className="mt-3 grid gap-2">
+          <li className="flex items-center justify-between gap-3 rounded-xl bg-[#f6f3ea] px-3 py-2 text-sm">
+            <span className="font-semibold">{top.classKey}</span>
+            <span>{top.students} · {text.mostTag}</span>
+          </li>
+        </ul>
+      )}
+      <Link to="/login" search={{ role: "parent" }} className="cb-primary mt-4 inline-flex min-h-11 items-center">{text.mostSign}</Link>
+    </section>
+  );
+}
+
+export function HomePage() {
+  const [parentIn, setParentIn] = useState(false);
+  const [staffIn, setStaffIn] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [lang, setLang] = useState<"en" | "hi">("en");
+  const [callOpen, setCallOpen] = useState(false);
+  const [callBlocked, setCallBlocked] = useState(false);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
-    loadTopClass().then(setTop).catch(() => setTop(null));
+    const parent = Boolean(sessionStorage.getItem("shis-parent-id"));
+    const staff = sessionStorage.getItem("shis-staff") === "open";
+    if (parent && staff) sessionStorage.removeItem("shis-staff");
+    setParentIn(parent);
+    setStaffIn(staff && !parent);
+    setChecked(true);
+    setLang(localStorage.getItem("shis-lang") === "hi" ? "hi" : "en");
+    const onPrefs = (event: Event) => {
+      const next = (event as CustomEvent<{ lang?: string }>).detail?.lang;
+      setLang(next === "hi" ? "hi" : "en");
+    };
+    window.addEventListener("shis-prefs", onPrefs);
+    if (!document.querySelector("script[data-lg]")) {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = "/lg/components.js";
+      script.dataset.lg = "1";
+      document.head.append(script);
+    }
+    return () => window.removeEventListener("shis-prefs", onPrefs);
   }, []);
 
-  const parentUrl = `${origin}/`;
-  const medicalUrl = `${origin}/console`;
-  const embed = `<iframe src="${origin}/embed" title="School health notices" style="width:100%;max-width:28rem;height:36rem;border:0"></iframe>`;
+  const lean = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    event.currentTarget.style.setProperty("--tilt-x", `${(-y * 7).toFixed(2)}deg`);
+    event.currentTarget.style.setProperty("--tilt-y", `${(x * 9).toFixed(2)}deg`);
+  };
 
-  async function copy(kind: "parents" | "medical" | "embed", value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(kind);
-    } catch {
-      setCopied(null);
-    }
-  }
+  const text = COPY[lang];
 
   return (
-    <div className="min-h-screen">
-      <div className="h-1 bg-teal" />
-      <SiteHeader side={side} onSide={setSide} />
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        {side === "parents" ? (
-          <div>
-            <p className="text-sm text-teal-deep">Care360 · Bal Bharati Public School</p>
-            <h1 className="mt-3 font-display text-5xl leading-none font-medium tracking-tight">
-              Notices from the school medical room
-            </h1>
-            <p className="mt-4 max-w-xl text-base text-ink-soft">
-              {SITE.name} shows a parent only their own child’s medical-room record, and only after the parent
-              code opens it. The notes are sealed in the browser. A notice is not a diagnosis.
-            </p>
-            {top ? (
-              <div className="mt-6 rounded-card border border-line bg-card p-5">
-                <p className="text-sm text-muted">Most medical-room visits, last 3 days</p>
-                <h2 className="mt-1 font-display text-3xl">Class {top.classKey}</h2>
-                <p className="mt-1 text-sm text-ink-soft">
-                  {top.students} {top.students === 1 ? "student" : "students"} seen.{" "}
-                  {top.review ? "Review recommended." : "Usual pattern."} Not a diagnosis.
+    <div className="cb-home flex h-full min-h-0 flex-row overflow-hidden text-[#1c3b2e]">
+      <header className="site-nav-bar">
+        <div className="site-nav-brand">
+          <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
+          <img src="/care360-logo.png" alt="Care360" />
+          <span>SHIS</span>
+        </div>
+        <nav className="site-nav" aria-label="Site">
+          <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
+          {checked && (parentIn || staffIn) ? (
+            <button type="button" className="site-nav-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
+              <NavIcon name="out" />{text.navOut}
+            </button>
+          ) : (
+            <Link to="/login"><NavIcon name="login" />{text.navLogin}</Link>
+          )}
+          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          <a href="#whats-new"><NavIcon name="preview" />{text.navNews}</a>
+          <a href="#webinars"><NavIcon name="preview" />{text.navWebinars}</a>
+          <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
+          <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
+        </nav>
+        <button type="button" className="site-nav-contact" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
+          <NavIcon name="phone" />
+          <span>
+            <span className="emergency-kicker">{text.emergency}</span>
+            <span className="emergency-line">{text.emergencyLine}</span>
+            <span className="site-nav-number">{text.emergencyCall}</span>
+          </span>
+        </button>
+      </header>
+      {callOpen ? (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-[#1c3b2e]/45 p-4" role="dialog" aria-modal="true" aria-labelledby="call-title">
+          <div className="signout-sheet w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+            <p id="call-title" className="font-display text-2xl">{text.callAsk}</p>
+            <p className="mt-2 text-sm">{text.callBody}</p>
+            {callBlocked ? <p className="mt-2 text-sm font-semibold">{text.notReady}</p> : null}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" className="signout-cancel rounded-full border border-[#1e4d3a] py-2 text-sm font-semibold" onClick={() => setCallOpen(false)}>
+                {text.callNo}
+              </button>
+              <button
+                type="button"
+                className="signout-go rounded-full py-2 text-sm font-semibold"
+                onClick={() => {
+                  const digits = text.emergencyCall.replace(/\D/g, "");
+                  if (digits.length < 7) {
+                    setCallBlocked(true);
+                    return;
+                  }
+                  window.location.href = `tel:${digits}`;
+                }}
+              >
+                {text.callYes}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
+        <div className="mx-auto grid max-w-5xl gap-8 pb-10">
+          <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="cb-panel p-6 sm:p-8">
+              <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">BAL BHARATI PUBLIC SCHOOL</p>
+              <div className="cb-live mt-3" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
+                <h1 className="font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+                  <LiveLine text={text.title} />
+                </h1>
+                <p className="mt-4 text-base leading-relaxed text-[#24332d] sm:text-lg">
+                  <LiveLine text={text.welcome} />
                 </p>
               </div>
-            ) : null}
-            <div className="mt-6">
-              <ParentPanel />
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-4">
-            <div className="rounded-card border border-line bg-card p-5">
-              <p className="text-sm text-muted">The other side</p>
-              <h2 className="mt-2 font-display text-3xl">Medical staff</h2>
-              <p className="mt-2 text-sm text-ink-soft">
-                Log a visit, then authorize the notice. Parents do not see it until you do.
-              </p>
-              <Link to="/console" className={buttonClass("primary", "mt-4")}>
-                Open authorization
-              </Link>
-            </div>
-
-            <div id="door" className="rounded-card border border-line bg-card p-5">
-              <h2 className="font-display text-3xl">Add this to a school website</h2>
-              <p className="mt-2 text-sm text-ink-soft">
-                Two links, or a box you can drop onto a page the school already has.
-              </p>
-              <div className="mt-4 grid gap-2">
-                <button type="button" className={buttonClass("quiet")} onClick={() => copy("parents", parentUrl)}>
-                  {copied === "parents" ? "Copied parent link" : "Copy parent link"}
-                </button>
-                <button type="button" className={buttonClass("quiet")} onClick={() => copy("medical", medicalUrl)}>
-                  {copied === "medical" ? "Copied medical link" : "Copy medical link"}
-                </button>
-                <button type="button" className={buttonClass("quiet")} onClick={() => copy("embed", embed)}>
-                  {copied === "embed" ? "Copied embed code" : "Copy embed code"}
-                </button>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                {parentIn && !staffIn ? <Link to="/login" className="cb-primary cb-pop min-h-12 justify-center">{text.child}</Link> : null}
+                {staffIn && !parentIn ? <Link to="/console" className="cb-primary cb-pop min-h-12 justify-center">{text.medical}</Link> : null}
+                {checked && (parentIn || staffIn) && !(parentIn && staffIn) ? null : (
+                  <Link to="/login" className="cb-primary cb-pop min-h-12 justify-center">{text.login}</Link>
+                )}
+                <Link to="/guide" className="cb-secondary cb-pop min-h-12 justify-center">{text.guide}</Link>
               </div>
+              <p className="mt-4 text-sm leading-relaxed text-[#3d5c4a]">{text.privacy}</p>
             </div>
-          </div>
-        )}
+            <GlassPhoto />
+          </section>
+
+          <section>
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">{text.aboutKicker}</p>
+            <h2 className="font-display mt-2 max-w-3xl text-3xl leading-tight">{text.aboutTitle}</h2>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#24332d]">{text.aboutBody}</p>
+          </section>
+
+          <section className="grid gap-3 lg:grid-cols-2">
+            <UpdateColumn id="whats-new" title={text.newsTitle} empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />
+            <UpdateColumn id="webinars" title={text.webinarTitle} empty={text.newsEmpty} view={text.viewItem} items={webinars} />
+          </section>
+
+          <section>
+            <h2 className="font-display text-2xl">{text.blocksTitle}</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {text.blocks.map(([title, line]) => (
+                <article key={title} className="cb-panel p-5">
+                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="font-display text-2xl">{text.stepsTitle}</h2>
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {text.steps.map(([title, line], index) => (
+                <li key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
+                  <span className="font-display text-2xl text-[#1e4d3a]">{index + 1}</span>
+                  <h3 className="mt-2 text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="grid gap-3 lg:grid-cols-2">
+            <article className="cb-panel p-5">
+              <h2 className="text-lg font-semibold">{text.openTitle}</h2>
+              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
+                {text.openItems.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </article>
+            <article className="cb-panel p-5">
+              <h2 className="text-lg font-semibold">{text.closedTitle}</h2>
+              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
+                {text.closedItems.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </article>
+          </section>
+
+          <ClassBoard text={text} />
+
+          <section>
+            <h2 className="font-display text-2xl">{text.principlesTitle}</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {text.principles.map(([title, line]) => (
+                <article key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="grid gap-2 sm:grid-cols-3">
+            {text.audiences.map(([title, line, role]) => (
+              <Link key={title} to="/login" search={{ role }} className="cb-panel cb-pop p-4 text-left">
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="mt-1 block text-xs leading-snug text-[#3d5c4a]">{line}</span>
+              </Link>
+            ))}
+          </section>
+
+          <section>
+            <h2 className="font-display text-2xl">{text.faqTitle}</h2>
+            <div className="mt-4 grid gap-2">
+              {text.faqs.map(([q, a]) => (
+                <details key={q} className="cb-panel px-4 py-3">
+                  <summary className="cursor-pointer text-sm font-semibold">{q}</summary>
+                  <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          <p className="text-sm text-[#3d5c4a]">{text.full}. {text.privacy}</p>
+        </div>
       </main>
-      <SiteFooter />
     </div>
   );
 }
+
+const GlassPhoto = memo(function GlassPhoto() {
+  return (
+    <div className="home-photo relative mx-auto aspect-[16/10] w-full max-w-xl overflow-hidden rounded-[2rem] shadow-[0_18px_40px_rgba(28,59,46,0.12)]">
+      <img src="/hero-campus.jpg" alt="Students working quietly in a classroom" className="absolute inset-0 h-full w-full object-cover" />
+    </div>
+  );
+});

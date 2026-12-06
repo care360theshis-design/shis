@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { GITHUB, SITE } from "@/lib/site";
+import { GITHUB } from "@/lib/site";
 
 const NAV = [
   { to: "/", label: "Parents" },
@@ -83,10 +83,8 @@ export function SiteHeader({
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-        <Link to="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <img src="/bbps-logo.png" alt="" className="h-9 w-auto" />
-          <img src="/care360-logo.png" alt="" className="h-9 w-auto" />
-          <span className="font-display text-lg font-medium tracking-tight">{SITE.name}</span>
+        <Link to="/" className="flex items-center" onClick={() => setOpen(false)}>
+          <img src="/care360-logo.png" alt="Care360" className="h-16 w-auto" />
         </Link>
         <nav className="ml-auto hidden items-center gap-6 md:flex">{links}</nav>
         <button
@@ -133,9 +131,9 @@ export function SiteFooter() {
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-display text-xl">{SITE.name}</p>
+          <img src="/care360-logo.png" alt="Care360" />
           <p className="mt-1 max-w-md text-sm text-muted">
-            A medical-room system any school can run. Student records in the demo use IDs only.
+            SHIS, the school health portal from Care360. Student records in the demo use IDs only.
           </p>
         </div>
         <a
