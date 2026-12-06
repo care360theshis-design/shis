@@ -19,6 +19,11 @@ const staffAuth = createMiddleware({ type: "function" })
     return next();
   });
 
+function clientIp() {
+  const forwarded = String(getRequestHeader("x-forwarded-for") || "").split(",")[0].trim();
+  return forwarded || String(getRequestHeader("x-real-ip") || "") || "unknown";
+}
+
 async function readJson(path: string, init?: RequestInit) {
   return (await callApi(path, init)) as { [key: string]: any };
 }
@@ -62,11 +67,11 @@ export type DeskReport = {
 };
 
 export const openStaff = createServerFn({ method: "POST" })
-  .validator((input: { name: string; password: string }) => input)
+  .validator((input: { name: string; password: string; answer?: string; token?: string }) => input)
   .handler(async ({ data }) =>
     readJson("/staff/login", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-client-ip": clientIp() },
       body: JSON.stringify(data),
     }),
   );
@@ -379,13 +384,15 @@ export const dismissVisit = createServerFn({ method: "POST" })
   );
 
 export const openNotices = createServerFn({ method: "POST" })
-  .validator((input: { studentSchoolId: string; code: string; at?: number }) => input)
+  .validator((input: { studentSchoolId: string; code: string; at?: number; answer?: string; token?: string }) => input)
   .handler(async ({ data }) => {
     const params = new URLSearchParams({
       student: data.studentSchoolId.trim().toUpperCase(),
       code: data.code.trim(),
     });
-    return readJson(`/notices?${params.toString()}`);
+    if (data.answer) params.set("answer", data.answer);
+    if (data.token) params.set("token", data.token);
+    return readJson(`/notices?${params.toString()}`, { headers: { "x-client-ip": clientIp() } });
   });
 
 export const sendParentNote = createServerFn({ method: "POST" })
@@ -406,5 +413,27 @@ export const ackNotice = createServerFn({ method: "POST" })
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code: data.code, ack: data.ack, reply: data.reply || "" }),
+    }),
+  );
+
+export type NotifyRules = {
+  rules: { scope: "student" | "class"; key: string }[];
+  classes: string[];
+  students: { id: string; name: string; classKey: string }[];
+};
+
+export const loadNotifyRules = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async () => (await readJson("/notify")) as unknown as NotifyRules);
+
+export const setNotifyRule = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { scope: "student" | "class"; key: string; on: boolean }) => input)
+  .handler(async ({ data }) =>
+    readJson("/notify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
     }),
   );

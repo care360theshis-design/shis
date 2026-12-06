@@ -4,6 +4,7 @@ import { isDatabaseConfigured, query, setLocalDb } from "./db/pool.js";
 import { studentsRouter } from "./routes/students.js";
 import { visitsRouter } from "./routes/visits.js";
 import { riskRouter } from "./routes/risk.js";
+import { notifyRouter } from "./routes/notify.js";
 import { widerRouter } from "./routes/wider.js";
 import { staffRouter } from "./routes/staff.js";
 
@@ -100,6 +101,7 @@ app.use("/staff", staffRouter);
 app.use("/students", requireDatabase, studentsRouter);
 app.use("/visits", requireDatabase, visitsRouter);
 app.use("/risk", requireDatabase, riskRouter);
+app.use("/notify", requireDatabase, notifyRouter);
 app.use("/", requireDatabase, widerRouter);
 
 app.use((error, _req, res, _next) => {

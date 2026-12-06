@@ -373,6 +373,9 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [check, setCheck] = useState<{ question: string; token: string } | null>(null);
+  const [checkAnswer, setCheckAnswer] = useState("");
+  const [human, setHuman] = useState(false);
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({});
   const [restoring, setRestoring] = useState(true);
   const [siblings, setSiblings] = useState<Sibling[]>([]);
@@ -444,7 +447,8 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
       .catch(() => setClasses([]));
   }, [tab, studentId, code]);
 
-  function applyOpened(opened: { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[] }) {
+  function applyOpened(opened: { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[]; needCheck?: boolean }) {
+    if (opened.needCheck) return [] as Notice[];
     const notices = opened.notices ?? [];
     setChild(opened.child ?? null);
     setRecords(notices);
@@ -463,9 +467,29 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
     setBusy(true);
     const id = query.trim();
     const pin = code.trim();
+    if (check && (!human || !checkAnswer.trim())) {
+      setError("Tick the box and answer the quick question.");
+      setBusy(false);
+      return;
+    }
+    const proof = check ? { answer: checkAnswer.trim(), token: check.token } : {};
+    function askCheck(body: { question?: string; token?: string; wrongAnswer?: boolean }) {
+      setCheck({ question: String(body.question), token: String(body.token) });
+      setCheckAnswer("");
+      setHuman(false);
+      setError(body.wrongAnswer ? "That answer is not right. Here is a new question." : "Too many wrong tries. Please prove you are not a robot.");
+    }
+    function failMessage(err: unknown) {
+      const text = err instanceof Error ? err.message : "";
+      return /wait/i.test(text) ? text : "That ID or password is not correct.";
+    }
     if (/^[a-z]+$/i.test(id) && !/^\d+$/.test(id)) {
       try {
-        const signedIn = (await openStaff({ data: { name: id, password: pin } })) as { ok?: boolean; token?: string };
+        const signedIn = (await openStaff({ data: { name: id, password: pin, ...proof } })) as { ok?: boolean; token?: string; needCheck?: boolean; question?: string; wrongAnswer?: boolean };
+        if (signedIn.needCheck) {
+          askCheck(signedIn);
+          return;
+        }
         if (!signedIn.ok || !signedIn.token) throw new Error("no");
         sessionStorage.setItem(STAFF_TOKEN_KEY, signedIn.token);
         sessionStorage.setItem("shis-staff", "open");
@@ -473,9 +497,11 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
         sessionStorage.removeItem("shis-parent-id");
         sessionStorage.removeItem("shis-parent-code");
         setCode("");
+        setCheck(null);
         void navigate({ to: "/console" });
-      } catch {
-        setError("That ID or password is not correct.");
+      } catch (err) {
+        setError(failMessage(err));
+        if (check) setCheck(null);
       } finally {
         setBusy(false);
       }
@@ -487,11 +513,20 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
       return;
     }
     try {
-      const opened = (await openNotices({ data: { studentSchoolId: id, code: pin, at: Date.now() } })) as {
+      const opened = (await openNotices({ data: { studentSchoolId: id, code: pin, at: Date.now(), ...proof } })) as {
         notices?: Notice[];
         child?: Child;
         classroom?: Room;
+        needCheck?: boolean;
+        question?: string;
+        token?: string;
+        wrongAnswer?: boolean;
       };
+      if (opened.needCheck) {
+        askCheck(opened);
+        return;
+      }
+      setCheck(null);
       const notices = applyOpened(opened);
       setAllergyDraft(opened.child?.allergy || "");
       if (!opened.child?.name) {
@@ -503,8 +538,9 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
       sessionStorage.setItem("shis-parent-id", id);
       sessionStorage.setItem("shis-parent-code", pin);
       sessionStorage.removeItem("shis-staff");
-    } catch {
-      setError("That ID or password is not correct.");
+    } catch (err) {
+      setError(failMessage(err));
+      setCheck(null);
     } finally {
       setBusy(false);
     }
@@ -693,6 +729,25 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
             </button>
           </span>
         </label>
+        {check ? (
+          <div className="lg-glass mt-4 rounded-2xl p-4">
+            <label className="flex items-center gap-3 text-sm font-semibold text-slate-700">
+              <input type="checkbox" checked={human} onChange={(event) => setHuman(event.target.checked)} className="size-5" />
+              I am not a robot
+            </label>
+            <label className="mt-3 block text-sm font-semibold text-slate-700">
+              Quick check: {check.question}
+              <input
+                value={checkAnswer}
+                onChange={(event) => setCheckAnswer(event.target.value)}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="Quick check answer"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none ring-[#1e4d3a] focus:ring-2"
+              />
+            </label>
+          </div>
+        ) : null}
         {error ? (
           <div className="mt-4">
             <div className="h-1 w-full rounded-full bg-red-600" />

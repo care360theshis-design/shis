@@ -1,3 +1,4 @@
+import { parentNoticeOn } from "./notify.js";
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { refreshClass } from "./risk.js";
@@ -180,7 +181,7 @@ visitsRouter.post("/", async (req, res, next) => {
       return;
     }
 
-    const notifyParent = new Set(["216427", "216483", "216175"]).has(studentSchoolId);
+    const notifyParent = await parentNoticeOn(studentSchoolId, row.class_key);
     const parentText = notifyParent
       ? "Your child was seen in the medical room. This is a record of that visit, not a diagnosis."
       : "";

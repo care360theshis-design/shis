@@ -1,3 +1,4 @@
+import { failed, gate, passed } from "../guard.js";
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { refreshClass } from "./risk.js";
@@ -17,6 +18,11 @@ function bmi(heightCm, weightKg) {
 
 widerRouter.get("/notices", async (req, res, next) => {
   try {
+    const gated = await gate("parent", req, req.query.answer, req.query.token);
+    if (gated.status) {
+      res.status(gated.status).json(gated.body);
+      return;
+    }
     const studentSchoolId = String(req.query.student || "").trim();
     const code = String(req.query.code || "");
     if (!studentSchoolId || !code) {
@@ -31,9 +37,11 @@ widerRouter.get("/notices", async (req, res, next) => {
       [studentSchoolId, code],
     );
     if (!allowed.rows[0]) {
+      await failed(gated.key);
       res.status(404).json({ error: "That ID and code do not open a record." });
       return;
     }
+    await passed(gated.key);
     const result = await query(
       `select hv.id, hv.symptoms, hv.injuries, hv.temperature, hv.action, hv.notes, hv.alert_text,
               hv.notice_kind, hv.parent_ack, hv.parent_reply, hv.alert_status, hv.visited_at, hv.approved_at, hv.approved_by,

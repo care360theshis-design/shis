@@ -20,6 +20,7 @@ import {
   dismissVisit,
   loadClassReports,
   loadDesk,
+  loadNotifyRules,
   loadPattern,
   loadProfile,
   leaveStudent,
@@ -27,6 +28,7 @@ import {
   saveProfile,
   saveVisit,
   sendParentNote,
+  setNotifyRule,
   setFollowUp,
   setReportAside,
   updateStudent,
@@ -36,6 +38,7 @@ import {
   type DeskClass,
   type DeskReport,
   type DeskStudent,
+  type NotifyRules,
 } from "@/lib/shis/desk";
 
 type Section =
@@ -1821,6 +1824,87 @@ function ReportCard({
   );
 }
 
+function NotifyControls() {
+  const [data, setData] = useState<NotifyRules | null>(null);
+  const [pick, setPick] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function refresh() {
+    try {
+      setData(await loadNotifyRules({ data: { at: Date.now() } }));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "The list did not load.");
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  async function flip(scope: "student" | "class", key: string, on: boolean) {
+    setMessage("");
+    try {
+      await setNotifyRule({ data: { scope, key, on } });
+      await refresh();
+      setMessage(on ? `Parents are now told straight away: ${key}.` : `Back to approve first: ${key}.`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "That did not save.");
+    }
+  }
+
+  const isOn = (scope: "student" | "class", key: string) => Boolean(data?.rules.some((rule) => rule.scope === scope && rule.key === key));
+  const students = data?.students ?? [];
+  const studentRules = (data?.rules ?? []).filter((rule) => rule.scope === "student");
+
+  return (
+    <article className="lg-glass rounded-2xl p-4">
+      <h2 className="text-sm font-semibold">Parent notices: tell parents straight away</h2>
+      <p className="mt-1 text-sm leading-relaxed">
+        Off means a visit waits for a person to approve it before the parent sees it. Turn it on for a whole class, or for single students.
+      </p>
+      {message ? <p className="mt-2 text-sm font-semibold text-[#1e4d3a]" role="status">{message}</p> : null}
+      <h3 className="mt-4 text-sm font-semibold">By class</h3>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {(data?.classes ?? []).map((classKey) => (
+          <button
+            key={classKey}
+            type="button"
+            aria-pressed={isOn("class", classKey)}
+            onClick={() => void flip("class", classKey, !isOn("class", classKey))}
+            className={`rounded-full border px-4 py-2 text-sm font-semibold ${isOn("class", classKey) ? "bg-[#1e4d3a] text-[#f6f3ea]" : "bg-white/60"}`}
+          >
+            {classKey} · {isOn("class", classKey) ? "On" : "Off"}
+          </button>
+        ))}
+      </div>
+      <h3 className="mt-4 text-sm font-semibold">By student</h3>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <select value={pick} onChange={(event) => setPick(event.target.value)} aria-label="Student" className="rounded-xl border px-3 py-2 text-sm">
+          <option value="">Choose a student</option>
+          {students.map((student) => (
+            <option key={student.id} value={student.id}>{student.name} · {student.classKey}</option>
+          ))}
+        </select>
+        <button type="button" disabled={!pick} onClick={() => void flip("student", pick, !isOn("student", pick))} className="rounded-full border px-4 py-2 text-sm font-semibold">
+          {pick && isOn("student", pick) ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+      {studentRules.length > 0 ? (
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          {studentRules.map((rule) => {
+            const found = students.find((student) => student.id === rule.key);
+            return (
+              <li key={rule.key} className="rounded-full bg-white/60 px-3 py-1">
+                {found ? `${found.name} · ${found.classKey}` : rule.key}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </article>
+  );
+}
+
 function Privacy({ lang }: { lang: "en" | "hi" }) {
   const controls = [
     ["Access to the medical desk", "The desk is available only after an authorised member of the medical staff has signed in."],
@@ -1846,6 +1930,7 @@ function Privacy({ lang }: { lang: "en" | "hi" }) {
           </article>
         ))}
       </div>
+      <NotifyControls />
       <p className="text-sm leading-relaxed text-slate-600">{tr(lang, "A separate allergy register, additional emergency contacts, individual staff accounts, and pharmacy stock are not part of the present desk.")}</p>
     </section>
   );
