@@ -29,6 +29,7 @@ create table if not exists health_visits (
   student_id uuid not null references students (id) on delete cascade,
   visited_at timestamptz not null default now(),
   symptoms text[] not null,
+  injuries text[] not null default '{}',
   temperature text,
   action text not null,
   notes text not null default '',
@@ -36,6 +37,7 @@ create table if not exists health_visits (
   alert_status text not null default 'draft' check (alert_status in ('draft', 'sent', 'dismissed')),
   alert_text text not null default '',
   parent_ack text not null default 'none' check (parent_ack in ('none', 'received', 'contacted', 'responded')),
+  parent_reply text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

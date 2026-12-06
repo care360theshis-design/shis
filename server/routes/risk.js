@@ -92,6 +92,86 @@ riskRouter.get("/classrooms", async (_req, res, next) => {
   }
 });
 
+function countList(rows, key) {
+  const counts = new Map();
+  for (const row of rows) {
+    const items = Array.isArray(row[key]) ? row[key] : [];
+    for (const item of items) {
+      const name = String(item || "").trim();
+      if (!name) continue;
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, 3)
+    .map(([name, count]) => `${name} (${count})`)
+    .join(", ");
+}
+
+function writeClassReport(classKey, label, rows, classSize) {
+  const students = new Set(rows.map((row) => row.student_school_id)).size;
+  if (!rows.length) {
+    return `Class ${classKey} had no medical-room visits this ${label}. Nothing in the record suggests a change. This is a pattern summary, not a diagnosis.`;
+  }
+  const symptoms = countList(rows, "symptoms") || "none recorded";
+  const injuries = countList(rows, "injuries") || "none recorded";
+  return `This ${label}, class ${classKey} had ${rows.length} visit${rows.length === 1 ? "" : "s"} from ${students} of ${classSize} students. Symptoms noted most often: ${symptoms}. Injuries noted most often: ${injuries}. This only describes the pattern. It does not name a disease or declare an outbreak.`;
+}
+
+function packVisit(row) {
+  return {
+    admissionNumber: row.student_school_id,
+    name: row.name,
+    visitedAt: row.visited_at,
+    symptoms: Array.isArray(row.symptoms) ? row.symptoms : [],
+    injuries: Array.isArray(row.injuries) ? row.injuries : [],
+    temperature: row.temperature || "",
+    notes: row.notes || "",
+  };
+}
+
+riskRouter.get("/reports", async (_req, res, next) => {
+  try {
+    const sizes = await query(
+      `select "class" || section as class_key, count(*)::int as class_size
+       from students
+       where status = 'active'
+       group by 1
+       order by 1`,
+    );
+    const visits = await query(
+      `select s."class" || s.section as class_key, s.student_school_id, s.name,
+              hv.symptoms, hv.injuries, hv.temperature, hv.notes, hv.visited_at
+       from health_visits hv
+       join students s on s.id = hv.student_id
+       where s.status = 'active' and hv.visited_at >= now() - interval '30 days'
+       order by hv.visited_at desc`,
+    );
+    const weekStart = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const build = (label, since) =>
+      sizes.rows.map((size) => {
+        const rows = visits.rows.filter(
+          (row) => row.class_key === size.class_key && new Date(row.visited_at).getTime() >= since,
+        );
+        return {
+          classKey: size.class_key,
+          classSize: size.class_size,
+          visits: rows.length,
+          text: writeClassReport(size.class_key, label, rows, size.class_size),
+          rows: rows.map(packVisit),
+        };
+      });
+    res.json({
+      disclaimer: "Pattern summary only. This is not a diagnosis and does not declare an outbreak.",
+      weekly: build("week", weekStart),
+      monthly: build("month", Date.now() - 30 * 24 * 60 * 60 * 1000),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 riskRouter.get("/history/:classKey", async (req, res, next) => {
   try {
     const classKey = String(req.params.classKey || "").trim();

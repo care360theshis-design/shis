@@ -166,6 +166,9 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            // server/server.js and server/routes/* are the Express API, not Nitro handlers.
+            serverEntry: false,
+            routesDir: "nitro-routes",
           }),
         ]
       : []),

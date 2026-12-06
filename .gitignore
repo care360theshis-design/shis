@@ -3,3 +3,6 @@
 !.env.example
 server/.env
 data/
+node_modules/
+.vercel/
+.output/

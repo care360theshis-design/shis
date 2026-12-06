@@ -1,8 +1,22 @@
 import pg from "pg";
+import { supabaseUrl } from "../supabase-url.js";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() || "";
+function databaseUrl() {
+  const raw = supabaseUrl || process.env.DATABASE_URL?.trim() || "";
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    const supabase = parsed.hostname.includes("supabase");
+    if (supabase && (parsed.port === "5432" || parsed.port === "")) parsed.port = "6543";
+    return parsed.toString();
+  } catch {
+    return raw;
+  }
+}
 
-export const databaseConfigured = databaseUrl.length > 0;
+export function isDatabaseConfigured() {
+  return databaseUrl().length > 0;
+}
 
 let pool;
 let localDb = null;
@@ -12,12 +26,15 @@ export function setLocalDb(db) {
 }
 
 export function getPool() {
-  if (localDb || !databaseConfigured) return null;
+  if (localDb || !isDatabaseConfigured()) return null;
   if (!pool) {
-    const supabase = databaseUrl.includes("supabase.co") || databaseUrl.includes("supabase.com");
+    const url = databaseUrl();
+    const supabase = url.includes("supabase.co") || url.includes("supabase.com");
     pool = new pg.Pool({
-      connectionString: databaseUrl,
-      max: Number(process.env.PG_POOL_MAX) || 10,
+      connectionString: url,
+      max: Number(process.env.PG_POOL_MAX) || 2,
+      idleTimeoutMillis: 1000,
+      connectionTimeoutMillis: 8000,
       ssl: supabase ? { rejectUnauthorized: false } : undefined,
     });
     pool.on("error", (error) => {

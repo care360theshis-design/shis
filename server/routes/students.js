@@ -13,7 +13,7 @@ studentsRouter.get("/", async (req, res, next) => {
       return;
     }
     const result = await query(
-      `select id, student_school_id, name, "class", section, status, enrolled_from, enrolled_to
+      `select id, student_school_id, name, "class", section, phone, status, enrolled_from, enrolled_to
        from students
        where status = $1
        order by "class", section, student_school_id`,
@@ -237,15 +237,51 @@ function childRecord(row) {
     weightKg: row.weight_kg == null ? "" : String(row.weight_kg),
     bmi: bmi(row.height_cm, row.weight_kg),
     medicalHistory: row.medical_history || "",
+    allergy: row.allergy || "",
+    medicinePermission: row.medicine_permission || "unset",
     photo: row.photo || "",
+    phone: row.phone || "",
   };
 }
+
+studentsRouter.post("/care", async (req, res, next) => {
+  try {
+    const admissionNumber = String(req.body?.admissionNumber || "").trim();
+    const code = String(req.body?.code || "").trim();
+    const allergy = String(req.body?.allergy ?? "").trim().slice(0, 200);
+    const permission = String(req.body?.permission || "");
+    if (!/^\d{6}$/.test(admissionNumber) || !/^\d{4}$/.test(code)) {
+      res.status(400).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    if (permission && !["allow", "do_not_give", "unset"].includes(permission)) {
+      res.status(400).json({ error: "Unknown medicine permission" });
+      return;
+    }
+    const updated = await query(
+      `update students
+       set allergy = $3,
+           medicine_permission = case when $4 = '' then medicine_permission else $4 end,
+           updated_at = now()
+       where student_school_id = $1 and parent_code = $2 and status = 'active'
+       returning student_school_id, allergy, medicine_permission`,
+      [admissionNumber, code, allergy, permission],
+    );
+    if (!updated.rows[0]) {
+      res.status(404).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
 
 studentsRouter.get("/profile", async (req, res, next) => {
   try {
     const admissionNumber = String(req.query.admission || "").trim();
     const result = await query(
-      `select name, student_school_id, "class", section, date_of_birth, blood_group, medical_history, photo, gender, height_cm, weight_kg
+      `select name, student_school_id, "class", section, phone, date_of_birth, blood_group, medical_history, photo, gender, height_cm, weight_kg, allergy, medicine_permission
        from students
        where student_school_id = $1 and status = 'active'`,
       [admissionNumber],
@@ -286,6 +322,87 @@ studentsRouter.post("/profile", async (req, res, next) => {
        where student_school_id = $1 and status = 'active'
        returning student_school_id, name`,
       [admissionNumber, profile.dateOfBirth, profile.bloodGroup, profile.medicalHistory, profile.photo, profile.gender, profile.heightCm, profile.weightKg],
+    );
+    if (!updated.rows[0]) {
+      res.status(404).json({ error: "No active student with that admission number" });
+      return;
+    }
+    res.json({ student: updated.rows[0] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+studentsRouter.post("/update", async (req, res, next) => {
+  try {
+    const row = readStudent(req.body);
+    if (row.error) {
+      res.status(400).json({ error: row.error });
+      return;
+    }
+    const rawGender = String(req.body?.gender || "").trim().toLowerCase();
+    const gender = rawGender.startsWith("f") ? "Female" : rawGender.startsWith("m") ? "Male" : rawGender.startsWith("o") ? "Other" : "";
+    const profile = readProfile({ ...req.body, gender });
+    if (profile.error) {
+      res.status(400).json({ error: profile.error });
+      return;
+    }
+    const updated = await query(
+      `update students
+       set name = $2,
+           "class" = $3,
+           section = $4,
+           phone = $5,
+           parent_code = $6,
+           date_of_birth = $7,
+           blood_group = $8,
+           medical_history = $9,
+           gender = $10,
+           height_cm = $11,
+           weight_kg = $12,
+           allergy = $13,
+           updated_at = now()
+       where student_school_id = $1 and status = 'active'
+       returning student_school_id, name, phone, parent_code`,
+      [
+        row.admissionNumber,
+        row.name,
+        row.schoolClass,
+        row.section,
+        row.phone,
+        row.parentCode,
+        profile.dateOfBirth,
+        profile.bloodGroup,
+        profile.medicalHistory,
+        profile.gender,
+        profile.heightCm,
+        profile.weightKg,
+        String(req.body?.allergy || "").trim().slice(0, 200),
+      ],
+    );
+    if (!updated.rows[0]) {
+      res.status(404).json({ error: "No active student with that admission number" });
+      return;
+    }
+    res.json({ student: updated.rows[0] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+studentsRouter.post("/leave", async (req, res, next) => {
+  try {
+    const admissionNumber = String(req.body?.admissionNumber || "").trim();
+    if (!/^\d{6}$/.test(admissionNumber)) {
+      res.status(400).json({ error: "Admission number must be 6 digits" });
+      return;
+    }
+    const updated = await query(
+      `update students
+       set status = 'left', enrolled_to = current_date, updated_at = now()
+       where student_school_id = $1 and status = 'active'
+       returning student_school_id, name`,
+      [admissionNumber],
     );
     if (!updated.rows[0]) {
       res.status(404).json({ error: "No active student with that admission number" });

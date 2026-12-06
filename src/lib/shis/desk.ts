@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-
-const API = process.env.SHIS_API_URL || "http://127.0.0.1:3001";
+import { callApi } from "../../../server/invoke.js";
 
 export type DeskStudent = {
   id: string;
@@ -38,10 +37,7 @@ export type DeskReport = {
 };
 
 async function readJson(path: string, init?: RequestInit) {
-  const response = await fetch(`${API}${path}`, init);
-  const body = (await response.json().catch(() => ({}))) as { error?: string; hint?: string };
-  if (!response.ok) throw new Error(body.hint || body.error || "The database did not answer");
-  return body as Record<string, unknown>;
+  return (await callApi(path, init)) as Record<string, unknown>;
 }
 
 export const openStaff = createServerFn({ method: "POST" })

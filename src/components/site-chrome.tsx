@@ -84,7 +84,8 @@ export function SiteHeader({
     <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
         <Link to="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <Mark />
+          <img src="/bbps-logo.png" alt="" className="h-9 w-auto" />
+          <img src="/care360-logo.png" alt="" className="h-9 w-auto" />
           <span className="font-display text-lg font-medium tracking-tight">{SITE.name}</span>
         </Link>
         <nav className="ml-auto hidden items-center gap-6 md:flex">{links}</nav>

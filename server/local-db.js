@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 
-const dataDir = new URL("../data/shis", import.meta.url).pathname;
+const dataDir = fileURLToPath(new URL("../data/shis", import.meta.url));
 
 export async function startLocalDb() {
   mkdirSync(dataDir, { recursive: true });

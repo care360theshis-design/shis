@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { refreshClass } from "./risk.js";
+import { bunkingHint } from "./visits.js";
 import { showDob } from "./students.js";
 
 export const widerRouter = Router();
@@ -23,8 +24,8 @@ widerRouter.get("/notices", async (req, res, next) => {
       return;
     }
     const allowed = await query(
-      `select id, name, student_school_id, "class", section, gender, date_of_birth, blood_group,
-              height_cm, weight_kg, medical_history, photo
+      `select id, name, student_school_id, "class", section, phone, gender, date_of_birth, blood_group,
+              height_cm, weight_kg, medical_history, photo, allergy, medicine_permission
        from students
        where student_school_id = $1 and parent_code = $2 and status = 'active'`,
       [studentSchoolId, code],
@@ -34,8 +35,9 @@ widerRouter.get("/notices", async (req, res, next) => {
       return;
     }
     const result = await query(
-      `select hv.id, hv.symptoms, hv.temperature, hv.action, hv.notes, hv.alert_text,
-              hv.notice_kind, hv.parent_ack, hv.visited_at, s."class" || s.section as class_key
+      `select hv.id, hv.symptoms, hv.injuries, hv.temperature, hv.action, hv.notes, hv.alert_text,
+              hv.notice_kind, hv.parent_ack, hv.parent_reply, hv.alert_status, hv.visited_at, hv.approved_at, hv.approved_by,
+              s."class" || s.section as class_key
        from health_visits hv
        join students s on s.id = hv.student_id
        where s.id = $1
@@ -44,13 +46,33 @@ widerRouter.get("/notices", async (req, res, next) => {
       [allowed.rows[0].id],
     );
     const child = allowed.rows[0];
+    const family = await query(
+      `select student_school_id, name, "class", section
+       from students
+       where parent_code = $1 and status = 'active'
+       order by name`,
+      [code],
+    );
+    const classKey = `${child.class}${child.section}`;
+    let classroom = null;
+    try {
+      classroom = await refreshClass(classKey);
+    } catch (error) {
+      console.error("[shis] class status", error.message);
+    }
+    const away = await query(
+      `select note from student_absences where student_id = $1 and absent_on = current_date`,
+      [child.id],
+    );
     res.json({
-      classKey: `${child.class}${child.section}`,
+      classKey,
+      classroom,
       child: {
         name: child.name,
         admissionNumber: child.student_school_id,
         class: child.class,
         section: child.section,
+        phone: child.phone || "",
         gender: child.gender || "",
         dateOfBirth: showDob(child.date_of_birth) || null,
         bloodGroup: child.blood_group || "",
@@ -58,8 +80,18 @@ widerRouter.get("/notices", async (req, res, next) => {
         weightKg: child.weight_kg == null ? "" : String(child.weight_kg),
         bmi: bmi(child.height_cm, child.weight_kg),
         medicalHistory: child.medical_history || "",
+        allergy: child.allergy || "",
+        medicinePermission: child.medicine_permission || "unset",
         photo: child.photo || "",
+        awayToday: Boolean(away.rows[0]),
+        awayNote: away.rows[0]?.note || "",
       },
+      siblings: family.rows.map((row) => ({
+        admissionNumber: row.student_school_id,
+        name: row.name,
+        class: row.class,
+        section: row.section,
+      })),
       notices: result.rows,
     });
   } catch (error) {
@@ -71,17 +103,24 @@ widerRouter.post("/notices/:id/ack", async (req, res, next) => {
   try {
     const ack = String(req.body?.ack || "");
     const code = String(req.body?.code || "");
-    if (!["seen", "contacted_school", "call"].includes(ack)) {
+    const reply = String(req.body?.reply || "").trim().slice(0, 500);
+    if (!["seen", "contacted_school", "call", "responded"].includes(ack)) {
       res.status(400).json({ error: "Unknown reply" });
+      return;
+    }
+    if (ack === "responded" && !reply) {
+      res.status(400).json({ error: "Write the reply." });
       return;
     }
     const updated = await query(
       `update health_visits hv
-       set parent_ack = $3, updated_at = now()
+       set parent_ack = $3,
+           parent_reply = case when $3 = 'responded' then $4 else parent_reply end,
+           updated_at = now()
        from students s
-       where hv.id = $1 and hv.student_id = s.id and s.parent_code = $2
+       where hv.id = $1 and hv.student_id = s.id and s.parent_code = $2 and hv.alert_status = 'sent'
        returning hv.id`,
-      [req.params.id, code, ack],
+      [req.params.id, code, ack, reply],
     );
     if (!updated.rows[0]) {
       res.status(404).json({ error: "That notice is not open" });
@@ -113,7 +152,7 @@ widerRouter.get("/pattern", async (req, res, next) => {
 widerRouter.get("/wellbeing", async (_req, res, next) => {
   try {
     const result = await query(
-      `select w.id, s.student_school_id, s."class" || s.section as class_key, w.feeling, w.created_at
+      `select w.id, s.student_school_id, s.name, s."class" || s.section as class_key, w.feeling, w.created_at
        from wellbeing_reports w
        join students s on s.id = w.student_id
        where w.status = 'pending' and s.status = 'active'
@@ -202,6 +241,53 @@ widerRouter.post("/wellbeing/:id/aside", async (req, res, next) => {
   }
 });
 
+widerRouter.get("/away", async (_req, res, next) => {
+  try {
+    const result = await query(
+      `select s.student_school_id, s.name, s."class" || s.section as class_key, a.note
+       from student_absences a
+       join students s on s.id = a.student_id
+       where a.absent_on = current_date and s.status = 'active'
+       order by class_key, s.name`,
+    );
+    res.json({ rows: result.rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+widerRouter.post("/away", async (req, res, next) => {
+  try {
+    const studentSchoolId = String(req.body?.studentSchoolId || "").trim();
+    const code = String(req.body?.code || "");
+    const note = String(req.body?.note || "").trim().slice(0, 240);
+    const cancel = Boolean(req.body?.cancel);
+    const student = await query(
+      `select id, name, "class" || section as class_key
+       from students
+       where student_school_id = $1 and parent_code = $2 and status = 'active'`,
+      [studentSchoolId, code],
+    );
+    if (!student.rows[0]) {
+      res.status(404).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    if (cancel) {
+      await query(`delete from student_absences where student_id = $1 and absent_on = current_date`, [student.rows[0].id]);
+      res.json({ awayToday: false, name: student.rows[0].name, classKey: student.rows[0].class_key });
+      return;
+    }
+    await query(
+      `insert into student_absences (student_id, note) values ($1, $2)
+       on conflict (student_id, absent_on) do update set note = excluded.note`,
+      [student.rows[0].id, note],
+    );
+    res.status(201).json({ awayToday: true, name: student.rows[0].name, classKey: student.rows[0].class_key, note });
+  } catch (error) {
+    next(error);
+  }
+});
+
 widerRouter.get("/attendance", async (_req, res, next) => {
   try {
     const result = await query(
@@ -246,16 +332,19 @@ widerRouter.post("/impact", async (req, res, next) => {
     const indicator = String(req.body?.indicator || "");
     const durationMs = req.body?.durationMs == null ? null : Number(req.body.durationMs);
     const score = req.body?.score == null ? null : Number(req.body.score);
+    const note = String(req.body?.note || "").trim().slice(0, 500);
     if (!INDICATORS.has(indicator)) {
       res.status(400).json({ error: "Unknown measure" });
       return;
     }
+    await query(`alter table pilot_measures add column if not exists note text not null default ''`);
     await query(
-      `insert into pilot_measures (indicator, duration_ms, score) values ($1, $2, $3)`,
+      `insert into pilot_measures (indicator, duration_ms, score, note) values ($1, $2, $3, $4)`,
       [
         indicator,
         Number.isFinite(durationMs) ? Math.round(durationMs) : null,
         Number.isInteger(score) && score >= 1 && score <= 5 ? score : null,
+        note,
       ],
     );
     res.status(201).json({ ok: true });
