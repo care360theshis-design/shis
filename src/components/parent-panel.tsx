@@ -1,3 +1,4 @@
+import { PrefsMenu } from "@/components/prefs-corner";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs } from "@/components/prefs-corner";
@@ -777,13 +778,17 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
     }
 
     return (
-      <div className="lg-app grid h-full min-h-0 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
+      <div className="login-screen lg-app grid h-full min-h-0 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
         <section className="order-2 flex flex-col justify-between px-6 py-8 text-[#16382c] lg:order-1 lg:px-12 lg:py-12">
-          <div className="flex items-center gap-3">
+          <div className="login-top flex items-center gap-3">
             <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
             <img src="/care360-logo.png" alt="Care360" />
+            <span className="ml-auto flex items-center gap-2">
+              <a href="/" className="lg-chip px-3 py-1.5 text-sm font-semibold">Home</a>
+              <PrefsMenu className="prefs-inline" />
+            </span>
           </div>
-          <div className="mt-8 lg:mt-0">
+          <div className="login-info mt-8 lg:mt-0">
             <p className="lg-chip w-fit px-3 py-1 text-sm font-semibold tracking-wide text-[#1e4d3a]">School Health Intelligence System</p>
             <h1 className="mt-3 max-w-lg font-display text-4xl leading-tight lg:text-5xl">{role === "staff" ? "Medical desk" : "Bal Bharati Public School"}</h1>
             <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
@@ -809,7 +814,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
               <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
             </figure>
           </div>
-          <p className="mt-8 text-xs text-[#3d5c4a]">SHIS · Care360</p>
+          <p className="login-info mt-8 text-xs text-[#3d5c4a]">SHIS · Care360</p>
         </section>
         <section className="order-1 flex items-center justify-center px-4 py-8 lg:order-2">
           {form}

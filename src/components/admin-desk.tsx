@@ -1140,7 +1140,7 @@ export function AdminDesk() {
 
             {section === "dashboard" ? (
               <section className="grid gap-4">
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="stat-grid grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
                   <Stat label={copy.students} value={String(visibleStudents.length)} note={classFilter || copy.noteStudents} tone="teal" icon={Users} selected={dashFocus === "students"} onSelect={() => setDashFocus((current) => current === "students" ? null : "students")} />
                   <Stat label={copy.today} value={String(todayVisits.length)} note={copy.noteToday} tone="blue" icon={ClipboardPlus} selected={dashFocus === "today"} onSelect={() => setDashFocus((current) => current === "today" ? null : "today")} />
                   <Stat label={copy.notices} value={String(pending.length)} note={copy.noteNotices} tone="amber" icon={Bell} selected={dashFocus === "notices"} onSelect={() => setDashFocus((current) => current === "notices" ? null : "notices")} />
@@ -1637,7 +1637,7 @@ function Stat({ label, value, note, tone, icon: Icon, selected = false, onSelect
   const line = { teal: "bg-teal-500", blue: "bg-sky-500", amber: "bg-amber-500", rose: "bg-rose-500" }[tone];
   const chip = { teal: "bg-teal-50 text-teal-700", blue: "bg-sky-50 text-sky-700", amber: "bg-amber-50 text-amber-700", rose: "bg-rose-50 text-rose-700" }[tone];
   return (
-    <button type="button" onClick={onSelect} aria-pressed={selected} className={`lg-glass flex min-h-28 w-full flex-col justify-between overflow-hidden rounded-[1.4rem] text-left ${selected ? "ring-2 ring-[#1e4d3a]" : ""}`}>
+    <button type="button" onClick={onSelect} aria-pressed={selected} className={`stat-card lg-glass flex min-h-28 w-full flex-col justify-between overflow-hidden rounded-[1.4rem] text-left ${selected ? "ring-2 ring-[#1e4d3a]" : ""}`}>
       <div className={`h-1.5 w-full ${line}`} />
       <div className="flex flex-1 flex-col justify-between px-5 py-4">
         <div className="flex items-start justify-between gap-3">

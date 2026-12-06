@@ -4,7 +4,7 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { GlassCursor } from "@/components/glass-cursor";
 import { ClickMark } from "@/components/click-mark";
 import { Opening } from "@/components/opening";
-import { PrefsCorner } from "@/components/prefs-corner";
+import { PrefsApply } from "@/components/prefs-corner";
 import { SessionSignOut } from "@/components/session-sign-out";
 import appCss from "../styles.css?url";
 
@@ -46,7 +46,7 @@ export const Route = createRootRoute({
         <GlassCursor />
         <ClickMark />
         <Opening />
-        <PrefsCorner />
+        <PrefsApply />
         <SessionSignOut />
         <AuthProvider>
           <Outlet />

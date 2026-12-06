@@ -1,3 +1,4 @@
+import { PrefsMenu } from "@/components/prefs-corner";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TabGlyph } from "@/components/parent-panel";
@@ -267,11 +268,12 @@ export function ParentGuide() {
             ))}
           </nav>
           <div className="mt-auto grid gap-1 p-2">
+            <PrefsMenu />
             <Link to="/" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#16382c]">
               <TabGlyph name="home" />
               <span className="shis-rail-label">Home</span>
             </Link>
-            <button type="button" onClick={() => setConfirmOut(true)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#16382c]">
+            <button type="button" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#16382c]">
               <TabGlyph name="out" />
               <span className="shis-rail-label">Sign out</span>
             </button>

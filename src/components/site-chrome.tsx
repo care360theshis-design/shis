@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { PrefsMenu } from "@/components/prefs-corner";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { GITHUB } from "@/lib/site";
 
@@ -46,6 +47,19 @@ export function Button({
   return <button className={buttonClass(tone, className)} {...props} />;
 }
 
+function HeaderSignOut() {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    setSignedIn(Boolean(sessionStorage.getItem("shis-parent-id") || sessionStorage.getItem("shis-staff") === "open"));
+  }, []);
+  if (!signedIn) return null;
+  return (
+    <button type="button" className="text-sm text-ink-soft" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
+      Sign out
+    </button>
+  );
+}
+
 export function SiteHeader({
   side,
   onSide,
@@ -86,7 +100,7 @@ export function SiteHeader({
         <Link to="/" className="flex items-center" onClick={() => setOpen(false)}>
           <img src="/care360-logo.png" alt="Care360" className="h-16 w-auto" />
         </Link>
-        <nav className="ml-auto hidden items-center gap-6 md:flex">{links}</nav>
+        <nav className="ml-auto hidden items-center gap-6 md:flex">{links}<HeaderSignOut /><PrefsMenu className="prefs-inline" /></nav>
         <button
           type="button"
           className="ml-auto grid size-11 place-items-center rounded-full border border-line bg-card md:hidden"
@@ -99,6 +113,8 @@ export function SiteHeader({
       </div>
       {open ? (
         <nav className="grid gap-1 border-t border-line px-4 py-3 md:hidden">
+          <HeaderSignOut />
+          <PrefsMenu className="prefs-inline" />
           {onSide ? (
             <>
               <button type="button" className="rounded-xl px-3 py-3 text-left text-sm" onClick={() => choose("parents")}>

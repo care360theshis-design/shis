@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
+import { PrefsMenu } from "@/components/prefs-corner";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -312,6 +313,7 @@ export function HomePage() {
           <a href="#webinars"><NavIcon name="preview" />{text.navWebinars}</a>
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
+          <PrefsMenu />
         </nav>
         <button type="button" className="site-nav-contact" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
           <NavIcon name="phone" />

@@ -43,7 +43,6 @@ export function SessionSignOut() {
   const question = hindi ? "बाहर निकलें?" : "Sign out?";
   const body = hindi ? "इस फ़ोन पर यह रिकॉर्ड बंद हो जाएगा।" : "This closes the record on this phone.";
   const cancel = hindi ? "रद्द करें" : "Cancel";
-  const onHome = path === "/";
 
   function leave() {
     sessionStorage.removeItem("shis-parent-id");
@@ -58,11 +57,6 @@ export function SessionSignOut() {
 
   return (
     <>
-      {session && !onHome ? (
-        <button type="button" className="session-out" onClick={() => setAsk(true)}>
-          {label}
-        </button>
-      ) : null}
       {ask ? (
         <div className="fixed inset-0 z-[90] grid place-items-center bg-[#1c3b2e]/45 p-4" role="dialog" aria-modal="true">
           <div className="signout-sheet w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
