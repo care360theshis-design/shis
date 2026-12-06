@@ -168,3 +168,22 @@ html.plain-cursor .cursor-follower,html.plain-cursor .shis-click{display:none!im
 .site-nav-bar .prefs-panel label,.site-nav-bar .prefs-panel select{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 }
 .site-nav-bar .prefs-menu summary .shis-rail-label{display:inline!important}
+
+/* Phones: the bar sits along the top, slimmer, with smaller boxes */
+@media (max-width:639px){
+  .cb-home,.lg-app{padding-bottom:0!important;padding-top:3.4rem!important}
+  .shis-rail,.site-nav-bar{top:.3rem!important;bottom:auto!important;left:.3rem;right:.3rem;height:2.9rem!important;border-radius:.9rem;box-shadow:0 6px 18px #1c3b2e2b}
+  .shis-rail button,.shis-rail a,.shis-rail summary,.site-nav a,.site-nav button,.site-nav summary,.site-nav-contact{min-width:3.3rem;padding:.2rem .3rem!important;gap:.05rem!important;font-size:.58rem!important;border-radius:.7rem!important}
+  .nav-ico,.shis-rail svg,.site-nav svg{width:1rem!important;height:1rem!important}
+  .shis-rail details.shis-rail-block>div,.shis-rail .prefs-panel,.site-nav .prefs-panel{top:3.4rem!important;bottom:auto!important;left:.5rem;right:.5rem;padding:.6rem}
+  .cb-home .cb-panel{padding:.75rem!important;border-radius:1rem}
+  .cb-home main{padding:.35rem!important;gap:.4rem!important}
+  .desk-main>div{padding:.35rem!important;gap:.4rem!important}
+  .stat-card{min-height:4.6rem!important;border-radius:1rem!important}
+  .stat-card>div:last-child{padding:.45rem .55rem!important}
+  .stat-card p.text-4xl{font-size:1.5rem!important}
+  .stat-card .grid.size-10{width:1.5rem;height:1.5rem}
+  .stat-grid{gap:.4rem!important}
+  .cb-home h1{font-size:1.7rem!important}
+  .lg-glass{border-radius:1rem}
+}
