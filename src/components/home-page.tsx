@@ -4,10 +4,10 @@ import { ParentPanel } from "@/components/parent-panel";
 import { buttonClass, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SITE } from "@/lib/site";
 
-export function HomePage() {
+export function HomePage({ start = "parents" }: { start?: "parents" | "staff" }) {
   const [copied, setCopied] = useState<"parents" | "medical" | "embed" | null>(null);
   const [origin, setOrigin] = useState("");
-  const [side, setSide] = useState<"parents" | "staff">("parents");
+  const [side, setSide] = useState<"parents" | "staff">(start);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -33,7 +33,7 @@ export function HomePage() {
       <main className="mx-auto max-w-3xl px-4 py-10">
         {side === "parents" ? (
           <div>
-            <p className="text-sm text-teal-deep">Parents hear first</p>
+            <p className="text-sm text-teal-deep">Care360 · Bal Bharati Public School</p>
             <h1 className="mt-3 font-display text-5xl leading-none font-medium tracking-tight">
               Notices from the school medical room
             </h1>

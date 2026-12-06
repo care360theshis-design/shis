@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { Router } from "express";
+import { makeStaffToken } from "../staff-token.js";
 
 export const staffRouter = Router();
 
@@ -13,11 +14,11 @@ function same(left, right) {
 staffRouter.post("/login", (req, res) => {
   const name = String(req.body?.name || "").trim();
   const password = String(req.body?.password || "");
-  const expectedName = process.env.STAFF_NAME || "medical";
-  const expectedPassword = process.env.STAFF_PASSWORD || "shis-room";
+  const expectedName = process.env.STAFF_NAME || "admin";
+  const expectedPassword = process.env.STAFF_PASSWORD || "shispass";
   if (!same(name, expectedName) || !same(password, expectedPassword)) {
     res.status(401).json({ error: "That name and password do not open the medical room." });
     return;
   }
-  res.json({ ok: true });
+  res.json({ ok: true, token: makeStaffToken() });
 });

@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConsoleRouteImport } from './routes/console'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as GithubRouteImport } from './routes/github'
+import { Route as GuideRouteImport } from './routes/guide'
+import { Route as LoginRouteImport } from './routes/login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const GithubRoute = GithubRouteImport.update({
   path: '/github',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/console': typeof ConsoleRoute
   '/embed': typeof EmbedRoute
   '/github': typeof GithubRoute
+  '/guide': typeof GuideRoute
+  '/login': typeof LoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/console': typeof ConsoleRoute
   '/embed': typeof EmbedRoute
   '/github': typeof GithubRoute
+  '/guide': typeof GuideRoute
+  '/login': typeof LoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,15 @@ export interface FileRoutesById {
   '/console': typeof ConsoleRoute
   '/embed': typeof EmbedRoute
   '/github': typeof GithubRoute
+  '/guide': typeof GuideRoute
+  '/login': typeof LoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/console' | '/embed' | '/github'
+  fullPaths: '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/console' | '/embed' | '/github'
-  id: '__root__' | '/' | '/console' | '/embed' | '/github'
+  to: '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
+  id: '__root__' | '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +85,8 @@ export interface RootRouteChildren {
   ConsoleRoute: typeof ConsoleRoute
   EmbedRoute: typeof EmbedRoute
   GithubRoute: typeof GithubRoute
+  GuideRoute: typeof GuideRoute
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +119,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GithubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +141,8 @@ const rootRouteChildren: RootRouteChildren = {
   ConsoleRoute: ConsoleRoute,
   EmbedRoute: EmbedRoute,
   GithubRoute: GithubRoute,
+  GuideRoute: GuideRoute,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

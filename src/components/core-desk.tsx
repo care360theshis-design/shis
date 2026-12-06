@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-chrome";
 import { Button } from "@/components/site-chrome";
-import { addStudent, addStudents, approveVisit, loadDesk, loadPattern, loadProfile, openStaff, recordMeasure, saveAbsence, saveProfile, saveVisit, setReportAside, verifyReport, type DeskClass, type DeskReport, type DeskStudent, type DeskVisit } from "@/lib/shis/desk";
+import { STAFF_TOKEN_KEY, addStudent, addStudents, approveVisit, loadDesk, loadPattern, loadProfile, openStaff, recordMeasure, saveAbsence, saveProfile, saveVisit, setReportAside, verifyReport, type DeskClass, type DeskReport, type DeskStudent, type DeskVisit } from "@/lib/shis/desk";
 
 const SYMPTOMS = ["Cough", "Fever", "Headache", "Sore throat", "Stomach ache", "Cold"];
 const NOTES = ["Must see a doctor", "Healthy", "Bunking", "Provided medicine and in school"] as const;
@@ -72,7 +72,7 @@ export function CoreDesk() {
   }
 
   useEffect(() => {
-    if (sessionStorage.getItem("shis-staff") === "open") setOpened(true);
+    if (sessionStorage.getItem("shis-staff") === "open" && sessionStorage.getItem(STAFF_TOKEN_KEY)) setOpened(true);
   }, []);
 
   useEffect(() => {
@@ -162,7 +162,8 @@ export function CoreDesk() {
               event.preventDefault();
               setError("");
               try {
-                await openStaff({ data: { name: staffName.trim(), password: staffPassword } });
+                const signedIn = (await openStaff({ data: { name: staffName.trim(), password: staffPassword } })) as { token?: string };
+                sessionStorage.setItem(STAFF_TOKEN_KEY, String(signedIn.token || ""));
                 sessionStorage.setItem("shis-staff", "open");
                 setStaffPassword("");
                 setOpened(true);
@@ -193,7 +194,7 @@ export function CoreDesk() {
             <Button type="submit" className="mt-4">
               Open authorization
             </Button>
-            <p className="mt-3 text-sm text-muted">Name medical. Password shis-room.</p>
+            <p className="mt-3 text-sm text-muted">Name admin. Password shispass.</p>
             {error ? <p className="mt-3 text-sm text-clay">{error}</p> : null}
           </form>
         </main>
