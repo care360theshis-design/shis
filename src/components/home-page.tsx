@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
-import { webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
+import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
   en: {
@@ -196,7 +196,7 @@ function shownDate(value: string) {
   return `${day}/${month}/${year}`;
 }
 
-function UpdateColumn({ id, title, empty, view, items }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[] }) {
+function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
   return (
     <section id={id} className="cb-panel p-5">
@@ -205,6 +205,7 @@ function UpdateColumn({ id, title, empty, view, items }: { id: string; title: st
         <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
           {listed.map((item) => (
             <li key={`${item.date}-${item.title}`} className="py-3">
+              {item.image ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[16/9] w-full rounded-xl object-cover" /> : null}
               <p className="text-sm font-semibold leading-snug">{item.title}</p>
               {item.date ? <p className="mt-1 text-xs text-[#3d5c4a]">{shownDate(item.date)}</p> : null}
               {item.note ? <p className="mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
@@ -213,6 +214,13 @@ function UpdateColumn({ id, title, empty, view, items }: { id: string; title: st
           ))}
         </ul>
       )}
+      {gallery && gallery.length > 0 ? (
+        <div className="cb-gallery mt-4 grid grid-cols-3 gap-2">
+          {gallery.map((photo, index) => (
+            <img key={`${photo.src}-${index}`} src={photo.src} alt={photo.alt} loading="lazy" className="cb-thumb aspect-[4/3] w-full rounded-lg object-cover" />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -376,7 +384,7 @@ export function HomePage() {
 
           <section className="grid gap-3 lg:grid-cols-2">
             <UpdateColumn id="whats-new" title={text.newsTitle} empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />
-            <UpdateColumn id="webinars" title={text.webinarTitle} empty={text.newsEmpty} view={text.viewItem} items={webinars} />
+            <UpdateColumn id="webinars" title={text.webinarTitle} empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} />
           </section>
 
           <section>
