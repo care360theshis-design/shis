@@ -2,15 +2,18 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ParentPanel } from "@/components/parent-panel";
 import { buttonClass, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { loadTopClass } from "@/lib/shis/desk";
 import { SITE } from "@/lib/site";
 
 export function HomePage({ start = "parents" }: { start?: "parents" | "staff" }) {
   const [copied, setCopied] = useState<"parents" | "medical" | "embed" | null>(null);
   const [origin, setOrigin] = useState("");
+  const [top, setTop] = useState<{ classKey: string; students: number; review: boolean } | null>(null);
   const [side, setSide] = useState<"parents" | "staff">(start);
 
   useEffect(() => {
     setOrigin(window.location.origin);
+    loadTopClass().then(setTop).catch(() => setTop(null));
   }, []);
 
   const parentUrl = `${origin}/`;
@@ -41,6 +44,16 @@ export function HomePage({ start = "parents" }: { start?: "parents" | "staff" })
               {SITE.name} shows a parent only their own child’s medical-room record, and only after the parent
               code opens it. The notes are sealed in the browser. A notice is not a diagnosis.
             </p>
+            {top ? (
+              <div className="mt-6 rounded-card border border-line bg-card p-5">
+                <p className="text-sm text-muted">Most medical-room visits, last 3 days</p>
+                <h2 className="mt-1 font-display text-3xl">Class {top.classKey}</h2>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {top.students} {top.students === 1 ? "student" : "students"} seen.{" "}
+                  {top.review ? "Review recommended." : "Usual pattern."} Not a diagnosis.
+                </p>
+              </div>
+            ) : null}
             <div className="mt-6">
               <ParentPanel />
             </div>

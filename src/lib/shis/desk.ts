@@ -68,6 +68,13 @@ export const openStaff = createServerFn({ method: "POST" })
     }),
   );
 
+export const loadTopClass = createServerFn({ method: "GET" }).handler(async () => {
+  const body = (await readJson("/risk/top")) as {
+    top?: { classKey: string; students: number; review: boolean } | null;
+  };
+  return body.top ?? null;
+});
+
 export const loadDesk = createServerFn({ method: "GET" })
   .middleware([staffAuth]).handler(async () => {
   const [studentsBody, riskBody, visitsBody, reportsBody, absenceBody, impactBody] = await Promise.all([

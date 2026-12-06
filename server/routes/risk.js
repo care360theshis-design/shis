@@ -69,6 +69,20 @@ export async function refreshClass(classKey) {
   return view;
 }
 
+riskRouter.get("/top", async (_req, res, next) => {
+  try {
+    const result = await query(`${COUNTS_SQL} order by classes.class_key`);
+    const rank = { high: 2, medium: 1, low: 0 };
+    const worst = result.rows
+      .map(present)
+      .filter((room) => room.distinct3d > 0)
+      .sort((a, b) => rank[b.band] - rank[a.band] || b.distinct3d - a.distinct3d)[0];
+    res.json({ top: worst ? { classKey: worst.classKey, students: worst.distinct3d, review: worst.band !== "low" } : null });
+  } catch (error) {
+    next(error);
+  }
+});
+
 riskRouter.get("/classrooms", async (_req, res, next) => {
   try {
     const result = await query(`${COUNTS_SQL} order by classes.class_key`);
