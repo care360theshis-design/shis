@@ -46,7 +46,7 @@ const NOTES: Record<Step, string> = {
   logs: "Preview • logs. The heading of each visit is the ID and the date. The arrow opens the rest. An Alert means the medical room approved a notice for you. You may reply Seen, Contacted school, or Call, and you may write your own reply. A visit without an alert is still listed. This is not a diagnosis.",
   class: "Preview • class. This ring is your child’s class over the last 3 days. The percent is how many students logged a symptom, not a mark for your child. Green means usual. Amber means the medical room may look again. Red means more students were seen than usual. All classes compares every class. This is a pattern only, not a diagnosis.",
   feedback: "Preview • feedback. 1 is hard and 5 is easy. A written comment is optional. Send feedback saves it on the real portal. This sample does not.",
-  customise: "Preview • customise. The gear at the bottom of the side list opens Appearance and Language. The chosen option has a border. In this preview the choice changes only the preview. Home returns to the front page. Sign out asks you to confirm.",
+  customise: "Preview • customise. The gear at the bottom of the side list opens Appearance and Language. The chosen option has a border. In this preview the choice changes only the preview. Home returns to the front page. Sign in opens the real parent sign-in.",
 };
 
 function Gear() {
@@ -64,7 +64,6 @@ export function ParentGuide() {
   const [previewDark, setPreviewDark] = useState<boolean | null>(null);
   const [lang, setLang] = useState<Lang>("en");
   const [help, setHelp] = useState(false);
-  const [confirmOut, setConfirmOut] = useState(false);
 
   const [loginId, setLoginId] = useState("");
   const [loginPw, setLoginPw] = useState("");
@@ -200,10 +199,12 @@ export function ParentGuide() {
               <TabGlyph name="home" />
               <span className="shis-rail-label">{hi ? "होम" : "Home"}</span>
             </Link>
-            <button type="button" onClick={() => setConfirmOut(true)} className={sideItem(false)}>
-              <TabGlyph name="out" />
-              <span className="shis-rail-label truncate">{say(lang, "signOut")}</span>
-            </button>
+            <Link to="/login" search={{ role: "parent" }} className={sideItem(false)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" className="shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" />
+              </svg>
+              <span className="shis-rail-label truncate">{hi ? "प्रवेश करें" : "Sign in"}</span>
+            </Link>
           </div>
         </aside>
 
@@ -544,32 +545,7 @@ export function ParentGuide() {
         )}
       </div>
 
-      {confirmOut ? (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-[#1c3b2e]/40 p-4">
-          <div className="signout-sheet w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
-            <p className="font-display text-2xl text-[#12211c]">{say(lang, "signOutAsk")}</p>
-            <p className="mt-2 text-sm text-[#12211c]">
-              {say(lang, "signOutBody")} {hi ? "यह नमूना किसी को बाहर नहीं करता।" : "This sample does not sign anyone out."}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setConfirmOut(false)} className="signout-cancel rounded-full border border-[#1e4d3a] bg-white py-2 text-sm font-semibold text-[#12211c]">
-                {say(lang, "cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmOut(false);
-                  setStep("login");
-                  setLoginPw("");
-                }}
-                className="signout-go rounded-full bg-[#1e4d3a] py-2 text-sm font-semibold"
-              >
-                {say(lang, "signOut")}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+
       <div className="fixed bottom-4 right-4 z-20 flex max-w-sm flex-col items-end">
         {help ? (
           <div className="guide-help mb-2 rounded-2xl border border-[#1e4d3a]/20 bg-[#fffcf7] px-4 py-3 text-sm leading-relaxed text-[#12211c] shadow-lg">
