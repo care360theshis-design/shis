@@ -1106,17 +1106,7 @@ export function AdminDesk() {
             </div>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-            <select
-              aria-label={copy.all}
-              value={classFilter}
-              onChange={(event) => setClassFilter(event.target.value)}
-              className="class-select shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold"
-            >
-              <option value="">{copy.all}</option>
-              {classKeys.map((key) => (
-                <option key={key} value={key}>{`Class ${key}`}</option>
-              ))}
-            </select>
+            <ClassPicker value={classFilter} onChange={setClassFilter} keys={classKeys} allLabel={copy.all} />
           </div>
           <p className={`hidden truncate text-sm xl:block ${dark ? "text-white/80" : "text-[#1e4d3a]"}`}>{todayLabel}</p>
         </header>
@@ -1926,5 +1916,54 @@ function Privacy({ lang }: { lang: "en" | "hi" }) {
       <NotifyControls />
       <p className="text-sm leading-relaxed text-slate-600">{tr(lang, "A separate allergy register, additional emergency contacts, individual staff accounts, and pharmacy stock are not part of the present desk.")}</p>
     </section>
+  );
+}
+
+
+function ClassPicker({ value, onChange, keys, allLabel }: { value: string; onChange: (next: string) => void; keys: string[]; allLabel: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const options = [{ key: "", label: allLabel }, ...keys.map((key) => ({ key, label: `Class ${key}` }))];
+  const current = options.find((item) => item.key === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const step = (by: number) => {
+    const at = options.findIndex((item) => item.key === value);
+    const next = options[Math.min(options.length - 1, Math.max(0, at + by))];
+    onChange(next.key);
+  };
+
+  return (
+    <div
+      ref={box}
+      className="class-picker"
+      data-open={open}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+        if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); step(1); }
+        if (event.key === "ArrowUp") { event.preventDefault(); setOpen(true); step(-1); }
+      }}
+    >
+      <button type="button" className="class-select" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
+        {current.label}
+      </button>
+      <ul className="class-menu" role="listbox" aria-label={allLabel} aria-hidden={!open}>
+        {options.map((item) => (
+          <li key={item.key || "all"} role="option" aria-selected={item.key === value}>
+            <button type="button" tabIndex={open ? 0 : -1} data-on={item.key === value} onClick={() => { onChange(item.key); setOpen(false); }}>
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
