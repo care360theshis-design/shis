@@ -269,3 +269,14 @@ html{scroll-behavior:smooth}
   html.lg-site-dark .home-topbar-actions .home-topbar-login,html.lg-site-dark .home-topbar-actions .home-topbar-out{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff!important}
   .site-nav .nav-dup{display:none!important}
 }
+
+/* Login: Home and Customise dock in the bottom-left corner; headings are glass and react to the pointer */
+.login-dock{position:fixed;left:1rem;bottom:1rem;z-index:60;display:flex;align-items:center;gap:.5rem;padding:.4rem .5rem;border-radius:999px;background:#fffcf7b8;border:1px solid #ffffffb3;box-shadow:0 12px 28px #1c3b2e29;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.login-dock .prefs-inline{position:relative}
+.login-dock .prefs-inline .prefs-panel{right:auto;left:0;top:auto;bottom:calc(100% + .6rem)}
+html.lg-site-dark .login-dock{background:#161d26e6;border-color:#ffffff24;box-shadow:0 12px 28px #00000066}
+.glass-heading{width:fit-content;max-width:100%;transform:perspective(1000px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transition:transform .18s ease-out,box-shadow .35s ease-in-out}
+.glass-heading:hover{box-shadow:0 20px 44px #1c3b2e2e}
+html.lg-site-dark .glass-heading:hover{box-shadow:0 20px 44px #00000080}
+.login-screen{padding-bottom:4.5rem}
+@media (max-width:639px){.login-screen>section:first-child .login-top{padding:.75rem 1rem}}

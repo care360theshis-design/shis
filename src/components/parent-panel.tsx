@@ -1,4 +1,5 @@
 import { PrefsMenu } from "@/components/prefs-corner";
+import { GlassHeading, LiveLine } from "@/components/live-line";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
@@ -677,7 +678,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   if (!studentId || !records) {
     const form = (
       <form onSubmit={onCheck} className="lg-glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
-        <p className="text-2xl font-semibold text-[#16382c]">{role === "staff" ? (lang === "hi" ? "मेडिकल डेस्क" : "Medical desk") : role === "parent" ? (lang === "hi" ? "अभिभावक प्रवेश" : "Parent sign in") : (lang === "hi" ? "पुनः स्वागत है" : "Welcome back")}</p>
+        <p className="text-2xl font-semibold text-[#16382c]"><LiveLine text={String(role === "staff" ? (lang === "hi" ? "मेडिकल डेस्क" : "Medical desk") : role === "parent" ? (lang === "hi" ? "अभिभावक प्रवेश" : "Parent sign in") : (lang === "hi" ? "पुनः स्वागत है" : "Welcome back"))} /></p>
         <p className="mt-1 text-sm text-slate-500">
           {role === "staff"
             ? lang === "hi" ? "स्कूल नर्स और व्यवस्थापक इसी डेस्क का उपयोग करते हैं। स्टाफ पहचान और पासवर्ड डालें।" : "School nurses and admins use this same desk. Enter the staff ID and password."
@@ -783,14 +784,10 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
           <div className="login-top flex items-center gap-3">
             <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
             <img src="/care360-logo.png" alt="Care360" />
-            <span className="ml-auto flex items-center gap-2">
-              <a href="/" className="lg-chip px-3 py-1.5 text-sm font-semibold">Home</a>
-              <PrefsMenu className="prefs-inline" />
-            </span>
           </div>
           <div className="login-info mt-8 lg:mt-0">
             <p className="lg-chip w-fit px-3 py-1 text-sm font-semibold tracking-wide text-[#1e4d3a]">School Health Intelligence System</p>
-            <h1 className="mt-3 max-w-lg font-display text-4xl leading-tight lg:text-5xl">{role === "staff" ? "Medical desk" : "Bal Bharati Public School"}</h1>
+            <GlassHeading className="mt-3 max-w-lg rounded-3xl px-6 py-4" text={role === "staff" ? "Medical desk" : "Bal Bharati Public School"} />
             <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {(role === "staff"
                 ? [
@@ -805,7 +802,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                   ]
               ).map(([title, line]) => (
                 <div key={title} className="lg-glass rounded-3xl p-4">
-                  <p className="font-semibold">{title}</p>
+                  <p className="font-semibold"><LiveLine text={title} /></p>
                   <p className="mt-1 text-sm text-[#3d5c4a]">{line}</p>
                 </div>
               ))}
@@ -814,7 +811,10 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
               <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
             </figure>
           </div>
-          <p className="login-info mt-8 text-xs text-[#3d5c4a]">SHIS · Care360</p>
+          <div className="login-dock">
+            <a href="/" className="lg-chip px-3 py-1.5 text-sm font-semibold">Home</a>
+            <PrefsMenu className="prefs-inline" />
+          </div>
         </section>
         <section className="order-1 flex items-center justify-center px-4 py-8 lg:order-2">
           {form}
