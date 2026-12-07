@@ -520,7 +520,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
         </div>
         <nav className="site-nav" aria-label="Site">
-          <Link to="/" className={`nav-dup${group || login ? "" : " is-current"}`}><NavIcon name="home" />{text.navHome}</Link>
+          <Link to="/" className={group || login ? undefined : "is-current"}><NavIcon name="home" />{text.navHome}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="site-nav-out nav-dup" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
@@ -528,7 +528,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           ) : (
             <Link to="/login" className={`nav-dup${login && !login.role ? " is-current" : ""}`}><NavIcon name="login" />{text.navLogin}</Link>
           )}
-          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          <Link to="/guide" className="nav-dup"><NavIcon name="preview" />{text.navGuide}</Link>
           {GROUPS.map((entry) => (
             <button
               key={entry.id}
@@ -610,8 +610,8 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           <span><strong>SHIS</strong><small>School Health Intelligence System</small></span>
         </Link>
         <nav className="home-topbar-actions" aria-label="Quick links">
-          <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
-          <Link to="/updates/$topic" params={{ topic: "whats-new" }}><NavIcon name="preview" />{text.navNews}</Link>
+          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          <Link to="/updates/$topic" params={{ topic: "whats-new" }}><NavIcon name="news" />{text.navNews}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="home-topbar-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
