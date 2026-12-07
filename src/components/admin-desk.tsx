@@ -1106,23 +1106,15 @@ export function AdminDesk() {
             </div>
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-            <div className="flex min-w-0 gap-1.5 overflow-x-auto">
-              <button type="button" onClick={() => setClassFilter("")} className={`shrink-0 px-3 py-1.5 text-sm font-semibold ${classFilter === "" ? "lg-pill" : "lg-chip"}`}>{copy.all}</button>
-              {classKeys.map((key) => (
-                <button key={key} type="button" onClick={() => setClassFilter(key)} className={`shrink-0 px-3 py-1.5 text-sm font-semibold ${classFilter === key ? "lg-pill" : "lg-chip"}`}>
-                  {key}
-                </button>
-              ))}
-            </div>
             <select
               aria-label={copy.all}
               value={classFilter}
               onChange={(event) => setClassFilter(event.target.value)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${dark ? "border-white/20 bg-[#0f2a20] text-[#f6f3ea]" : "border-[#1e4d3a]/20 bg-[#f6f3ea] text-[#1e4d3a]"}`}
+              className="class-select shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold"
             >
               <option value="">{copy.all}</option>
               {classKeys.map((key) => (
-                <option key={key} value={key}>{key}</option>
+                <option key={key} value={key}>{`Class ${key}`}</option>
               ))}
             </select>
           </div>
