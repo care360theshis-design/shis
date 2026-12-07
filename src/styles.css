@@ -1072,6 +1072,9 @@ html.lg-site-dark .phone-fold>summary{color:#f2a08f}
 .school-photos-grid img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:center 30%;transition:transform .35s ease}
 .school-photos-grid a:hover img{transform:scale(1.04)}
 @media (min-width:640px){.school-photos-grid:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.school-photos-grid.is-wide{grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.school-photos-grid.is-wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.school-photos-grid.is-wide img{aspect-ratio:auto}
 .school-photos-grid.is-tall{grid-template-columns:minmax(0,18rem)}
 .school-photos-grid.is-tall img{aspect-ratio:auto;object-fit:contain}
 html.lg-site-dark .school-photos h2{color:#eef2f6}

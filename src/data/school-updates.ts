@@ -97,6 +97,14 @@ export const webinars: SchoolUpdate[] = [
     imageAlt: "Students in the library watching a talk titled Gut Health: Key to a Healthy Life",
   },
   {
+    date: "",
+    title: "Menstrual Health and Hygiene Management",
+    note: "A session for girls in the school library, a CSR initiative of Unicharm India. Each student received a sanitary pad kit, a booklet and a poster on the use and disposal of sanitary napkins.",
+    image: "/menstrual-health-posters.jpg",
+    imageAlt: "Students hold posters on the use and disposal of sanitary napkins beside the Menstrual Health and Hygiene Management slide",
+    imageShape: "photo",
+  },
+  {
     date: "2026-09-19",
     title: "Cancer Awareness on Wheels — screening at school",
     note: "Saturday, 10 AM to 1 PM at BBPS Pitampura. Rajiv Gandhi Cancer Institute and Research Centre with the BBPS Pitampura Alumni Association: mammography, Pap smear, oral and ENT checks, blood pressure and blood sugar.",
@@ -119,6 +127,11 @@ export const webinars: SchoolUpdate[] = [
 
 /** Photos shown under Webinars. Only real school photos; add new ones here as events happen. */
 export const webinarGallery: GalleryImage[] = [
+  { src: "/menstrual-health-kits.jpg", alt: "Students in the library hold up their sanitary pad kits and booklets after the menstrual health session" },
+  { src: "/menstrual-health-group.jpg", alt: "The speaker talks to students in the library at the menstrual health session" },
+  { src: "/checkup-weight.jpg", alt: "A student stands on the weighing scale at the school health check-up" },
+  { src: "/medical-room-students.jpg", alt: "Senior students with a teacher in the school medical room" },
+  { src: "/checkup-ears.jpg", alt: "The school doctor looks into a student's ear at the health check-up" },
   { src: "/checkup-bp.jpg", alt: "A student's blood pressure being taken during the school health check-up" },
   { src: "/checkup-eyes.jpg", alt: "A student covers one eye for the eye test at the health check-up" },
   { src: "/staff-blood-test-2.jpg", alt: "A staff member gives a blood sample in the school medical room" },

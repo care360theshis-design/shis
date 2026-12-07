@@ -179,13 +179,13 @@ function Camps({ lang }: { lang: Lang }) {
 }
 
 /** Real photos and posters from events at school, shown on the topic they belong to. */
-function SchoolPhotos({ lang, kicker, title, lead, photos, tall = false }: { lang: Lang; kicker: { en: string; hi: string }; title: { en: string; hi: string }; lead: { en: string; hi: string }; photos: { src: string; alt: string }[]; tall?: boolean }) {
+function SchoolPhotos({ lang, kicker, title, lead, photos, tall = false, wide = false }: { lang: Lang; kicker: { en: string; hi: string }; title: { en: string; hi: string }; lead: { en: string; hi: string }; photos: { src: string; alt: string }[]; tall?: boolean; wide?: boolean }) {
   return (
     <article className="cb-panel school-photos p-6" data-tone="health">
       <p className="warm-label tone-kicker">{kicker[lang]}</p>
       <h2 className="mt-1 text-lg font-semibold">{title[lang]}</h2>
       <p className="mt-1 text-sm text-[#3d5c4a]">{lead[lang]}</p>
-      <div className={`school-photos-grid${tall ? " is-tall" : ""}`}>
+      <div className={`school-photos-grid${tall ? " is-tall" : ""}${wide ? " is-wide" : ""}`}>
         {photos.map((photo) => (
           <a key={photo.src} href={photo.src} target="_blank" rel="noopener noreferrer">
             <img src={photo.src} alt={photo.alt} loading="lazy" />
@@ -266,12 +266,26 @@ const STAFF_TESTS = {
   ],
 };
 
+const DEWORMING_DAY = {
+  kicker: { en: "At our school", hi: "हमारे स्कूल में" },
+  title: { en: "National Deworming Day in class", hi: "कक्षा में राष्ट्रीय कृमि मुक्ति दिवस" },
+  lead: {
+    en: "Each child is given the deworming tablet in class, after a short talk on the 9 ways to prevent worm infection.",
+    hi: "कृमि संक्रमण से बचने के 9 तरीकों पर छोटी बातचीत के बाद, हर बच्चे को कक्षा में कृमि मुक्ति की गोली दी जाती है।",
+  },
+  photos: [
+    { src: "/deworming-day-1.jpg", alt: "A teacher hands out deworming tablets to junior students in front of the National Deworming Day slide" },
+    { src: "/deworming-day-2.jpg", alt: "Junior students hold out their hands for the deworming tablet" },
+  ],
+};
+
 /** The tab name for the part of a page that does something (chart, booking, list). */
 const TOOL: Record<string, { icon: string; en: string; hi: string }> = {
   nutrition: { icon: "📊", en: "BMI chart", hi: "BMI चार्ट" },
   mind: { icon: "🗓", en: "Book", hi: "समय लें" },
   camps: { icon: "🏕", en: "Camps", hi: "शिविर" },
   "blood-bank": { icon: "📷", en: "Photos", hi: "तस्वीरें" },
+  deworming: { icon: "📷", en: "Photos", hi: "तस्वीरें" },
   "before-the-doctor": { icon: "🩺", en: "Helper", hi: "सहायक" },
   council: { icon: "👥", en: "Members", hi: "सदस्य" },
 };
@@ -330,6 +344,7 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
       </>
     )
     : menu.id === "blood-bank" ? <SchoolPhotos lang={lang} {...BLOOD_DRIVE} />
+    : menu.id === "deworming" ? <SchoolPhotos lang={lang} {...DEWORMING_DAY} wide />
     : menu.id === "before-the-doctor" ? (
       <article className="cb-panel p-6">
         <p className="mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
