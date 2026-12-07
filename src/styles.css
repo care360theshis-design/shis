@@ -280,3 +280,8 @@ html.lg-site-dark .login-dock{background:#161d26e6;border-color:#ffffff24;box-sh
 html.lg-site-dark .glass-heading:hover{box-shadow:0 20px 44px #00000080}
 .login-screen{padding-bottom:4.5rem}
 @media (max-width:639px){.login-screen>section:first-child .login-top{padding:.75rem 1rem}}
+
+/* Words in headings change colour while the pointer is on them */
+.cb-word{transition:transform .28s cubic-bezier(.2,.75,.25,1),color .25s ease-in-out,text-shadow .25s ease-in-out}
+.cb-word:hover{color:var(--w,#0f766e)!important;transform:translateY(-6px);text-shadow:0 6px 18px color-mix(in srgb,var(--w,#0f766e) 35%,transparent)}
+html.lg-site-dark .cb-word:hover{color:var(--wd,#5eead4)!important;text-shadow:0 6px 18px color-mix(in srgb,var(--wd,#5eead4) 40%,transparent)}

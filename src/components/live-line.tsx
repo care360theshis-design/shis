@@ -1,4 +1,12 @@
-import type { PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+
+/** Hover colours for light and dark mode, cycled word by word. */
+const WORD_COLOURS: [string, string][] = [
+  ["#0f766e", "#5eead4"],
+  ["#1d4ed8", "#7dd3fc"],
+  ["#b45309", "#fcd34d"],
+  ["#be123c", "#fda4af"],
+];
 
 /** Each word lifts a little when the pointer passes over it. */
 export function LiveLine({ text }: { text: string }) {
@@ -7,7 +15,7 @@ export function LiveLine({ text }: { text: string }) {
       {text.split(" ").map((word, index) => (
         <span key={`${word}-${index}`}>
           {index > 0 ? " " : null}
-          <span className="cb-word">{word}</span>
+          <span className="cb-word" style={{ "--w": WORD_COLOURS[index % WORD_COLOURS.length][0], "--wd": WORD_COLOURS[index % WORD_COLOURS.length][1] } as CSSProperties}>{word}</span>
         </span>
       ))}
     </>

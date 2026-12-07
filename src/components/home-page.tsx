@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
+import { LiveLine as LiveWords } from "@/components/live-line";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -181,12 +182,7 @@ function NavIcon({ name }: { name: "home" | "login" | "preview" | "parent" | "st
 function LiveLine({ text, className }: { text: string; className?: string }) {
   return (
     <span className={className}>
-      {text.split(" ").map((word, index) => (
-        <span key={`${word}-${index}`}>
-          {index > 0 ? " " : null}
-          <span className="cb-word">{word}</span>
-        </span>
-      ))}
+      <LiveWords text={text} />
     </span>
   );
 }
