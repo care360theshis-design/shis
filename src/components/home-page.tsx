@@ -318,13 +318,13 @@ export function HomePage() {
           <span>SHIS</span>
         </div>
         <nav className="site-nav" aria-label="Site">
-          <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
+          <Link to="/" className="nav-dup"><NavIcon name="home" />{text.navHome}</Link>
           {checked && (parentIn || staffIn) ? (
-            <button type="button" className="site-nav-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
+            <button type="button" className="site-nav-out nav-dup" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
             </button>
           ) : (
-            <Link to="/login"><NavIcon name="login" />{text.navLogin}</Link>
+            <Link to="/login" className="nav-dup"><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
           <a href="#whats-new" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
@@ -370,6 +370,24 @@ export function HomePage() {
           </div>
         </div>
       ) : null}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <header className="home-topbar lg-glass">
+        <Link to="/" className="home-topbar-brand">
+          <img src="/care360-logo.png" alt="Care360" />
+          <span><strong>SHIS</strong><small>School Health Intelligence System</small></span>
+        </Link>
+        <nav className="home-topbar-actions" aria-label="Quick links">
+          <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
+          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          {checked && (parentIn || staffIn) ? (
+            <button type="button" className="home-topbar-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
+              <NavIcon name="out" />{text.navOut}
+            </button>
+          ) : (
+            <Link to="/login" className="home-topbar-login"><NavIcon name="login" />{text.navLogin}</Link>
+          )}
+        </nav>
+      </header>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
         <div className="mx-auto grid max-w-5xl gap-8 pb-10">
           <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
@@ -485,6 +503,7 @@ export function HomePage() {
           <p className="text-sm text-[#3d5c4a]">{text.full}. {text.privacy}</p>
         </div>
       </main>
+      </div>
     </div>
   );
 }

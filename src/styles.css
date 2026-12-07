@@ -252,3 +252,20 @@ html{scroll-behavior:smooth}
 .cb-home [id]{scroll-margin-top:1rem}
 @keyframes shis-section-flash{0%{box-shadow:0 0 0 0 #14b8a600,0 16px 40px #1c3b2e14}18%{box-shadow:0 0 0 4px #14b8a6aa,0 0 36px 6px #14b8a655;transform:scale(1.012)}70%{box-shadow:0 0 0 4px #14b8a655,0 0 28px 4px #14b8a62e;transform:scale(1.006)}100%{box-shadow:0 0 0 0 #14b8a600,0 16px 40px #1c3b2e14;transform:none}}
 .section-flash{animation:shis-section-flash 2.1s ease-in-out!important;position:relative;z-index:1}
+
+/* Home: a top bar with the quick links */
+.home-topbar{display:none}
+@media (min-width:640px){
+  .home-topbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex:none;margin:.5rem .75rem 0;padding:.5rem .9rem;border-radius:1.4rem;position:relative;z-index:30}
+  .home-topbar-brand{display:flex;align-items:center;gap:.6rem;color:inherit;text-decoration:none;min-width:0}
+  .home-topbar-brand img{height:2rem!important;width:auto!important;max-height:2rem!important}
+  .home-topbar-brand span{display:grid;line-height:1.15;min-width:0}
+  .home-topbar-brand strong{font-size:1rem;letter-spacing:.06em}
+  .home-topbar-brand small{font-size:.72rem;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home-topbar-actions{display:flex;align-items:center;gap:.4rem;flex:none}
+  .home-topbar-actions a,.home-topbar-actions button{display:inline-flex;align-items:center;gap:.4rem;border-radius:999px;border:1px solid #ffffffb3;background:#fffcf7b8;color:#1e4d3a;padding:.4rem .9rem;font-size:.88rem;font-weight:600;text-decoration:none;cursor:pointer}
+  .home-topbar-actions .home-topbar-login,.home-topbar-actions .home-topbar-out{background:#1e4d3a;color:#fff;border-color:#ffffff55}
+  html.lg-site-dark .home-topbar-actions a,html.lg-site-dark .home-topbar-actions button{background:#1d2733;color:#eef2f6!important;border-color:#ffffff1f}
+  html.lg-site-dark .home-topbar-actions .home-topbar-login,html.lg-site-dark .home-topbar-actions .home-topbar-out{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff!important}
+  .site-nav .nav-dup{display:none!important}
+}
