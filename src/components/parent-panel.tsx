@@ -865,24 +865,24 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
       return (
         <>
           {shell(
-            <div className="login-grid">
-              <div className="login-grid-form">{form}</div>
-              <aside className="login-grid-side">
+            <div className="login-stack">
+              <ol className="login-facts">
+                {facts.map(([title, line], at) => (
+                  <li key={title}>
+                    <span className="login-fact-num" aria-hidden="true">{at + 1}</span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{title}</span>
+                      <span className="block text-sm text-[#3d5c4a]">{line}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="login-grid">
+                <div className="login-grid-form">{form}</div>
                 <figure className="login-grid-photo">
                   <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
                 </figure>
-                <ol className="login-facts">
-                  {facts.map(([title, line], at) => (
-                    <li key={title}>
-                      <span className="login-fact-num" aria-hidden="true">{at + 1}</span>
-                      <span className="min-w-0">
-                        <span className="block font-semibold">{title}</span>
-                        <span className="block text-sm text-[#3d5c4a]">{line}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </aside>
+              </div>
             </div>,
           )}
           <HelpMark text="The top box is the ID the school gave you. The lower box is the password. Tap Login. If either one is wrong, a red line appears and the record stays closed. You only open your own child." />
