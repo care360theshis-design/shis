@@ -109,15 +109,11 @@ export const webinars: SchoolUpdate[] = [
     date: "2026-09-29",
     title: "Mental Health: Stronger Minds, Brighter Futures",
     note: "Class 9E assembly, 7:30 AM at the Skating Rink. All sections of Classes 9 and 10.",
-    image: "/login-class.jpg",
-    imageAlt: "Students in a classroom",
   },
   {
     date: "2026-09-20",
     title: "CBSE Talkathon — Nasha Mukt Yuva for Viksit Bharat",
     note: "Sunday, 6:00 PM IST. Substance-abuse prevention. Counselling Department, BBPS Pitampura.",
-    image: "/login-clinic.jpg",
-    imageAlt: "School medical room",
   },
 ];
 

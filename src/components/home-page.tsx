@@ -792,8 +792,8 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               </ul>
             </div>
             <figure className="warm-photos">
-              <img className="warm-photo-main" src="/hero-campus.jpg" alt="Students working in a classroom" />
-              <img className="warm-photo-small" src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
+              <img className="warm-photo-main" src="/gut-health-talk.jpg" alt="Students at a health talk in the school library" />
+              <img className="warm-photo-small" src="/blood-drive-van.jpg" alt="Student volunteers at the school blood donation drive" />
               <figcaption className="warm-photo-note">
                 <span>🩺 {lang === "hi" ? "विज़िट दर्ज" : "Visit recorded"}</span>
                 <span>✅ {lang === "hi" ? "स्वीकृत" : "Approved"}</span>

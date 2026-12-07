@@ -880,7 +880,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
               <div className="login-grid">
                 <div className="login-grid-form">{form}</div>
                 <figure className="login-grid-photo">
-                  <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
+                  <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
                 </figure>
               </div>
             </div>,
@@ -920,7 +920,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
               ))}
             </div>
             <figure className="login-photo">
-              <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
+              <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
             </figure>
           </div>
           <div className="login-dock">
