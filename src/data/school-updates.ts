@@ -10,7 +10,38 @@ export type SchoolUpdate = {
 export type GalleryImage = { src: string; alt: string };
 
 /** Newest first. Date is YYYY-MM-DD. Leave href off when there is no page or recording. */
-export const whatsNew: SchoolUpdate[] = [];
+export const whatsNew: SchoolUpdate[] = [
+  {
+    date: "2026-12-07",
+    title: "HPV vaccine: a note for parents of girls",
+    note: "Following Delhi Directorate of Education and Health Department guidance, the school is helping families learn about the HPV vaccine, which protects against the infections that cause cervical cancer. It is recommended by the WHO and CDC, and there is no evidence that it affects fertility. Girls aged 9–14 (about Classes IV–IX) generally need 2 doses; girls aged 15–18 (about Classes X–XII) generally need 3. The vaccine is free at government health centres, dispensaries and hospitals. Please ask your nearest government health centre or family doctor about the right schedule. A short video by a medical expert answers common questions.",
+    href: "https://youtube.com/shorts/VgP17MQKOEg?si=D6KDZt7CV5ll1flk",
+  },
+  {
+    date: "2026-11-19",
+    title: "Delhi launches the Ehsaas 2026 student mental health policy",
+    note: "Delhi Government schools are to have a counsellor for every 500 students, plus a 24x7 helpline and district well-being centres for students.",
+    href: "https://dailypioneer.com/delhi/delhi-schools-to-get-one-mental-health-counsellor-for-every-500-students",
+  },
+  {
+    date: "2026-09-03",
+    title: "“Eat Well Live Well” begins in 75 Delhi CM SHRI schools",
+    note: "About 30,000 children learn healthy habits through practical lessons on food, hygiene and physical activity.",
+    href: "https://www.devdiscourse.com/article/headlines/3972045-delhi-schools-launch-wellbeing-programme-to-teach-children-healthy-habits",
+  },
+  {
+    date: "2026-09-01",
+    title: "Delhi plans medical rooms in 100 government schools",
+    note: "A pilot is announced for first aid, rest and basic health support, with a later plan to cover all 1,086 Delhi government schools.",
+    href: "https://news.careers360.com/delhi-schools-to-have-medical-rooms-on-pilot-basis/amp",
+  },
+  {
+    date: "2026-02-28",
+    title: "National HPV vaccination campaign for girls begins",
+    note: "The Government of India started a nationwide cervical cancer vaccination drive for adolescent girls, mainly through schools, with the vaccine free at government facilities.",
+    href: "https://www.gavi.org/vaccineswork/india-home-25-worlds-cervical-cancer-victims-launches-nationwide-hpv-vaccination",
+  },
+];
 
 export const webinars: SchoolUpdate[] = [
   {
