@@ -24,6 +24,12 @@ export const whatsNew: SchoolUpdate[] = [
     href: "https://dailypioneer.com/delhi/delhi-schools-to-get-one-mental-health-counsellor-for-every-500-students",
   },
   {
+    date: "2026-10-17",
+    title: "Bal Bharati Public School, Noida hosts Pragyan – The STEAM Confluence",
+    note: "Students of Classes VI to VIII presented a morning of science, technology, engineering, arts and maths to their parents. The Guest of Honour was a scientist from the Technology Development Board, Department of Science and Technology.",
+    href: "https://bbpsnoida.balbharati.org/",
+  },
+  {
     date: "2026-09-03",
     title: "“Eat Well Live Well” begins in 75 Delhi CM SHRI schools",
     note: "About 30,000 children learn healthy habits through practical lessons on food, hygiene and physical activity.",
@@ -36,10 +42,28 @@ export const whatsNew: SchoolUpdate[] = [
     href: "https://news.careers360.com/delhi-schools-to-have-medical-rooms-on-pilot-basis/amp",
   },
   {
+    date: "2026-05-21",
+    title: "Bal Bharati Public Schools launch Yog Sankalp across all 26 schools",
+    note: "The Child Education Society began a month-long yoga and wellness programme in every Bal Bharati Public School, with short videos on physical, mental and emotional well-being for students and parents. It ends on 21 June, International Day of Yoga.",
+    href: "https://educationworld.in/child-education-society-launches-yog-sankalp-across-bal-bharati-schools/",
+  },
+  {
+    date: "2026-05-02",
+    title: "Bal Bharati Public School, Noida holds its 21st Investiture Ceremony",
+    note: "The new Student Council for 2026–27 took charge. The Chief Guest was a senior urology consultant from Sir Ganga Ram Hospital.",
+    href: "https://bbpsnoida.balbharati.org/",
+  },
+  {
     date: "2026-02-28",
     title: "National HPV vaccination campaign for girls begins",
     note: "The Government of India started a nationwide cervical cancer vaccination drive for adolescent girls, mainly through schools, with the vaccine free at government facilities.",
     href: "https://www.gavi.org/vaccineswork/india-home-25-worlds-cervical-cancer-victims-launches-nationwide-hpv-vaccination",
+  },
+  {
+    date: "2025-11-18",
+    title: "Bal Bharati Public School, GRH Marg holds a workshop on antimicrobial resistance",
+    note: "The school's Health and Wellness Club explained why antibiotics stop working when they are misused, and why a doctor's advice matters.",
+    href: "https://bbpsgr.balbharati.org/workshops/",
   },
 ];
 
