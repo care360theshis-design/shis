@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { memo, useEffect, useState, type PointerEvent } from "react";
+import { memo, useEffect, useState, type PointerEvent, type ReactNode } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
-import { HealthCorner } from "@/components/health-corner";
+import { HealthTopicPage } from "@/components/health-corner";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -217,110 +217,68 @@ function shownDate(value: string) {
   return `${day}/${month}/${year}`;
 }
 
-const PAGE_TABS: { id: string; icon: IconName; en: string; hi: string }[] = [
-  { id: "welcome", icon: "star", en: "Welcome", hi: "स्वागत" },
-  { id: "about", icon: "info", en: "About the portal", hi: "पोर्टल के बारे में" },
-  { id: "whats-new", icon: "news", en: "What's new", hi: "नया क्या है" },
-  { id: "webinars", icon: "video", en: "Webinars", hi: "वेबिनार" },
-  { id: "health-corner", icon: "heart", en: "Health corner", hi: "स्वास्थ्य कोना" },
-  { id: "blood-bank", icon: "drop", en: "Blood bank", hi: "ब्लड बैंक" },
-  { id: "nutrition", icon: "food", en: "Food and nutrition", hi: "भोजन और पोषण" },
-  { id: "deworming", icon: "pill", en: "Deworming", hi: "कृमि मुक्ति" },
-  { id: "mind", icon: "mind", en: "Mental health", hi: "मानसिक स्वास्थ्य" },
-  { id: "health-camps", icon: "calendar", en: "Health camps", hi: "स्वास्थ्य शिविर" },
-  { id: "health-helper", icon: "help", en: "Before the doctor", hi: "डॉक्टर से पहले" },
-  { id: "council", icon: "people", en: "Health council", hi: "स्वास्थ्य परिषद" },
-  { id: "built-from", icon: "blocks", en: "What it's built from", hi: "किन भागों से बना" },
-  { id: "visit-steps", icon: "steps", en: "How a visit reaches home", hi: "विज़िट घर तक कैसे" },
-  { id: "how-it-works", icon: "lock", en: "How it works", hi: "कैसे काम करता है" },
-  { id: "most-seen", icon: "chart", en: "Class seen most", hi: "सबसे अधिक देखी कक्षा" },
-  { id: "records", icon: "shield", en: "How records are handled", hi: "रिकॉर्ड कैसे रखे जाते हैं" },
-  { id: "who-for", icon: "parent", en: "Who it's for", hi: "किसके लिए" },
-  { id: "faq", icon: "question", en: "Common questions", hi: "सामान्य प्रश्न" },
+export type Group = "updates" | "health" | "about";
+type Item = { id: string; icon: IconName; en: string; hi: string };
+
+const GROUPS: { id: Group; icon: IconName; en: string; hi: string; lead: { en: string; hi: string }; items: Item[] }[] = [
+  {
+    id: "updates",
+    icon: "news",
+    en: "Updates",
+    hi: "अपडेट",
+    lead: { en: "News from the medical room and recorded webinars.", hi: "मेडिकल रूम से समाचार और रिकॉर्ड किए वेबिनार।" },
+    items: [
+      { id: "whats-new", icon: "news", en: "What's new", hi: "नया क्या है" },
+      { id: "webinars", icon: "video", en: "Webinars", hi: "वेबिनार" },
+    ],
+  },
+  {
+    id: "health",
+    icon: "heart",
+    en: "Health corner",
+    hi: "स्वास्थ्य कोना",
+    lead: { en: "General guidance for every family. Not a diagnosis.", hi: "हर परिवार के लिए सामान्य सलाह। निदान नहीं।" },
+    items: [
+      { id: "blood-bank", icon: "drop", en: "Blood bank", hi: "ब्लड बैंक" },
+      { id: "nutrition", icon: "food", en: "Food and nutrition", hi: "भोजन और पोषण" },
+      { id: "deworming", icon: "pill", en: "Deworming", hi: "कृमि मुक्ति" },
+      { id: "mind", icon: "mind", en: "Mental health", hi: "मानसिक स्वास्थ्य" },
+      { id: "camps", icon: "calendar", en: "Health camps", hi: "स्वास्थ्य शिविर" },
+      { id: "before-the-doctor", icon: "help", en: "Before the doctor", hi: "डॉक्टर से पहले" },
+      { id: "council", icon: "people", en: "Health council", hi: "स्वास्थ्य परिषद" },
+    ],
+  },
+  {
+    id: "about",
+    icon: "info",
+    en: "About SHIS",
+    hi: "SHIS के बारे में",
+    lead: { en: "How the portal works and how records are kept.", hi: "पोर्टल कैसे काम करता है और रिकॉर्ड कैसे रखे जाते हैं।" },
+    items: [
+      { id: "built-from", icon: "blocks", en: "What it's built from", hi: "किन भागों से बना" },
+      { id: "visit-steps", icon: "steps", en: "How a visit reaches home", hi: "विज़िट घर तक कैसे" },
+      { id: "how-it-works", icon: "lock", en: "How it works", hi: "कैसे काम करता है" },
+      { id: "most-seen", icon: "chart", en: "Class seen most", hi: "सबसे अधिक देखी कक्षा" },
+      { id: "records", icon: "shield", en: "How records are handled", hi: "रिकॉर्ड कैसे रखे जाते हैं" },
+      { id: "who-for", icon: "parent", en: "Who it's for", hi: "किसके लिए" },
+      { id: "faq", icon: "question", en: "Common questions", hi: "सामान्य प्रश्न" },
+    ],
+  },
 ];
 
-/** Marks the sidebar link of the section being read: the lowest section whose top has passed a line a third of the way down. */
-function useCurrentSection(ids: string[]) {
-  const [current, setCurrent] = useState(ids[0]);
-  useEffect(() => {
-    let frame = 0;
-    let pinnedUntil = 0;
-    const onJump = (event: Event) => {
-      // A clicked link stays lit while the page scrolls to it.
-      pinnedUntil = Date.now() + 1200;
-      setCurrent((event as CustomEvent<string>).detail);
-    };
-    const check = () => {
-      frame = 0;
-      if (Date.now() < pinnedUntil) return;
-      const main = document.querySelector(".cb-home main");
-      if (main && main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4) {
-        setCurrent(ids[ids.length - 1]);
-        return;
-      }
-      const line = window.innerHeight * 0.33;
-      let best = ids[0];
-      let bestTop = Number.NEGATIVE_INFINITY;
-      for (const id of ids) {
-        const node = document.getElementById(id);
-        if (!node) continue;
-        const top = node.getBoundingClientRect().top;
-        // Two cards side by side share a top: the first one (left) keeps it.
-        if (top <= line && top > bestTop + 1) {
-          best = id;
-          bestTop = top;
-        }
-      }
-      setCurrent(best);
-    };
-    const onScroll = () => {
-      // While the page glides to a clicked section, keep that link lit.
-      if (Date.now() < pinnedUntil) {
-        pinnedUntil = Date.now() + 300;
-        return;
-      }
-      if (!frame) frame = window.requestAnimationFrame(check);
-    };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    window.addEventListener("resize", onScroll);
-    window.addEventListener("shis-jump", onJump);
-    check();
-    return () => {
-      document.removeEventListener("scroll", onScroll, { capture: true });
-      window.removeEventListener("resize", onScroll);
-      window.removeEventListener("shis-jump", onJump);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [ids]);
-  return current;
-}
+export const GROUP_ITEMS: Record<Group, string[]> = {
+  updates: GROUPS[0].items.map((item) => item.id),
+  health: GROUPS[1].items.map((item) => item.id),
+  about: GROUPS[2].items.map((item) => item.id),
+};
 
-const TAB_IDS = PAGE_TABS.map((tab) => tab.id);
-
-function jumpTo(id: string) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  target.scrollIntoView({ behavior: "smooth", block: "start" });
-  target.classList.remove("section-flash");
-  void target.offsetWidth;
-  target.classList.add("section-flash");
-  window.setTimeout(() => target.classList.remove("section-flash"), 2200);
-}
-
-function jumpLink(id: string) {
-  return (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    history.replaceState(null, "", `#${id}`);
-    window.dispatchEvent(new CustomEvent("shis-jump", { detail: id }));
-    jumpTo(id);
-  };
-}
+const PHONE = "(max-width: 639px)";
 
 function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
   return (
     <section id={id} className="cb-panel p-5">
-      <GlassTitle bare text={title} className="font-display text-2xl" />
+      {title ? <GlassTitle bare text={title} className="font-display text-2xl" /> : null}
       {listed.length === 0 ? <p className="mt-3 text-sm text-[#3d5c4a]">{empty}</p> : (
         <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
           {listed.map((item) => (
@@ -345,7 +303,7 @@ function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; 
   );
 }
 
-function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mostNone: string; mostTag: string; mostSign: string } }) {
+function ClassBoard({ text, hideTitle = false }: { text: { mostTitle: string; mostBody: string; mostNone: string; mostTag: string; mostSign: string }; hideTitle?: boolean }) {
   const [top, setTop] = useState<{ classKey: string; students: number; review: boolean } | null>(null);
   useEffect(() => {
     void loadTopClass()
@@ -354,7 +312,7 @@ function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mos
   }, []);
   return (
     <section id="most-seen" className="cb-panel p-5">
-      <GlassTitle bare text={text.mostTitle} className="font-display text-2xl" />
+      {hideTitle ? null : <GlassTitle bare text={text.mostTitle} className="font-display text-2xl" />}
       <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{text.mostBody}</p>
       {!top ? <p className="mt-3 text-sm">{text.mostNone}</p> : (
         <ul className="mt-3 grid gap-2">
@@ -369,7 +327,7 @@ function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mos
   );
 }
 
-export function HomePage() {
+export function HomePage({ group, topic }: { group?: Group; topic?: string } = {}) {
   const [parentIn, setParentIn] = useState(false);
   const [staffIn, setStaffIn] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -409,11 +367,129 @@ export function HomePage() {
   };
 
   const text = COPY[lang];
-  const current = useCurrentSection(TAB_IDS);
+  const [openGroup, setOpenGroup] = useState<Group | null>(group ?? null);
   useEffect(() => {
-    // Keep the highlighted link visible in a long sidebar or the phone bar.
-    document.querySelector(".page-tabs a.is-current")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [current]);
+    // A new page starts at the top. On a computer its group stays open; on a phone the menu closes.
+    const main = document.querySelector(".cb-home main");
+    if (main) main.scrollTop = 0;
+    setOpenGroup(group && !window.matchMedia(PHONE).matches ? group : null);
+    // Keep the chosen tab in view in the row of tabs.
+    const tab = document.querySelector(".page-tabs-row .is-current");
+    if (tab && tab.parentElement) {
+      const row = tab.parentElement;
+      const box = (tab as HTMLElement).offsetLeft - row.clientWidth / 2 + (tab as HTMLElement).offsetWidth / 2;
+      row.scrollLeft = Math.max(0, box);
+    }
+  }, [group, topic]);
+
+  const page = group ? GROUPS.find((item) => item.id === group) : undefined;
+  const item = page?.items.find((entry) => entry.id === topic) ?? page?.items[0];
+
+  const section = (id: string): ReactNode => {
+    switch (id) {
+      case "whats-new":
+        return <UpdateColumn id="whats-new" title="" empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />;
+      case "webinars":
+        return <UpdateColumn id="webinars" title="" empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} />;
+      case "built-from":
+        return (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {text.blocks.map(([title, line]) => (
+              <article key={title} className="cb-panel p-5">
+                <GlassTitle bare as="h3" text={title} className="text-lg font-semibold" />
+                <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+              </article>
+            ))}
+          </div>
+        );
+      case "visit-steps":
+        return (
+          <ol className="grid gap-3 sm:grid-cols-2">
+            {text.steps.map(([title, line], index) => (
+              <li key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
+                <span className="font-display text-2xl text-[#1e4d3a]">{index + 1}</span>
+                <h3 className="mt-2 text-sm font-semibold">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+              </li>
+            ))}
+          </ol>
+        );
+      case "how-it-works":
+        return (
+          <div className="grid gap-3 lg:grid-cols-2">
+            <article className="cb-panel p-5">
+              <GlassTitle bare text={text.openTitle} className="text-lg font-semibold" />
+              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
+                {text.openItems.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </article>
+            <article className="cb-panel p-5">
+              <GlassTitle bare text={text.closedTitle} className="text-lg font-semibold" />
+              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
+                {text.closedItems.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </article>
+          </div>
+        );
+      case "most-seen":
+        return <ClassBoard text={text} hideTitle />;
+      case "records":
+        return (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {text.principles.map(([title, line]) => (
+              <article key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
+                <h3 className="text-sm font-semibold">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
+              </article>
+            ))}
+          </div>
+        );
+      case "who-for":
+        return (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {text.audiences.map(([title, line, role]) => (
+              <Link key={title} to="/login" search={{ role }} className="cb-panel cb-pop p-4 text-left">
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="mt-1 block text-xs leading-snug text-[#3d5c4a]">{line}</span>
+              </Link>
+            ))}
+          </div>
+        );
+      case "faq":
+        return (
+          <div className="grid gap-2">
+            {text.faqs.map(([q, a]) => (
+              <details key={q} className="faq-item cb-panel">
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const itemLink = (groupId: Group, entry: Item, extra = "") => (
+    <Link
+      key={entry.id}
+      to={`/${groupId}/$topic` as "/health/$topic"}
+      params={{ topic: entry.id }}
+      className={`${extra}${group === groupId && item?.id === entry.id ? " is-current" : ""}`}
+      aria-current={group === groupId && item?.id === entry.id ? "page" : undefined}
+      onClick={() => {
+        if (window.matchMedia(PHONE).matches) setOpenGroup(null);
+      }}
+    >
+      <NavIcon name={entry.icon} />
+      {entry[lang]}
+    </Link>
+  );
+
+  const index = page && item ? page.items.indexOf(item) : -1;
+  const prev = page && index > 0 ? page.items[index - 1] : null;
+  const next = page && index >= 0 && index < page.items.length - 1 ? page.items[index + 1] : null;
 
   return (
     <div className="cb-home flex h-full min-h-0 flex-row overflow-hidden text-[#1c3b2e]">
@@ -422,7 +498,7 @@ export function HomePage() {
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
         </div>
         <nav className="site-nav" aria-label="Site">
-          <Link to="/" className="nav-dup"><NavIcon name="home" />{text.navHome}</Link>
+          <Link to="/" className={`nav-dup${group ? "" : " is-current"}`}><NavIcon name="home" />{text.navHome}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="site-nav-out nav-dup" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
@@ -431,24 +507,27 @@ export function HomePage() {
             <Link to="/login" className="nav-dup"><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          {GROUPS.map((entry) => (
+            <details
+              key={entry.id}
+              className="health-menu"
+              open={openGroup === entry.id}
+              onToggle={(event) => {
+                const open = (event.currentTarget as HTMLDetailsElement).open;
+                setOpenGroup((now) => (open ? entry.id : now === entry.id ? null : now));
+              }}
+            >
+              <summary className={group === entry.id ? "is-in" : ""}>
+                <NavIcon name={entry.icon} />
+                <span>{entry[lang]}</span>
+                <span className="health-menu-caret" aria-hidden="true">▾</span>
+              </summary>
+              <div className="health-menu-list">{entry.items.map((sub) => itemLink(entry.id, sub))}</div>
+            </details>
+          ))}
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
           <PrefsMenu />
-        </nav>
-        <nav className="site-nav page-tabs" aria-label={lang === "hi" ? "इस पेज पर" : "On this page"}>
-          <p className="page-tabs-title">{lang === "hi" ? "इस पेज पर" : "On this page"}</p>
-          {PAGE_TABS.map((tab) => (
-            <a
-              key={tab.id}
-              href={`#${tab.id}`}
-              onClick={jumpLink(tab.id)}
-              className={`${current === tab.id ? "is-current" : ""}${["blood-bank", "nutrition", "deworming", "mind", "health-camps", "health-helper", "council"].includes(tab.id) ? " is-sub" : ""}`}
-              aria-current={current === tab.id ? "location" : undefined}
-            >
-              <NavIcon name={tab.icon} />
-              {tab[lang]}
-            </a>
-          ))}
         </nav>
         <button type="button" className="site-nav-contact" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
           <NavIcon name="phone" />
@@ -495,7 +574,7 @@ export function HomePage() {
         </Link>
         <nav className="home-topbar-actions" aria-label="Quick links">
           <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
-          <a href="#whats-new" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
+          <Link to="/updates/$topic" params={{ topic: "whats-new" }}><NavIcon name="preview" />{text.navNews}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="home-topbar-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
@@ -507,6 +586,34 @@ export function HomePage() {
       </header>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
         <div className="mx-auto grid max-w-5xl gap-8 pb-10">
+          {page && item ? (
+            <>
+              <nav className="page-trail" aria-label={lang === "hi" ? "आप यहाँ हैं" : "You are here"}>
+                <Link to="/">{text.navHome}</Link>
+                <span aria-hidden="true">›</span>
+                <span>{page[lang]}</span>
+              </nav>
+              <div className="page-tabs-row" role="tablist" aria-label={page[lang]}>
+                {page.items.map((sub) => itemLink(page.id, sub, "page-tab"))}
+              </div>
+              {page.id === "health" ? (
+                <HealthTopicPage lang={lang} id={item.id} />
+              ) : (
+                <section className="grid gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="corner-icon text-[#1e4d3a]" aria-hidden="true"><NavIcon name={item.icon} /></span>
+                    <GlassTitle text={item[lang]} className="font-display text-3xl" />
+                  </div>
+                  {section(item.id)}
+                </section>
+              )}
+              <div className="page-steps">
+                {prev ? itemLink(page.id, prev, "cb-secondary cb-pop page-step") : <span />}
+                {next ? itemLink(page.id, next, "cb-secondary cb-pop page-step is-next") : null}
+              </div>
+            </>
+          ) : (
+            <>
           <section id="welcome" className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="cb-panel p-6 sm:p-8">
               <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">BAL BHARATI PUBLIC SCHOOL</p>
@@ -547,89 +654,22 @@ export function HomePage() {
             </div>
           </section>
 
-          <section className="grid gap-3 lg:grid-cols-2">
-            <UpdateColumn id="whats-new" title={text.newsTitle} empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />
-            <UpdateColumn id="webinars" title={text.webinarTitle} empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} />
-          </section>
-
-          <HealthCorner lang={lang} />
-
-          <section id="built-from">
-            <GlassTitle text={text.blocksTitle} className="font-display text-2xl" />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {text.blocks.map(([title, line]) => (
-                <article key={title} className="cb-panel p-5">
-                  <GlassTitle bare as="h3" text={title} className="text-lg font-semibold" />
-                  <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section id="visit-steps">
-            <GlassTitle text={text.stepsTitle} className="font-display text-2xl" />
-            <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {text.steps.map(([title, line], index) => (
-                <li key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
-                  <span className="font-display text-2xl text-[#1e4d3a]">{index + 1}</span>
-                  <h3 className="mt-2 text-sm font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section id="how-it-works" className="grid gap-3 lg:grid-cols-2">
-            <article className="cb-panel p-5">
-              <GlassTitle bare text={text.openTitle} className="text-lg font-semibold" />
-              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
-                {text.openItems.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </article>
-            <article className="cb-panel p-5">
-              <GlassTitle bare text={text.closedTitle} className="text-lg font-semibold" />
-              <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
-                {text.closedItems.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </article>
-          </section>
-
-          <ClassBoard text={text} />
-
-          <section id="records">
-            <GlassTitle text={text.principlesTitle} className="font-display text-2xl" />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {text.principles.map(([title, line]) => (
-                <article key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
-                  <h3 className="text-sm font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section id="who-for" className="grid gap-2 sm:grid-cols-3">
-            {text.audiences.map(([title, line, role]) => (
-              <Link key={title} to="/login" search={{ role }} className="cb-panel cb-pop p-4 text-left">
-                <span className="block text-sm font-semibold">{title}</span>
-                <span className="mt-1 block text-xs leading-snug text-[#3d5c4a]">{line}</span>
-              </Link>
+          <section className="grid gap-3 lg:grid-cols-3">
+            {GROUPS.map((entry) => (
+              <article key={entry.id} className="cb-panel hub-card p-5">
+                <div className="flex items-center gap-3">
+                  <span className="corner-icon text-[#1e4d3a]" aria-hidden="true"><NavIcon name={entry.icon} /></span>
+                  <GlassTitle bare as="h2" text={entry[lang]} className="text-xl font-semibold" />
+                </div>
+                <p className="mt-2 text-sm text-[#3d5c4a]">{entry.lead[lang]}</p>
+                <div className="hub-links">{entry.items.map((sub) => itemLink(entry.id, sub, "hub-link"))}</div>
+              </article>
             ))}
           </section>
 
-          <section id="faq">
-            <GlassTitle text={text.faqTitle} className="font-display text-2xl" />
-            <div className="mt-4 grid gap-2">
-              {text.faqs.map(([q, a]) => (
-                <details key={q} className="faq-item cb-panel">
-                  <summary>{q}</summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-
           <p className="text-sm text-[#3d5c4a]">{text.full}. {text.privacy}</p>
+            </>
+          )}
         </div>
       </main>
       </div>

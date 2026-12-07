@@ -126,92 +126,111 @@ const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helper
 
 export const COUNCIL = ["Kajol Sachdeva", "Priti Khanna", "R. Raman"];
 
-/** Public health guidance on the home page. No child's data is shown here. */
 const CAMP_ICON: Record<string, string> = { eye: "👁️", dental: "🦷", vaccination: "💉", checkup: "🩺", counsellor: "💬", other: "📋" };
 
-export function HealthCorner({ lang }: { lang: Lang }) {
-  const text = COPY[lang];
-  const [camps, setCamps] = useState<{ title: string; kind: string; campOn: string; classes: string }[]>([]);
+/** The Health corner menu: one page each. */
+export const HEALTH_TOPICS: { id: string; icon: string; en: string; hi: string }[] = [
+  { id: "blood-bank", icon: "🩸", en: "Blood bank", hi: "ब्लड बैंक" },
+  { id: "nutrition", icon: "🥗", en: "Food and nutrition", hi: "भोजन और पोषण" },
+  { id: "deworming", icon: "💊", en: "Deworming", hi: "कृमि मुक्ति" },
+  { id: "mind", icon: "🧠", en: "Mental health", hi: "मानसिक स्वास्थ्य" },
+  { id: "camps", icon: "🗓️", en: "Health camps", hi: "स्वास्थ्य शिविर" },
+  { id: "before-the-doctor", icon: "🩺", en: "Before the doctor", hi: "डॉक्टर से पहले" },
+  { id: "council", icon: "👥", en: "Health council", hi: "स्वास्थ्य परिषद" },
+];
+
+function Camps({ lang }: { lang: Lang }) {
+  const [camps, setCamps] = useState<{ title: string; kind: string; campOn: string; classes: string }[] | null>(null);
   useEffect(() => {
     void loadPublicCamps()
       .then((body) => setCamps(body.camps ?? []))
       .catch(() => setCamps([]));
   }, []);
   return (
-    <section id="health-corner" className="grid gap-4">
+    <article className="cb-panel p-6">
+      <p className="text-sm text-[#3d5c4a]">
+        {lang === "hi"
+          ? "आँख, दाँत और टीकाकरण शिविर, जाँच और काउंसलर सत्र। अभिभावक पोर्टल के सहमति टैब में हाँ या ना कहें।"
+          : "Eye, dental and vaccination camps, check-ups and counsellor sessions. Parents give or refuse consent in the Consent tab of the parent portal."}
+      </p>
+      {camps === null ? <div className="skeleton-line mt-3" /> : camps.length === 0 ? (
+        <p className="mt-3 text-sm">{lang === "hi" ? "अभी कोई शिविर घोषित नहीं है। घोषणा होने पर यहाँ दिखेगा।" : "No camp is announced right now. It shows here when the medical room posts one."}</p>
+      ) : null}
+      <ul className="council-list">
+        {(camps ?? []).map((camp) => (
+          <li key={`${camp.title}-${camp.campOn}`}>
+            <span className="corner-icon" aria-hidden="true">{CAMP_ICON[camp.kind] || "📋"}</span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{camp.title}</span>
+              <span className="block text-xs">
+                {new Date(camp.campOn).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })} · {camp.classes || (lang === "hi" ? "पूरा स्कूल" : "Whole school")}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link to="/login" search={{ role: "parent" } as never} className="corner-signin mt-4">🔒 {lang === "hi" ? "सहमति देने के लिए साइन इन करें" : "Sign in to give consent"}</Link>
+    </article>
+  );
+}
+
+/** One Health corner page. Public guidance only; no child's data is shown here. */
+export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
+  const text = COPY[lang];
+  const menu = HEALTH_TOPICS.find((item) => item.id === id) ?? HEALTH_TOPICS[0];
+  const topic = text.topics.find((item) => item.id === menu.id);
+
+  return (
+    <section className="grid gap-4">
       <div>
-        <GlassTitle text={text.title} className="font-display text-2xl" />
-        <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a] uppercase">{text.title}</p>
+        <div className="mt-2 flex items-center gap-3">
+          <span className="corner-icon" aria-hidden="true">{menu.icon}</span>
+          <GlassTitle text={topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]} className="font-display text-3xl" />
+        </div>
+        <p className="mt-3 text-sm text-[#3d5c4a]">{text.intro}</p>
       </div>
-      <article id="health-camps" className="cb-panel p-5">
-          <GlassTitle bare as="h3" text={lang === "hi" ? "आने वाले स्वास्थ्य शिविर" : "Upcoming health camps"} className="text-lg font-semibold" />
-          <p className="mt-1 text-sm text-[#3d5c4a]">
-            {lang === "hi" ? "अभिभावक पोर्टल के सहमति टैब में हाँ या ना कहें।" : "Parents give or refuse consent in the Consent tab of the parent portal."}
-          </p>
-          {camps.length === 0 ? (
-            <p className="mt-3 text-sm">{lang === "hi" ? "अभी कोई शिविर घोषित नहीं है। घोषणा होने पर यहाँ दिखेगा।" : "No camp is announced right now. It shows here when the medical room posts one."}</p>
+
+      {topic ? (
+        <article className="cb-panel corner-card p-6">
+          <p className="text-base leading-relaxed text-[#24332d]">{topic.lead}</p>
+          {topic.groups.map(([heading, lines], groupIndex) => (
+            <div key={heading}>
+              {groupIndex > 0 ? <p className="corner-h">{heading}</p> : null}
+              <ul className="corner-first">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+            </div>
+          ))}
+          {topic.signIn ? (
+            <Link to="/login" search={{ role: "parent" } as never} className="corner-signin">
+              🔒 {topic.signIn}
+            </Link>
           ) : null}
+        </article>
+      ) : null}
+
+      {menu.id === "camps" ? <Camps lang={lang} /> : null}
+
+      {menu.id === "before-the-doctor" ? (
+        <article className="cb-panel p-6">
+          <p className="mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
+          <HealthHelper lang={lang} />
+        </article>
+      ) : null}
+
+      {menu.id === "council" ? (
+        <article className="cb-panel council p-6">
+          <p className="text-sm text-[#3d5c4a]">{text.councilLead}</p>
           <ul className="council-list">
-            {camps.map((camp) => (
-              <li key={`${camp.title}-${camp.campOn}`}>
-                <span className="corner-icon" aria-hidden="true">{CAMP_ICON[camp.kind] || "📋"}</span>
-                <span className="min-w-0">
-                  <span className="block font-semibold">{camp.title}</span>
-                  <span className="block text-xs">
-                    {new Date(camp.campOn).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })} · {camp.classes || (lang === "hi" ? "पूरा स्कूल" : "Whole school")}
-                  </span>
-                </span>
+            {COUNCIL.map((name) => (
+              <li key={name}>
+                <span className="council-initials" aria-hidden="true">{name.replace(/\./g, "").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+                <span className="font-semibold">{name}</span>
               </li>
             ))}
           </ul>
-      </article>
-      <div className="grid gap-3 md:grid-cols-2">
-        {text.topics.map((topic) => (
-          <article key={topic.id} id={topic.id} className="cb-panel corner-card p-5">
-            <div className="flex items-start gap-3">
-              <span className="corner-icon" aria-hidden="true">{topic.icon}</span>
-              <div className="min-w-0">
-                <GlassTitle bare as="h3" text={topic.title} className="text-lg font-semibold" />
-                <p className="mt-1 text-sm leading-relaxed text-[#24332d]">{topic.lead}</p>
-              </div>
-            </div>
-            <ul className="corner-first">
-              {topic.groups[0][1].map((line) => <li key={line}>{line}</li>)}
-            </ul>
-            <details className="corner-more">
-              <summary>{text.more}</summary>
-              {topic.groups.slice(1).map(([heading, lines]) => (
-                <div key={heading}>
-                  <p className="corner-h">{heading}</p>
-                  <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-                </div>
-              ))}
-            </details>
-            {topic.signIn ? (
-              <Link to="/login" search={{ role: "parent" } as never} className="corner-signin">
-                🔒 {topic.signIn}
-              </Link>
-            ) : null}
-          </article>
-        ))}
-      </div>
-      <article id="health-helper" className="cb-panel p-5">
-        <GlassTitle bare as="h3" text={text.helperTitle} className="text-lg font-semibold" />
-        <p className="mt-1 mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
-        <HealthHelper lang={lang} />
-      </article>
-      <article id="council" className="cb-panel council p-5">
-        <GlassTitle bare as="h3" text={text.councilTitle} className="text-lg font-semibold" />
-        <p className="mt-1 text-sm text-[#3d5c4a]">{text.councilLead}</p>
-        <ul className="council-list">
-          {COUNCIL.map((name) => (
-            <li key={name}>
-              <span className="council-initials" aria-hidden="true">{name.replace(/\./g, "").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
-              <span className="font-semibold">{name}</span>
-            </li>
-          ))}
-        </ul>
-      </article>
+        </article>
+      ) : null}
+
     </section>
   );
 }

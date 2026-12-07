@@ -16,7 +16,10 @@ import { Route as GithubRouteImport } from './routes/github'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SafetyRouteImport } from './routes/safety'
+import { Route as AboutTopicRouteImport } from './routes/about.$topic'
 import { Route as CardIdRouteImport } from './routes/card.$id'
+import { Route as HealthTopicRouteImport } from './routes/health.$topic'
+import { Route as UpdatesTopicRouteImport } from './routes/updates.$topic'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,9 +56,24 @@ const SafetyRoute = SafetyRouteImport.update({
   path: '/safety',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutTopicRoute = AboutTopicRouteImport.update({
+  id: '/about/$topic',
+  path: '/about/$topic',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CardIdRoute = CardIdRouteImport.update({
   id: '/card/$id',
   path: '/card/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthTopicRoute = HealthTopicRouteImport.update({
+  id: '/health/$topic',
+  path: '/health/$topic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpdatesTopicRoute = UpdatesTopicRouteImport.update({
+  id: '/updates/$topic',
+  path: '/updates/$topic',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -67,7 +85,10 @@ export interface FileRoutesByFullPath {
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
   '/safety': typeof SafetyRoute
+  '/about/$topic': typeof AboutTopicRoute
   '/card/$id': typeof CardIdRoute
+  '/health/$topic': typeof HealthTopicRoute
+  '/updates/$topic': typeof UpdatesTopicRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +98,10 @@ export interface FileRoutesByTo {
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
   '/safety': typeof SafetyRoute
+  '/about/$topic': typeof AboutTopicRoute
   '/card/$id': typeof CardIdRoute
+  '/health/$topic': typeof HealthTopicRoute
+  '/updates/$topic': typeof UpdatesTopicRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +112,10 @@ export interface FileRoutesById {
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
   '/safety': typeof SafetyRoute
+  '/about/$topic': typeof AboutTopicRoute
   '/card/$id': typeof CardIdRoute
+  '/health/$topic': typeof HealthTopicRoute
+  '/updates/$topic': typeof UpdatesTopicRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +127,10 @@ export interface FileRouteTypes {
     | '/guide'
     | '/login'
     | '/safety'
+    | '/about/$topic'
     | '/card/$id'
+    | '/health/$topic'
+    | '/updates/$topic'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +140,10 @@ export interface FileRouteTypes {
     | '/guide'
     | '/login'
     | '/safety'
+    | '/about/$topic'
     | '/card/$id'
+    | '/health/$topic'
+    | '/updates/$topic'
   id:
     | '__root__'
     | '/'
@@ -120,7 +153,10 @@ export interface FileRouteTypes {
     | '/guide'
     | '/login'
     | '/safety'
+    | '/about/$topic'
     | '/card/$id'
+    | '/health/$topic'
+    | '/updates/$topic'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,7 +167,10 @@ export interface RootRouteChildren {
   GuideRoute: typeof GuideRoute
   LoginRoute: typeof LoginRoute
   SafetyRoute: typeof SafetyRoute
+  AboutTopicRoute: typeof AboutTopicRoute
   CardIdRoute: typeof CardIdRoute
+  HealthTopicRoute: typeof HealthTopicRoute
+  UpdatesTopicRoute: typeof UpdatesTopicRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -185,11 +224,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SafetyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about/$topic': {
+      id: '/about/$topic'
+      path: '/about/$topic'
+      fullPath: '/about/$topic'
+      preLoaderRoute: typeof AboutTopicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/card/$id': {
       id: '/card/$id'
       path: '/card/$id'
       fullPath: '/card/$id'
       preLoaderRoute: typeof CardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/$topic': {
+      id: '/health/$topic'
+      path: '/health/$topic'
+      fullPath: '/health/$topic'
+      preLoaderRoute: typeof HealthTopicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/updates/$topic': {
+      id: '/updates/$topic'
+      path: '/updates/$topic'
+      fullPath: '/updates/$topic'
+      preLoaderRoute: typeof UpdatesTopicRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -203,7 +263,10 @@ const rootRouteChildren: RootRouteChildren = {
   GuideRoute: GuideRoute,
   LoginRoute: LoginRoute,
   SafetyRoute: SafetyRoute,
+  AboutTopicRoute: AboutTopicRoute,
   CardIdRoute: CardIdRoute,
+  HealthTopicRoute: HealthTopicRoute,
+  UpdatesTopicRoute: UpdatesTopicRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
