@@ -347,6 +347,9 @@ export function CarePanel({ studentSchoolId, lang }: { studentSchoolId: string; 
   );
 }
 
+/** The AI helper stays off until VITE_SHIS_AI=on is set in Vercel (it needs AI Gateway credit). */
+const AI_ON = import.meta.env.VITE_SHIS_AI === "on";
+
 type Guide = { key: string; words: RegExp; en: { title: string; now: string[]; doctor: string[]; urgent: string[] }; hi: { title: string; now: string[]; doctor: string[]; urgent: string[] } };
 
 const GUIDES: Guide[] = [
@@ -416,7 +419,7 @@ const GUIDES: Guide[] = [
   },
   {
     key: "injury",
-    words: /cut|wound|sprain|fracture|fall|chot|चोट|मोच|burn|जल/i,
+    words: /cut|wound|sprain|fracture|fall|chot|चोट|मोच|burn|(?<!खु)जल/i,
     en: {
       title: "Cuts, sprains and burns",
       now: ["Cut: press with a clean cloth until it stops, rinse with clean water, cover.", "Sprain: rest, a cold pack wrapped in cloth for 15 minutes, raise the limb.", "Burn: cool under running tap water for 20 minutes. No ice, toothpaste or butter."],
@@ -446,6 +449,72 @@ const GUIDES: Guide[] = [
       urgent: ["तेज़ या कठिन साँस, पसलियाँ अंदर खिंचें, सीटी जैसी आवाज़, होंठ नीले, या पूरा वाक्य न बोल पाए।"],
     },
   },
+  {
+    key: "numb",
+    words: /numb|tingl|pins and needles|सुन्न|झुनझुनी|\bsunn/i,
+    en: { title: "Numbness or tingling", now: ["Often it comes from sitting or sleeping on an arm or leg. Moving and shaking it usually helps within minutes.", "Check for anything tight: shoes, hair bands, a bandage or a cast.", "Make sure the child has eaten and had water."], doctor: ["Numbness or tingling keeps coming back, or lasts more than a day.", "It comes with weakness or pain, or after an injury."], urgent: ["Sudden numbness or weakness on one side of the face or body, trouble speaking, or a drooping face.", "After a fall or a blow to the head or neck.", "With trouble breathing, or swelling of the lips or face."] },
+    hi: { title: "सुन्नपन या झुनझुनी", now: ["अक्सर यह हाथ या पैर पर बैठने/सोने से होता है। हिलाने-झटकने से कुछ मिनट में ठीक हो जाता है।", "कुछ कसा तो नहीं — जूते, रबर बैंड, पट्टी या प्लास्टर देखें।", "देखें कि बच्चे ने खाना खाया है और पानी पिया है।"], doctor: ["सुन्नपन या झुनझुनी बार-बार हो, या एक दिन से ज़्यादा रहे।", "इसके साथ कमज़ोरी या दर्द हो, या चोट के बाद हो।"], urgent: ["चेहरे या शरीर के एक तरफ़ अचानक सुन्नपन या कमज़ोरी, बोलने में दिक्कत, या चेहरा लटकना।", "गिरने या सिर/गर्दन पर चोट के बाद।", "साँस में दिक्कत, या होंठ/चेहरे पर सूजन के साथ।"] },
+  },
+  {
+    key: "rash",
+    words: /rash|itch|hives|allerg|khujli|खुजली|दाने|एलर्जी|चकत्ते/i,
+    en: { title: "Rash, itching or allergy", now: ["Wash the skin gently with water, pat dry, and keep nails short.", "A cool wet cloth and loose cotton clothes ease itching.", "Think of any new food, soap or medicine in the last day."], doctor: ["The rash spreads, blisters, or lasts more than 3 days.", "The rash comes with fever."], urgent: ["Swelling of the lips, tongue or face, trouble breathing or swallowing, or fainting after a food, sting or medicine.", "A rash that does not fade when pressed with a glass."] },
+    hi: { title: "दाने, खुजली या एलर्जी", now: ["त्वचा को पानी से धीरे से धोएँ, थपथपाकर सुखाएँ, नाखून छोटे रखें।", "ठंडा गीला कपड़ा और ढीले सूती कपड़े खुजली में आराम देते हैं।", "पिछले दिन कोई नया खाना, साबुन या दवा तो नहीं दी, सोचें।"], doctor: ["दाने फैलें, छाले बनें, या 3 दिन से ज़्यादा रहें।", "दानों के साथ बुखार हो।"], urgent: ["खाना, डंक या दवा के बाद होंठ, जीभ या चेहरे पर सूजन, साँस लेने या निगलने में दिक्कत, या बेहोशी।", "ऐसा दाना जो गिलास से दबाने पर फीका न हो।"] },
+  },
+  {
+    key: "bite",
+    words: /bite|\bstings?\b|\bbees?\b|wasp|mosquito|\bdog|snake|scorpion|काट|डंक|कुत्त|साँप|सांप|बिच्छू/i,
+    en: { title: "Insect bites, stings and animal bites", now: ["Move away from the insects. Scrape a bee sting out sideways with a card; do not squeeze it.", "Wash with soap and water and hold a cold pack wrapped in cloth for 10 minutes.", "For a dog, cat or monkey bite, wash the wound under running water with soap for 15 minutes."], doctor: ["Any animal bite: see a doctor the same day for rabies vaccine advice.", "Redness or swelling that keeps spreading after 2 days."], urgent: ["Swelling of the face or lips, trouble breathing, or fainting after a sting.", "A snake or scorpion bite: keep the child still and calm and go to hospital now."] },
+    hi: { title: "कीड़े का काटना, डंक और जानवर का काटना", now: ["कीड़ों से दूर हटें। मधुमक्खी का डंक कार्ड से बगल की ओर खुरचकर निकालें; दबाएँ नहीं।", "साबुन-पानी से धोएँ और कपड़े में लपेटा ठंडा पैक 10 मिनट रखें।", "कुत्ते, बिल्ली या बंदर के काटने पर घाव को 15 मिनट बहते पानी और साबुन से धोएँ।"], doctor: ["किसी भी जानवर के काटने पर उसी दिन डॉक्टर से रेबीज़ टीके की सलाह लें।", "2 दिन बाद भी लालिमा या सूजन फैलती रहे।"], urgent: ["डंक के बाद चेहरे या होंठ पर सूजन, साँस में दिक्कत, या बेहोशी।", "साँप या बिच्छू का काटना: बच्चे को शांत और स्थिर रखें और तुरंत अस्पताल जाएँ।"] },
+  },
+  {
+    key: "eye",
+    words: /\beyes?\b|aankh|आँख|आंख/i,
+    en: { title: "Eye injury or something in the eye", now: ["Do not rub. Rinse with clean running water for 10 to 15 minutes, keeping the eye open.", "For a chemical splash, keep rinsing for 20 minutes.", "After a hit to the eye, hold a cold pack wrapped in cloth gently for 10 minutes."], doctor: ["Redness, pain or watering that lasts after rinsing, or sticky discharge.", "Blurred vision that does not clear."], urgent: ["Something stuck in the eye, a cut to the eye, a chemical splash, or sudden loss of vision. Cover the eye lightly and go to hospital."] },
+    hi: { title: "आँख में चोट या कुछ चला जाना", now: ["आँख न मलें। आँख खुली रखकर 10–15 मिनट साफ़ बहते पानी से धोएँ।", "केमिकल गिरा हो तो 20 मिनट तक धोते रहें।", "आँख पर चोट लगे तो कपड़े में लपेटा ठंडा पैक 10 मिनट हल्के से रखें।"], doctor: ["धोने के बाद भी लाली, दर्द या पानी आना, या चिपचिपा स्राव।", "धुंधला दिखना जो ठीक न हो।"], urgent: ["आँख में कुछ धँसा हो, आँख कटी हो, केमिकल गिरा हो, या अचानक दिखना बंद हो। आँख हल्के से ढककर अस्पताल जाएँ।"] },
+  },
+  {
+    key: "ear",
+    words: /\bears?\b|earache|\bkaan|कान/i,
+    en: { title: "Ear pain", now: ["Rest with the head raised. A warm cloth over the ear may ease the pain.", "Do not put oil, ear buds or anything else inside the ear."], doctor: ["Pain for more than 2 days, fever, or fluid coming out of the ear.", "Trouble hearing."], urgent: ["Swelling or redness behind the ear with the ear pushed outwards, or fluid from the ear after a hit to the head."] },
+    hi: { title: "कान दर्द", now: ["सिर ऊँचा रखकर आराम कराएँ। कान पर गुनगुना कपड़ा दर्द में आराम दे सकता है।", "कान में तेल, ईयर बड या कुछ भी न डालें।"], doctor: ["2 दिन से ज़्यादा दर्द, बुखार, या कान से पानी/मवाद आना।", "सुनने में दिक्कत।"], urgent: ["कान के पीछे सूजन या लाली और कान बाहर की ओर उभरा हो, या सिर पर चोट के बाद कान से पानी आए।"] },
+  },
+  {
+    key: "tooth",
+    words: /tooth|teeth|\bgums?\b|mouth|\bdant|दाँत|दांत|मसूड़|मुँह/i,
+    en: { title: "Toothache or mouth injury", now: ["Rinse with warm salt water and floss gently to remove stuck food.", "If a permanent tooth is knocked out, hold it by the top (not the root), keep it in milk, and see a dentist within 1 hour."], doctor: ["Toothache for more than a day, or swelling of the gum or cheek."], urgent: ["Swelling spreading towards the eye or neck, trouble swallowing or breathing, or bleeding that will not stop."] },
+    hi: { title: "दाँत दर्द या मुँह की चोट", now: ["गुनगुने नमक-पानी से कुल्ला करें और फँसा खाना धीरे से निकालें।", "पक्का दाँत टूटकर गिर जाए तो उसे ऊपर से पकड़ें (जड़ से नहीं), दूध में रखें, और 1 घंटे के अंदर दंत चिकित्सक को दिखाएँ।"], doctor: ["एक दिन से ज़्यादा दाँत दर्द, या मसूड़े/गाल में सूजन।"], urgent: ["सूजन आँख या गर्दन की ओर फैले, निगलने या साँस में दिक्कत, या खून न रुके।"] },
+  },
+  {
+    key: "faint",
+    words: /faint|dizz|chakkar|चक्कर|बेहोश|behosh/i,
+    en: { title: "Fainting or dizziness", now: ["Lay the child down and raise the legs. Loosen tight clothing.", "Once awake, give water and something to eat, and help them sit up slowly.", "Check whether a meal was skipped or the child was in the heat for long."], doctor: ["Fainting happens more than once, or happens during exercise."], urgent: ["Does not wake within a minute, has a fit, chest pain or a racing heart, or fainted after a head injury."] },
+    hi: { title: "बेहोशी या चक्कर", now: ["बच्चे को लिटाएँ और पैर ऊपर उठाएँ। कसे कपड़े ढीले करें।", "होश आने पर पानी और कुछ खाने को दें, धीरे से बैठाएँ।", "देखें कि खाना छूटा तो नहीं या बच्चा देर तक धूप में तो नहीं था।"], doctor: ["एक से ज़्यादा बार बेहोशी, या खेल/व्यायाम के दौरान बेहोशी।"], urgent: ["एक मिनट में होश न आए, दौरा पड़े, सीने में दर्द या धड़कन बहुत तेज़ हो, या सिर की चोट के बाद बेहोशी।"] },
+  },
+  {
+    key: "asthma",
+    words: /asthma|wheez|breath|inhaler|\bsaans|साँस|सांस|दमा/i,
+    en: { title: "Asthma, wheezing or breathing trouble", now: ["Sit the child upright and stay calm with them.", "If the child has a reliever inhaler from their doctor, help them use it as the doctor advised.", "Move away from smoke, dust or cold air."], doctor: ["The reliever is needed more often than usual, or there is a cough at night."], urgent: ["Breathing very hard or fast, cannot speak in full sentences, lips turning blue, or the reliever does not help. Call 112."] },
+    hi: { title: "दमा, सीटी जैसी साँस या साँस में दिक्कत", now: ["बच्चे को सीधा बैठाएँ और उसके साथ शांत रहें।", "अगर डॉक्टर ने रिलीवर इनहेलर दिया है, तो डॉक्टर के बताए तरीके से लेने में मदद करें।", "धुएँ, धूल या ठंडी हवा से दूर ले जाएँ।"], doctor: ["रिलीवर की ज़रूरत सामान्य से ज़्यादा हो, या रात में खाँसी हो।"], urgent: ["बहुत तेज़ या कठिन साँस, पूरा वाक्य न बोल पाए, होंठ नीले हों, या रिलीवर से आराम न मिले। 112 पर कॉल करें।"] },
+  },
+  {
+    key: "heat",
+    words: /\bheat|sun ?stroke|\bloo\b|dehydrat|लू|गर्मी/i,
+    en: { title: "Heat exhaustion", now: ["Move to a cool, shaded place and loosen clothing.", "Give cool water or ORS in small sips. Wet the skin with cool water and fan."], doctor: ["Headache, tiredness or cramps that do not settle after an hour of rest."], urgent: ["Hot dry skin, confusion, fainting, a fit, or vomiting and unable to drink. Call 112."] },
+    hi: { title: "लू या गर्मी से थकावट", now: ["ठंडी, छायादार जगह पर ले जाएँ और कपड़े ढीले करें।", "ठंडा पानी या ORS छोटे घूँट में दें। त्वचा को ठंडे पानी से गीला करें और हवा करें।"], doctor: ["एक घंटे आराम के बाद भी सिरदर्द, थकान या ऐंठन ठीक न हो।"], urgent: ["गर्म सूखी त्वचा, भ्रम, बेहोशी, दौरा, या उल्टी और कुछ पी न पाए। 112 पर कॉल करें।"] },
+  },
+  {
+    key: "worry",
+    words: /stress|worr|anxi|\bsad\b|depress|\bmood|panic|tension|\bexams?\b|bully|डर|चिंता|तनाव|उदास/i,
+    en: { title: "Stress, worry or low mood", now: ["Listen calmly without judging. Let the child know that feelings are normal and talking helps.", "Keep sleep, meals, play and screen time regular.", "The school counsellor can meet your child. Ask the medical room or the class teacher."], doctor: ["Low mood, poor sleep or not eating lasts more than 2 weeks, or the child stops going to school or meeting friends."], urgent: ["Any talk of self-harm or not wanting to live: stay with the child and call 112, or Tele-MANAS 14416 (free, 24 hours)."] },
+    hi: { title: "तनाव, चिंता या उदासी", now: ["शांति से, बिना टोके सुनें। बच्चे को बताएँ कि ऐसी भावनाएँ सामान्य हैं और बात करने से मदद मिलती है।", "नींद, खाना, खेल और स्क्रीन का समय नियमित रखें।", "स्कूल काउंसलर बच्चे से मिल सकते हैं। मेडिकल रूम या कक्षा शिक्षक से पूछें।"], doctor: ["2 हफ़्ते से ज़्यादा उदासी, कम नींद या खाना न खाना, या बच्चा स्कूल जाना या दोस्तों से मिलना छोड़ दे।"], urgent: ["खुद को नुकसान पहुँचाने या जीना न चाहने की कोई भी बात: बच्चे के साथ रहें और 112 या टेली-मानस 14416 (मुफ़्त, 24 घंटे) पर कॉल करें।"] },
+  },
+  {
+    key: "period",
+    words: /period|menstru|cramp|माहवारी|पीरियड|मासिक/i,
+    en: { title: "Period pain", now: ["A warm water bottle on the lower tummy, rest, and plenty of water.", "Gentle walking or stretching can help."], doctor: ["Pain that stops daily activities, very heavy bleeding, or very irregular periods."], urgent: ["Severe pain with fever or fainting, or very heavy bleeding with dizziness."] },
+    hi: { title: "माहवारी का दर्द", now: ["पेट के निचले हिस्से पर गर्म पानी की बोतल, आराम और खूब पानी।", "हल्का टहलना या स्ट्रेचिंग मदद कर सकती है।"], doctor: ["दर्द से रोज़ के काम रुक जाएँ, बहुत ज़्यादा खून आए, या माहवारी बहुत अनियमित हो।"], urgent: ["बुखार या बेहोशी के साथ तेज़ दर्द, या चक्कर के साथ बहुत ज़्यादा खून।"] },
+  },
 ];
 
 function readTemp(text: string) {
@@ -467,6 +536,7 @@ export function HealthHelper({ lang }: { lang: Lang }) {
   const hi = lang === "hi";
   function askAi(value: string) {
     setAi(null);
+    if (!AI_ON) return;
     if (value.length < 3) {
       setAiState("idle");
       return;
@@ -503,7 +573,7 @@ export function HealthHelper({ lang }: { lang: Lang }) {
         <button type="submit">{hi ? "पूछें" : "Ask"}</button>
       </form>
       <div className="helper-chips">
-        {GUIDES.map((guide) => (
+        {GUIDES.slice(0, 6).map((guide) => (
           <button key={guide.key} type="button" onClick={() => { setQuestion(guide[lang].title); setAsked(guide[lang].title); setAi(null); setAiState("idle"); }}>
             {guide[lang].title}
           </button>
