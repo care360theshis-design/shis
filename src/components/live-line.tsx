@@ -51,7 +51,7 @@ export function GlassHeading({ text, className = "", children }: { text: string;
  * A section heading as a glass pill that tilts toward the pointer, with words that change colour.
  * Use `bare` inside a card that is already glass: the tilt and words stay, the extra glass does not.
  */
-export function GlassTitle({ text, as: Tag = "h2", className = "", bare = false }: { text: string; as?: "h2" | "h3"; className?: string; bare?: boolean }) {
+export function GlassTitle({ text, as: Tag = "h2", className = "", bare = false }: { text: string; as?: "h1" | "h2" | "h3"; className?: string; bare?: boolean }) {
   return (
     <div className={`glass-title cb-live ${bare ? "glass-title-bare" : "lg-glass"}`} onPointerMove={lean} onPointerLeave={level}>
       <Tag className={className}>

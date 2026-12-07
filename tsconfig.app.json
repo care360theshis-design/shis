@@ -1,0 +1,6 @@
+{
+  // The front end only. The server is plain JavaScript and is checked by its own tests.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "checkJs": false },
+  "include": ["src"]
+}

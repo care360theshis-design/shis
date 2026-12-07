@@ -336,3 +336,51 @@ html .guide-dark .shis-rail .prefs-menu summary{background:var(--d-raise)!import
 :is(.lg-app-dark,html.lg-site-dark .lg-app) .shis-rail-block>div{background:#161d26!important;color:#eef2f6!important;border-color:#ffffff1c!important}
 :is(.lg-app-dark,html.lg-site-dark .lg-app) .shis-rail-block :is(.bg-white\/70,.border-transparent){background:#1d2733!important;color:#eef2f6!important}
 :is(.lg-app-dark,html.lg-site-dark .lg-app) .shis-rail-block .border-amber-300{background:#0f766e!important;color:#fff!important;border-color:#fcd34d!important}
+
+/* Offline banner, top centre on every page */
+.offline-banner{position:fixed;left:50%;top:.6rem;z-index:120;transform:translateX(-50%);max-width:min(36rem,calc(100vw - 1.5rem));padding:.6rem 1rem;border-radius:999px;font-size:.88rem;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 12px 30px #00000033;animation:offline-in .3s ease-out}
+.offline-banner.is-offline{background:#7f1d1d;color:#fff}
+.offline-banner.is-back{background:#0f766e;color:#fff}
+@keyframes offline-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (max-width:639px){.offline-banner{top:3.6rem;border-radius:1rem}}
+
+/* Loading placeholders and empty states */
+.skeleton-card{display:grid;gap:.55rem;min-height:5.5rem;padding:1rem;border-radius:1.2rem;background:#fffcf7b3;border:1px solid #1e4d3a14}
+.skeleton-line{display:block;height:.7rem;border-radius:999px;background:linear-gradient(90deg,#1e4d3a14 25%,#1e4d3a26 50%,#1e4d3a14 75%);background-size:200% 100%;animation:skeleton-shine 1.3s ease-in-out infinite}
+.skeleton-card.h-14{min-height:3.5rem;background:linear-gradient(90deg,#1e4d3a0f 25%,#1e4d3a1f 50%,#1e4d3a0f 75%);background-size:200% 100%;animation:skeleton-shine 1.3s ease-in-out infinite}
+html.lg-site-dark .skeleton-card,.lg-app-dark .skeleton-card{background:#161d26b3;border-color:#ffffff14}
+html.lg-site-dark .skeleton-line,.lg-app-dark .skeleton-line{background:linear-gradient(90deg,#ffffff0f 25%,#ffffff1f 50%,#ffffff0f 75%);background-size:200% 100%}
+@keyframes skeleton-shine{from{background-position:200% 0}to{background-position:-200% 0}}
+.empty-state{border:1px dashed #1e4d3a40;border-radius:1rem;padding:.8rem 1rem;font-size:.88rem;line-height:1.5;color:#2e4a3b}
+html.lg-site-dark .empty-state{border-color:#ffffff2e;color:#c9d5df}
+
+/* Reduce motion: no tilt, no word lift, no shimmer */
+@media (prefers-reduced-motion:reduce){
+  .cb-live,.glass-title,.glass-heading{transform:none!important}
+  .cb-word:hover{transform:none!important}
+  .skeleton-line,.skeleton-card{animation:none!important}
+  .offline-banner{animation:none!important}
+}
+
+/* Contrast: small grey text darker in light mode so it reads clearly */
+html:not(.lg-site-dark) .lg-app:not(.lg-app-dark) .text-slate-500,html:not(.lg-site-dark) .home-shell .text-slate-500,html:not(.lg-site-dark) .text-slate-500{color:#4f5b6b}
+html:not(.lg-site-dark) .text-slate-400{color:#5f6b7a}
+html:not(.lg-site-dark) .text-\[\#3d5c4a\]{color:#2e4a3b}
+.lg-app-dark .text-slate-500,.lg-app-dark .text-slate-400{color:#c9d5df!important}
+
+/* Home: small links under the main buttons */
+.home-demo-link{background:none!important;border:0!important;padding:0!important;color:#1e4d3a;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;box-shadow:none!important}
+html.lg-site-dark .home-demo-link{color:#5eead4}
+
+/* Demo banner in the console */
+.demo-banner{border-radius:1rem;padding:.65rem 1rem;font-size:.9rem;font-weight:600;background:#fef3c7;color:#78350f;border:1px solid #f59e0b66}
+html.lg-site-dark .demo-banner{background:#3a2a0a;color:#fcd34d;border-color:#fcd34d44}
+
+/* Data safety page prints cleanly on one or two sheets */
+@media print{
+  .safety-actions,.cursor-follower,.cursor-dot,.offline-banner,.glass-cursor,.click-mark{display:none!important}
+  .safety-page{height:auto!important;overflow:visible!important;background:#fff!important;padding:0!important}
+  .safety-page .cb-panel{box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;break-inside:avoid;padding:12px!important}
+  .safety-page *{color:#000!important}
+  .safety-page .glass-title{transform:none!important}
+}

@@ -3,6 +3,7 @@ import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
+import { DemoDeskButton } from "@/components/demo-desk";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -67,6 +68,7 @@ const COPY = {
     navLogin: "Log in",
     navOut: "Sign out",
     navGuide: "Portal preview",
+    safetyLink: "How SHIS keeps data safe",
     navParent: "Parent",
     navStaff: "Staff",
     callAsk: "Call the medical room?",
@@ -147,6 +149,7 @@ const COPY = {
     navLogin: "प्रवेश",
     navOut: "बाहर निकलें",
     navGuide: "पूर्वावलोकन",
+    safetyLink: "SHIS डेटा को कैसे सुरक्षित रखता है",
     navParent: "अभिभावक",
     navStaff: "स्टाफ",
     callAsk: "मेडिकल रूम को कॉल करें?",
@@ -402,6 +405,10 @@ export function HomePage() {
                   <Link to="/login" className="cb-primary cb-pop min-h-12 justify-center">{text.login}</Link>
                 )}
                 <Link to="/guide" className="cb-secondary cb-pop min-h-12 justify-center">{text.guide}</Link>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <DemoDeskButton className="home-demo-link" />
+                <Link to="/safety" className="home-demo-link">{text.safetyLink}</Link>
               </div>
               <p className="mt-4 text-sm leading-relaxed text-[#3d5c4a]">{text.privacy}</p>
             </div>

@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 
-const dataDir = fileURLToPath(new URL("../data/shis", import.meta.url));
+// Tests point this at a throwaway folder so they never touch the local sample data.
+const dataDir = process.env.SHIS_LOCAL_DB_DIR || fileURLToPath(new URL("../data/shis", import.meta.url));
 
 export async function startLocalDb() {
   mkdirSync(dataDir, { recursive: true });

@@ -1,5 +1,6 @@
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassHeading, LiveLine } from "@/components/live-line";
+import { DemoDeskButton } from "@/components/demo-desk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
@@ -90,48 +91,51 @@ type Room = {
 };
 
 export function TabGlyph({ name }: { name: "child" | "logs" | "class" | "feedback" | "home" | "out" }) {
-  const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true } as const;
+  // Outline icons, the same style as the staff console.
+  const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
   if (name === "child") {
     return (
       <svg {...common}>
-        <circle cx="12" cy="8" r="3.2" />
-        <path d="M6.2 19.2c1.1-3 3.3-4.4 5.8-4.4s4.7 1.4 5.8 4.4" />
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5.5 20c.9-3.6 3.5-5.5 6.5-5.5s5.6 1.9 6.5 5.5" />
       </svg>
     );
   }
   if (name === "logs") {
     return (
       <svg {...common}>
-        <rect x="6" y="4" width="12" height="16" rx="2" />
-        <rect x="9" y="8" width="6" height="1.6" fill="#121316" />
-        <rect x="9" y="12" width="6" height="1.6" fill="#121316" />
+        <rect x="5.5" y="3.5" width="13" height="17" rx="2" />
+        <path d="M9 8.5h6M9 12h6M9 15.5h4" />
       </svg>
     );
   }
   if (name === "class") {
     return (
       <svg {...common}>
-        <path d="M4 16.5 9 11l3 3 8-8 1.4 1.4L12 16.8 9 13.8 5.4 18z" />
+        <path d="M4 17l5-5.5 3.5 3.5L20 7.5" />
+        <path d="M15 7.5h5v5" />
       </svg>
     );
   }
   if (name === "feedback") {
     return (
       <svg {...common}>
-        <path d="M5 6.5h14v8.2H9.2L5 18.2z" />
+        <path d="M4.5 6.5a2 2 0 012-2h11a2 2 0 012 2v8a2 2 0 01-2 2H10l-4.5 3.5v-3.5h0a1 1 0 01-1-1z" />
       </svg>
     );
   }
   if (name === "out") {
     return (
       <svg {...common}>
-        <path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10v-2H7V7h3zm2.2 2.2 4.6 4.3H9v2h7.8l-4.6 4.3 1.4 1.4L20.8 12l-7.2-7.2z" />
+        <path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10" />
+        <path d="M15 8l4 4-4 4M19 12H9.5" />
       </svg>
     );
   }
   return (
     <svg {...common}>
-      <path d="M4 11.2 12 4l8 7.2V20h-5.2v-5.2H9.2V20H4z" />
+      <path d="M4 11l8-7 8 7" />
+      <path d="M6 9.5V20h4.5v-5h3v5H18V9.5" />
     </svg>
   );
 }
@@ -385,6 +389,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   const [reportNote, setReportNote] = useState("");
   const [classView, setClassView] = useState<"mine" | "all">("mine");
   const [classes, setClasses] = useState<{ classKey: string; classSize: number; distinct3d: number; band: string; label: string }[]>([]);
+  const [classesLoaded, setClassesLoaded] = useState(false);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("shis-theme");
@@ -444,9 +449,11 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
 
   useEffect(() => {
     if (tab !== "class") return;
-    void loadClassCompare({ data: { studentSchoolId: studentId, code } })
+    setClassesLoaded(false);
+    void loadClassCompare({ data: { studentSchoolId: studentId ?? "", code: code ?? "" } })
       .then((body) => setClasses(body.rooms ?? []))
-      .catch(() => setClasses([]));
+      .catch(() => setClasses([]))
+      .finally(() => setClassesLoaded(true));
   }, [tab, studentId, code]);
 
   function applyOpened(opened: { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[]; needCheck?: boolean }) {
@@ -495,6 +502,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
         if (!signedIn.ok || !signedIn.token) throw new Error("no");
         sessionStorage.setItem(STAFF_TOKEN_KEY, signedIn.token);
         sessionStorage.setItem("shis-staff", "open");
+        sessionStorage.removeItem("shis-staff-demo");
         sessionStorage.setItem("shis-staff-name", id.toLowerCase() === "admin" ? "Medical room" : id);
         sessionStorage.removeItem("shis-parent-id");
         sessionStorage.removeItem("shis-parent-code");
@@ -764,6 +772,12 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
           {busy ? "Opening…" : "Login"}
         </button>
         <p className="mt-4 text-center text-xs text-slate-500">Not a diagnosis.</p>
+        {role === "staff" ? (
+          <div className="mt-4 border-t border-[#1e4d3a]/15 pt-4 text-center">
+            <p className="text-xs text-slate-500">{lang === "hi" ? "समीक्षा कर रहे हैं? पासवर्ड के बिना केवल-देखने वाला डेस्क खोलें।" : "Reviewing SHIS? Open a look-only desk without the password."}</p>
+            <DemoDeskButton className="cb-secondary mt-2 w-full justify-center py-2.5 text-sm font-semibold" />
+          </div>
+        ) : null}
       </form>
     );
 
@@ -1083,6 +1097,11 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
               {classView === "all" ? (
                 <div className="grid gap-2">
                   <p className="text-sm">{say(lang, "disclaimer")}</p>
+                  {classes.length === 0 && !classesLoaded ? (
+                    <div className="grid gap-2" aria-busy="true">
+                      {[0, 1, 2].map((index) => <div key={index} className="skeleton-card h-14" />)}
+                    </div>
+                  ) : null}
                   {classes.length === 0 || classes.every((item) => item.distinct3d === 0) ? <p className="text-sm">{say(lang, "noStandout")}</p> : null}
                   {classes.map((item, index) => {
                     const share = item.classSize ? Math.round((item.distinct3d / item.classSize) * 100) : 0;

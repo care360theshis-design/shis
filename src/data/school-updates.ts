@@ -60,11 +60,9 @@ export const webinars: SchoolUpdate[] = [
   },
 ];
 
-/** Photos shown under Webinars. The placeholders are swapped for real photos later. */
+/** Photos shown under Webinars. Only real school photos; add new ones here as events happen. */
 export const webinarGallery: GalleryImage[] = [
   { src: "/hero-campus.jpg", alt: "School campus" },
   { src: "/login-room.jpg", alt: "Medical room" },
-  { src: "/webinars/placeholder-1.svg", alt: "Photo coming soon" },
-  { src: "/webinars/placeholder-2.svg", alt: "Photo coming soon" },
-  { src: "/webinars/placeholder-3.svg", alt: "Photo coming soon" },
+  { src: "/login-class.jpg", alt: "Students in a classroom" },
 ];

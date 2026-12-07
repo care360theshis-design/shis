@@ -1,0 +1,51 @@
+name: Check
+
+# Runs on every push and pull request. A red check here means something broke
+# before Vercel shows it to anyone.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check (front end)
+        run: npm run typecheck:app
+      - name: Staff login and end-to-end flows
+        run: npm run test:flows
+      - name: App tests
+        run: node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts
+      - name: Build
+        run: npx vite build
+
+  deploy-watch:
+    # After a push to main, wait for Vercel to report. Fails if Vercel never does,
+    # which is how a missed deploy shows up.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      statuses: read
+    steps:
+      - name: Wait for the Vercel deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 80); do
+            state=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/statuses" --jq '[.[] | select(.context | test("Vercel"))][0].state' 2>/dev/null || true)
+            echo "Vercel: ${state:-not reported yet}"
+            if [ "$state" = "success" ]; then exit 0; fi
+            if [ "$state" = "failure" ] || [ "$state" = "error" ]; then echo "Vercel deploy failed"; exit 1; fi
+            sleep 10
+          done
+          echo "Vercel did not report within about 13 minutes. Check the deploy."
+          exit 1

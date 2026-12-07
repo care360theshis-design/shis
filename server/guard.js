@@ -1,10 +1,13 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { query } from "./db/pool.js";
+import { staffSecretSeed } from "./staff-check.js";
 
 // After this many wrong tries a person must answer a quick question.
 const FREE_TRIES = 3;
 // After this many, logins from that place stop for a few minutes.
 const LOCK_AFTER = 8;
+// One ID is locked after this many wrong passwords, from any place.
+const ID_LOCK_AFTER = 5;
 const LOCK_MS = 5 * 60 * 1000;
 const CHECK_MS = 10 * 60 * 1000;
 
@@ -30,7 +33,7 @@ async function ensureTable() {
 
 function secret() {
   return createHmac("sha256", "shis-human-check")
-    .update(`${process.env.DATABASE_URL || ""}|${process.env.STAFF_PASSWORD || "shispass"}`)
+    .update(staffSecretSeed())
     .digest();
 }
 
@@ -60,21 +63,35 @@ function checkPassed(answer, token) {
  * or { status, body } to send straight back. If the database cannot be reached
  * the check steps aside so a real person is never locked out by an outage.
  */
-export async function gate(scope, req, answer, token) {
+export async function gate(scope, req, answer, token, id = "") {
   const place = String(req.headers["x-client-ip"] || "unknown").slice(0, 64);
   const key = `${scope}:${place}`;
+  const cleanId = String(id || "").trim().toLowerCase().slice(0, 64);
+  const idKey = cleanId ? `${scope}-id:${cleanId}` : null;
   try {
     await ensureTable();
+    if (idKey) {
+      const byId = await query("select fails, last_fail from login_attempts where key = $1", [idKey]);
+      const idRow = byId.rows[0];
+      if (idRow) {
+        const idQuiet = Date.now() - new Date(idRow.last_fail).getTime();
+        if (idQuiet >= LOCK_MS) {
+          await query("delete from login_attempts where key = $1", [idKey]);
+        } else if (idRow.fails >= ID_LOCK_AFTER) {
+          return { status: 429, body: { error: "This ID is locked for 5 minutes after 5 wrong passwords. Please wait and try again." } };
+        }
+      }
+    }
     const found = await query("select fails, last_fail from login_attempts where key = $1", [key]);
     const row = found.rows[0];
-    if (!row) return { key };
+    if (!row) return { key, idKey };
     const quiet = Date.now() - new Date(row.last_fail).getTime();
     if (row.fails >= LOCK_AFTER && quiet < LOCK_MS) {
       return { status: 429, body: { error: "Too many wrong tries. Please wait 5 minutes and try again." } };
     }
     if (quiet >= LOCK_MS) {
       await query("delete from login_attempts where key = $1", [key]);
-      return { key };
+      return { key, idKey };
     }
     if (row.fails >= FREE_TRIES && !checkPassed(answer, token)) {
       const check = newCheck();
@@ -88,30 +105,33 @@ export async function gate(scope, req, answer, token) {
         },
       };
     }
-    return { key };
+    return { key, idKey };
   } catch (error) {
     console.error("[guard] steps aside:", error?.message || error);
-    return { key: null };
+    return { key: null, idKey: null };
   }
 }
 
-export async function failed(key) {
-  if (!key) return;
+export async function failed(key, idKey = null) {
+  if (!key && !idKey) return;
   try {
-    await query(
-      `insert into login_attempts (key, fails, last_fail) values ($1, 1, now())
-       on conflict (key) do update set fails = login_attempts.fails + 1, last_fail = now()`,
-      [key],
-    );
+    for (const one of [key, idKey]) {
+      if (!one) continue;
+      await query(
+        `insert into login_attempts (key, fails, last_fail) values ($1, 1, now())
+         on conflict (key) do update set fails = login_attempts.fails + 1, last_fail = now()`,
+        [one],
+      );
+    }
   } catch (error) {
     console.error("[guard] could not record a wrong try:", error?.message || error);
   }
 }
 
-export async function passed(key) {
-  if (!key) return;
+export async function passed(key, idKey = null) {
+  if (!key && !idKey) return;
   try {
-    await query("delete from login_attempts where key = $1 and fails > 0", [key]);
+    await query("delete from login_attempts where key = any($1::text[]) and fails > 0", [[key, idKey].filter(Boolean)]);
   } catch {
     // Not worth failing a good login over.
   }

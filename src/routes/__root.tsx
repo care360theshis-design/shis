@@ -6,6 +6,7 @@ import { ClickMark } from "@/components/click-mark";
 import { Opening } from "@/components/opening";
 import { PrefsApply } from "@/components/prefs-corner";
 import { SessionSignOut } from "@/components/session-sign-out";
+import { OfflineBanner } from "@/components/offline-banner";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "SHIS · School Health Intelligence System";
@@ -48,6 +49,7 @@ export const Route = createRootRoute({
         <Opening />
         <PrefsApply />
         <SessionSignOut />
+        <OfflineBanner />
         <AuthProvider>
           <Outlet />
         </AuthProvider>

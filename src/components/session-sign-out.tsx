@@ -50,6 +50,7 @@ export function SessionSignOut() {
     sessionStorage.removeItem("shis-staff");
     sessionStorage.removeItem("shis-staff-name");
     sessionStorage.removeItem("shis-staff-token");
+    sessionStorage.removeItem("shis-staff-demo");
     window.dispatchEvent(new Event("shis-session"));
     setAsk(false);
     window.location.assign("/");

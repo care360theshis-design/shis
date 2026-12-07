@@ -1,7 +1,7 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { callApi } from "../../../server/invoke.js";
-import { staffTokenValid } from "../../../server/staff-token.js";
+import { makeDemoToken, staffTokenIsDemo, staffTokenValid } from "../../../server/staff-token.js";
 
 export const STAFF_TOKEN_KEY = "shis-staff-token";
 
@@ -12,12 +12,29 @@ const staffAuth = createMiddleware({ type: "function" })
     return next({ headers: { authorization: `Bearer ${token}` } });
   })
   .server(async ({ next }) => {
-    const header = String(getRequestHeader("authorization") || "");
-    if (!staffTokenValid(header.replace(/^Bearer\s+/i, ""))) {
+    const token = String(getRequestHeader("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!staffTokenValid(token)) {
       throw new Error("Sign in to the medical room first.");
+    }
+    return next({ context: { demo: staffTokenIsDemo(token) } });
+  });
+
+// Calls that change records. The demo may look but never save.
+const staffWrite = createMiddleware({ type: "function" })
+  .middleware([staffAuth])
+  .server(async ({ next, context }) => {
+    if ((context as { demo?: boolean }).demo) {
+      throw new Error("This is the demo. Nothing is saved. Sign in as medical staff to record visits.");
     }
     return next();
   });
+
+/** Demo view: the same records, with names, phones and photos hidden. */
+function sampleNames(students: { student_school_id: string }[]) {
+  const names = new Map<string, string>();
+  students.forEach((student, index) => names.set(student.student_school_id, `Sample student ${index + 1}`));
+  return (id: string) => names.get(id) || "Sample student";
+}
 
 function clientIp() {
   const forwarded = String(getRequestHeader("x-forwarded-for") || "").split(",")[0].trim();
@@ -86,7 +103,7 @@ export const loadTopClass = createServerFn({ method: "GET" }).handler(async () =
 export const loadDesk = createServerFn({ method: "POST" })
   .middleware([staffAuth])
   .validator((input: { at: number }) => input)
-  .handler(async () => {
+  .handler(async ({ context }) => {
   const [studentsBody, riskBody, visitsBody, reportsBody, absenceBody, impactBody, awayBody] = await Promise.all([
     readJson("/students?status=active"),
     readJson("/risk/classrooms"),
@@ -96,21 +113,33 @@ export const loadDesk = createServerFn({ method: "POST" })
     readJson("/impact"),
     readJson("/away"),
   ]);
+  let students = (studentsBody.students as DeskStudent[]) ?? [];
+  let visits = (visitsBody.visits as DeskVisit[]) ?? [];
+  let reports = (reportsBody.reports as DeskReport[]) ?? [];
+  let away = (awayBody.rows as { student_school_id: string; name: string; class_key: string; note: string }[]) ?? [];
+  if ((context as { demo?: boolean }).demo) {
+    const nameOf = sampleNames(students);
+    students = students.map((student) => ({ ...student, name: nameOf(student.student_school_id), phone: "" }));
+    visits = visits.map((visit) => { const row = visit as DeskVisit & { parent_reply?: string }; return { ...row, name: nameOf(row.student_school_id), parent_reply: row.parent_reply ? "(hidden in the demo)" : row.parent_reply }; });
+    reports = reports.map((report) => ({ ...report, name: nameOf(report.student_school_id) }));
+    away = away.map((row) => ({ ...row, name: nameOf(row.student_school_id) }));
+  }
   return {
-    students: (studentsBody.students as DeskStudent[]) ?? [],
+    demo: Boolean((context as { demo?: boolean }).demo),
+    students,
     classrooms: (riskBody.classrooms as DeskClass[]) ?? [],
-    visits: (visitsBody.visits as DeskVisit[]) ?? [],
-    reports: (reportsBody.reports as DeskReport[]) ?? [],
+    visits,
+    reports,
     absence: (absenceBody.rows as { class_key: string; absent_count: number }[]) ?? [],
     absenceNote: String(absenceBody.note ?? ""),
-    away: (awayBody.rows as { student_school_id: string; name: string; class_key: string; note: string }[]) ?? [],
+    away,
     impact: impactBody,
     disclaimer: String(riskBody.disclaimer ?? ""),
   };
 });
 
 export const addStudent = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator(
     (input: {
       admissionNumber: string;
@@ -138,12 +167,18 @@ export const addStudent = createServerFn({ method: "POST" })
 export const loadProfile = createServerFn({ method: "POST" })
   .middleware([staffAuth])
   .validator((input: { admissionNumber: string }) => input)
-  .handler(async ({ data }) =>
-    readJson(`/students/profile?admission=${encodeURIComponent(data.admissionNumber)}`),
-  );
+  .handler(async ({ data, context }) => {
+    const body = await readJson(`/students/profile?admission=${encodeURIComponent(data.admissionNumber)}`);
+    if (!(context as { demo?: boolean }).demo) return body;
+    const child = (body.child ?? {}) as Record<string, unknown>;
+    return { ...body, child: { ...child, name: "Sample student", phone: "", photo: "", dateOfBirth: "", parentPhone: "" } };
+  });
+
+// Opens the read-only demo desk. No password; nothing can be saved and names are hidden.
+export const openDemo = createServerFn({ method: "POST" }).handler(async () => ({ ok: true, token: makeDemoToken() }));
 
 export const updateStudent = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator(
     (input: {
       admissionNumber: string;
@@ -169,7 +204,7 @@ export const updateStudent = createServerFn({ method: "POST" })
   );
 
 export const leaveStudent = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { admissionNumber: string }) => input)
   .handler(async ({ data }) =>
     readJson("/students/leave", {
@@ -180,7 +215,7 @@ export const leaveStudent = createServerFn({ method: "POST" })
   );
 
 export const saveProfile = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator(
     (input: {
       admissionNumber: string;
@@ -202,7 +237,7 @@ export const saveProfile = createServerFn({ method: "POST" })
   );
 
 export const addStudents = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { text: string }) => input)
   .handler(async ({ data }) =>
     readJson("/students/bulk", {
@@ -249,7 +284,7 @@ export const loadPattern = createServerFn({ method: "POST" })
   .handler(async ({ data }) => readJson(`/pattern?student=${encodeURIComponent(data.studentSchoolId)}`));
 
 export const saveVisit = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator(
     (input: {
       studentSchoolId: string;
@@ -280,17 +315,17 @@ export const reportUnwell = createServerFn({ method: "POST" })
   });
 
 export const verifyReport = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { id: string }) => input)
   .handler(async ({ data }) => readJson(`/wellbeing/${data.id}/verify`, { method: "POST" }));
 
 export const setReportAside = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { id: string }) => input)
   .handler(async ({ data }) => readJson(`/wellbeing/${data.id}/aside`, { method: "POST" }));
 
 export const saveAbsence = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { classKey: string; absentCount: number }) => input)
   .handler(async ({ data }) =>
     readJson("/attendance", {
@@ -341,7 +376,7 @@ export const loadClassReports = createServerFn({ method: "POST" })
 });
 
 export const approveVisit = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { id: string; note?: string; approvedBy?: string }) => input)
   .handler(async ({ data }) =>
     readJson(`/visits/${data.id}/approve`, {
@@ -352,7 +387,7 @@ export const approveVisit = createServerFn({ method: "POST" })
   );
 
 export const setFollowUp = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { id: string; on: boolean }) => input)
   .handler(async ({ data }) =>
     readJson(`/visits/${data.id}/follow`, {
@@ -373,7 +408,7 @@ export const markAway = createServerFn({ method: "POST" })
   );
 
 export const dismissVisit = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { id: string; note?: string }) => input)
   .handler(async ({ data }) =>
     readJson(`/visits/${data.id}/dismiss`, {
@@ -396,7 +431,7 @@ export const openNotices = createServerFn({ method: "POST" })
   });
 
 export const sendParentNote = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { studentSchoolId: string; text: string; kind: "advisory" | "emergency" }) => input)
   .handler(async ({ data }) =>
     readJson("/visits/note", {
@@ -428,7 +463,7 @@ export const loadNotifyRules = createServerFn({ method: "POST" })
   .handler(async () => (await readJson("/notify")) as unknown as NotifyRules);
 
 export const setNotifyRule = createServerFn({ method: "POST" })
-  .middleware([staffAuth])
+  .middleware([staffWrite])
   .validator((input: { scope: "student" | "class"; key: string; on: boolean }) => input)
   .handler(async ({ data }) =>
     readJson("/notify", {

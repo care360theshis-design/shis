@@ -15,6 +15,7 @@ import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as GithubRouteImport } from './routes/github'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SafetyRouteImport } from './routes/safety'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SafetyRoute = SafetyRouteImport.update({
+  id: '/safety',
+  path: '/safety',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/github': typeof GithubRoute
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
+  '/safety': typeof SafetyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/github': typeof GithubRoute
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
+  '/safety': typeof SafetyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,23 @@ export interface FileRoutesById {
   '/github': typeof GithubRoute
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
+  '/safety': typeof SafetyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
+  fullPaths:
+    '/' | '/console' | '/embed' | '/github' | '/guide' | '/login' | '/safety'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
-  id: '__root__' | '/' | '/console' | '/embed' | '/github' | '/guide' | '/login'
+  to: '/' | '/console' | '/embed' | '/github' | '/guide' | '/login' | '/safety'
+  id:
+    | '__root__'
+    | '/'
+    | '/console'
+    | '/embed'
+    | '/github'
+    | '/guide'
+    | '/login'
+    | '/safety'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -87,6 +105,7 @@ export interface RootRouteChildren {
   GithubRoute: typeof GithubRoute
   GuideRoute: typeof GuideRoute
   LoginRoute: typeof LoginRoute
+  SafetyRoute: typeof SafetyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -133,6 +152,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/safety': {
+      id: '/safety'
+      path: '/safety'
+      fullPath: '/safety'
+      preLoaderRoute: typeof SafetyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -143,6 +169,7 @@ const rootRouteChildren: RootRouteChildren = {
   GithubRoute: GithubRoute,
   GuideRoute: GuideRoute,
   LoginRoute: LoginRoute,
+  SafetyRoute: SafetyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

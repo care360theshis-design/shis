@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
+import { GlassTitle } from "@/components/live-line";
+import { DemoBanner } from "@/components/demo-desk";
 import {
   approveVisit,
   dismissVisit,
@@ -201,6 +203,7 @@ const HI: Record<string, string> = {
   "Follow-up here means the note is “Must see a doctor”. A separate follow-up tracker is not built yet.": "फ़ॉलो-अप का मतलब है कि नोट “डॉक्टर को दिखाना ज़रूरी है” है। अलग फ़ॉलो-अप अभी नहीं बना है।",
   "Asked to return": "वापस बुलाया गया",
   "Sent home early": "जल्दी घर भेजा गया",
+  "An unsaved visit was brought back. Check it, then Save visit.": "एक बिना सहेजी विज़िट वापस लाई गई। इसे जाँचें, फिर विज़िट सहेजें।",
   "Left school today": "आज स्कूल से गए",
   "No one has left school early today.": "आज कोई जल्दी नहीं गया।",
   "Left half day": "आधे दिन में गए",
@@ -211,6 +214,9 @@ const HI: Record<string, string> = {
   "Ambulance": "एम्बुलेंस",
   "School staff": "स्कूल स्टाफ",
   "No one is marked to return.": "किसी को वापस नहीं बुलाया गया।",
+  "Choose Check again on a visit to ask a student to come back.": "किसी विद्यार्थी को फिर बुलाने के लिए विज़िट पर फिर देखें चुनें।",
+  "When the medical room saves a visit in Log visit, it appears here.": "जब मेडिकल रूम विज़िट दर्ज करें में विज़िट सहेजता है, वह यहाँ दिखती है।",
+  "No class has visits yet. When the medical room records a visit, the class appears here with its usual pattern.": "अभी किसी कक्षा में विज़िट नहीं है। जब मेडिकल रूम विज़िट दर्ज करता है, कक्षा अपने सामान्य पैटर्न के साथ यहाँ दिखती है।",
   "Check again": "फिर देखें",
   "Checked to return": "वापसी के लिए चिह्नित",
   "Not coming in today": "आज नहीं आ रहे",
@@ -634,6 +640,57 @@ export function AdminDesk() {
   const [noteKind, setNoteKind] = useState<"advisory" | "emergency">("advisory");
   const [ease, setEase] = useState<number | null>(null);
   const [easeNote, setEaseNote] = useState("");
+  const [draftNote, setDraftNote] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const draftRestored = useRef(false);
+  const pendingDraftStudent = useRef("");
+
+  // A visit being typed is kept in this tab, so a refresh or a dropped connection does not lose it.
+  useEffect(() => {
+    if (draftRestored.current) return;
+    draftRestored.current = true;
+    try {
+      const raw = sessionStorage.getItem(VISIT_DRAFT_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<VisitDraft>;
+      setSymptoms(saved.symptoms ?? []);
+      setOtherSymptom(saved.otherSymptom ?? "");
+      setInjuries(saved.injuries ?? []);
+      setOtherInjury(saved.otherInjury ?? "");
+      setTemperature(saved.temperature ?? "");
+      setUnit(saved.unit === "F" ? "F" : "C");
+      setNotes(saved.notes ?? "");
+      setCheckAgain(Boolean(saved.checkAgain));
+      setSentHome(Boolean(saved.sentHome));
+      setHomeReason(saved.homeReason ?? "");
+      setCollectedBy(saved.collectedBy || "Parent");
+      if (saved.studentId) pendingDraftStudent.current = saved.studentId;
+      setDraftNote("An unsaved visit was brought back. Check it, then Save visit.");
+    } catch {
+      sessionStorage.removeItem(VISIT_DRAFT_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    const id = pendingDraftStudent.current;
+    if (!id || selectedId) return;
+    const person = students.find((student) => student.student_school_id === id);
+    if (person) {
+      pendingDraftStudent.current = "";
+      void openStudent(person);
+    }
+  }, [students, selectedId]);
+
+  useEffect(() => {
+    const draftNow: VisitDraft = { studentId: selectedId, symptoms, otherSymptom, injuries, otherInjury, temperature, unit, notes, checkAgain, sentHome, homeReason, collectedBy };
+    const empty = !symptoms.length && !otherSymptom && !injuries.length && !otherInjury && !temperature && !notes && !sentHome && !homeReason;
+    try {
+      if (empty) sessionStorage.removeItem(VISIT_DRAFT_KEY);
+      else sessionStorage.setItem(VISIT_DRAFT_KEY, JSON.stringify(draftNow));
+    } catch {
+      // Private browsing can refuse storage. The form still works.
+    }
+  }, [selectedId, symptoms, otherSymptom, injuries, otherInjury, temperature, unit, notes, checkAgain, sentHome, homeReason, collectedBy]);
 
   async function refresh() {
     try {
@@ -650,6 +707,8 @@ export function AdminDesk() {
       setError("");
     } catch (err) {
       setError(err instanceof Error ? `${err.message} The previous records were kept. This is not an empty school.` : "The records did not load. This is not an empty school.");
+    } finally {
+      setLoaded(true);
     }
   }
 
@@ -938,6 +997,12 @@ export function AdminDesk() {
       setSentHome(false);
       setHomeReason("");
       setCollectedBy("Parent");
+      setDraftNote("");
+      try {
+        sessionStorage.removeItem(VISIT_DRAFT_KEY);
+      } catch {
+        // Nothing to clear.
+      }
       setSaved(
         sentHome
           ? `Visit saved. ${selected.name} is logged as having left school half day: ${reason}.`
@@ -1146,11 +1211,13 @@ export function AdminDesk() {
                 <button type="button" aria-label="Close" onClick={() => setSaved("")} className="shrink-0 text-lg leading-none text-teal-900">×</button>
               </p>
             ) : null}
+            <DemoBanner />
             {disclaimer ? <p className={`text-sm ${dark ? "text-white/80" : "text-[#3d6a54]"}`}>{lang === "hi" ? copy.disclaimer : disclaimer}</p> : null}
 
             {section === "dashboard" ? (
               <section className="grid gap-4">
-                <div className="stat-grid grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+                {!loaded ? <LoadingCards count={4} /> : null}
+                <div className={`stat-grid grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4 ${loaded ? "" : "hidden"}`}>
                   <Stat label={copy.students} value={String(visibleStudents.length)} note={classFilter || copy.noteStudents} tone="teal" icon={Users} selected={dashFocus === "students"} onSelect={() => setDashFocus((current) => current === "students" ? null : "students")} />
                   <Stat label={copy.today} value={String(todayVisits.length)} note={copy.noteToday} tone="blue" icon={ClipboardPlus} selected={dashFocus === "today"} onSelect={() => setDashFocus((current) => current === "today" ? null : "today")} />
                   <Stat label={copy.notices} value={String(pending.length)} note={copy.noteNotices} tone="amber" icon={Bell} selected={dashFocus === "notices"} onSelect={() => setDashFocus((current) => current === "notices" ? null : "notices")} />
@@ -1334,6 +1401,7 @@ export function AdminDesk() {
                 <Panel title={say("New medical visit")}>
                   <form onSubmit={onVisit} className="grid gap-3">
                     <p className="text-sm text-slate-600">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Choose the student from Students, or search here.")}</p>
+                    {draftNote ? <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{say(draftNote)}</p> : null}
                     {profile ? (
                       <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-[#12211c]">
                         {say("Allergy")}: {profile.allergy || say("None recorded")}. {say("Known conditions")}: {profile.medicalHistory || say("None recorded")}. {say("Parent phone")}: {profile.phone || say("Not recorded")}. {say("Medicine")}: {profile.medicinePermission === "allow" ? say("May be given") : profile.medicinePermission === "do_not_give" ? say("Do not give") : say("Not set")}.
@@ -1411,7 +1479,7 @@ export function AdminDesk() {
                   </form>
                 </Panel>
                 <Panel title={say("Asked to return")}>
-                  {followUps.length === 0 ? <p className="text-sm text-slate-500">{say("No one is marked to return.")}</p> : (
+                  {followUps.length === 0 ? <p className="empty-state">{say("No one is marked to return.")} {say("Choose Check again on a visit to ask a student to come back.")}</p> : (
                     <ul className="grid gap-2">
                       {followUps.map((visit) => (
                         <li key={visit.id}>
@@ -1438,7 +1506,7 @@ export function AdminDesk() {
             {section === "classes" ? (
               <section className="grid gap-3">
                 <div className="flex items-center justify-between">
-                  <h1 className="text-2xl font-semibold">{classFilter ? `Class ${classFilter}` : "Choose a class"}</h1>
+                  <GlassTitle as="h1" text={classFilter ? `Class ${classFilter}` : "Choose a class"} className="text-2xl font-semibold" />
                   <Live />
                 </div>
                 {!classFilter ? (
@@ -1483,7 +1551,7 @@ export function AdminDesk() {
 
             {section === "alerts" ? (
               <section className="grid gap-4">
-                <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold">Approve</h1><Live /></div>
+                <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Approve")} className="text-2xl font-semibold" /><Live /></div>
                 <Panel title={say("Send a note to a parent")}>
                   <form onSubmit={sendNote} className="grid gap-3">
                     <p className="text-sm text-slate-600">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file, then write the note here.")}</p>
@@ -1595,8 +1663,10 @@ export function AdminDesk() {
 
             {section === "intelligence" ? (
               <section className="grid gap-4">
-                <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold">{say("Pattern review")}</h1><Live /></div>
+                <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Pattern review")} className="text-2xl font-semibold" /><Live /></div>
                 <p className="text-sm text-slate-600">{say("This compares visit counts. It does not name a disease or declare an outbreak. A person reviews every notice before a parent is told.")}</p>
+                {!loaded ? <LoadingCards count={4} /> : null}
+                {loaded && classes.length === 0 ? <p className="empty-state">{say("No class has visits yet. When the medical room records a visit, the class appears here with its usual pattern.")}</p> : null}
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[...classes].sort((left, right) => Number(left.band === "low") - Number(right.band === "low")).map((room) => (
                     <article
@@ -1625,7 +1695,7 @@ export function AdminDesk() {
 
             {section === "parents" ? (
               <section className="grid gap-4">
-                <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold">Parent connect</h1><Live /></div>
+                <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Parent connect")} className="text-2xl font-semibold" /><Live /></div>
                 <Panel title="Notice history">
                   <p className="mb-3 text-sm text-slate-600">Parents reply from their own login. This list shows what was sent and how they replied.</p>
                   <VisitTable visits={visibleVisits} showParent lang={lang} onFollow={toggleFollow} />
@@ -1701,7 +1771,7 @@ function Stat({ label, value, note, tone, icon: Icon, selected = false, onSelect
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="lg-glass rounded-[1.4rem] p-4">
-      <h2 className="mb-3 text-base font-semibold text-[#16382c]">{title}</h2>
+      <div className="mb-3"><GlassTitle bare text={title} className="text-base font-semibold text-[#16382c]" /></div>
       {children}
     </div>
   );
@@ -1751,8 +1821,40 @@ function LeftTodayPanel({ visits, lang, onOpen }: { visits: VisitRow[]; lang: "e
   );
 }
 
+const VISIT_DRAFT_KEY = "shis-visit-draft";
+
+/** Grey outlines in the shape of cards, shown while the records load, so panels do not jump. */
+function LoadingCards({ count }: { count: number }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="skeleton-card">
+          <span className="skeleton-line w-1/3" />
+          <span className="skeleton-line w-2/3" />
+          <span className="skeleton-line w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type VisitDraft = {
+  studentId: string;
+  symptoms: string[];
+  otherSymptom: string;
+  injuries: string[];
+  otherInjury: string;
+  temperature: string;
+  unit: "C" | "F";
+  notes: string;
+  checkAgain: boolean;
+  sentHome: boolean;
+  homeReason: string;
+  collectedBy: string;
+};
+
 function VisitTable({ visits, showParent = false, lang = "en", onFollow }: { visits: VisitRow[]; showParent?: boolean; lang?: "en" | "hi"; onFollow?: (visit: VisitRow) => void }) {
-  if (visits.length === 0) return <p className="text-sm text-slate-500">{tr(lang, "No visits in this view.")}</p>;
+  if (visits.length === 0) return <p className="empty-state">{tr(lang, "No visits in this view.")} {tr(lang, "When the medical room saves a visit in Log visit, it appears here.")}</p>;
   const reply = (visit: VisitRow) => (visit.alert_status === "sent" ? `${tr(lang, "Sent")} · ${visit.parent_reply || tr(lang, visit.parent_ack || "") || tr(lang, "no reply yet")}` : tr(lang, "Not sent"));
   const record = (visit: VisitRow) => {
     const parts = [...(visit.symptoms || []), ...(visit.injuries || [])].map((item) => tr(lang, item));
@@ -1849,7 +1951,7 @@ function Reports({
   ];
   return (
     <section className="grid gap-3">
-      <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold">{tr(lang, "Reports")}</h1><Live /></div>
+      <div className="flex items-center gap-2"><GlassTitle as="h1" text={tr(lang, "Reports")} className="text-2xl font-semibold" /><Live /></div>
       <p className="text-sm text-slate-600">{tr(lang, "Each file opens as a table. The class buttons above limit the rows.")}</p>
       <div className="grid gap-3 md:grid-cols-3">
         <Panel title={tr(lang, "Daily")}>
@@ -2002,7 +2104,7 @@ function Privacy({ lang }: { lang: "en" | "hi" }) {
   return (
     <section className="grid gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">{tr(lang, "Privacy and security")}</h1>
+        <GlassTitle as="h1" text={tr(lang, "Privacy and security")} className="text-2xl font-semibold" />
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">{tr(lang, "Student health information is confined to authorised users of this desk. The controls below describe the arrangements presently in operation.")}</p>
       </div>
       <div className="grid gap-3">

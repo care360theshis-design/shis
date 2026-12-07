@@ -124,6 +124,11 @@ visitsRouter.post("/:id/approve", async (req, res, next) => {
       return;
     }
     const row = updated.rows[0];
+    await query(
+      `insert into audit_logs (actor_role, action, entity, entity_id, detail)
+       values ('medical', 'approve_notice', 'health_visits', $1, $2::jsonb)`,
+      [row.id, JSON.stringify({ approvedBy: by, noted: Boolean(note) })],
+    ).catch(() => undefined);
     res.json({ id: row.id, studentSchoolId: row.student_school_id, name: row.name, noted: Boolean(note) });
   } catch (error) {
     next(error);
