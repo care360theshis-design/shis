@@ -5,6 +5,8 @@ import { CounselBookingCard } from "@/components/counsel-booking";
 import { PhoneTabs, usePhone } from "@/components/phone-tabs";
 import { HealthHelper } from "@/components/care-panel";
 import { GlassTitle } from "@/components/live-line";
+import { PhotoCarousel } from "@/components/photo-carousel";
+import { PHOTO_SETS, slides } from "@/data/school-photos";
 import { HEALTH_FORMS, buildFormPdf } from "@/lib/shis/health-forms";
 import { loadPublicCamps } from "@/lib/shis/desk";
 
@@ -181,17 +183,27 @@ function Camps({ lang }: { lang: Lang }) {
 /** Real photos and posters from events at school, shown on the topic they belong to. */
 function SchoolPhotos({ lang, kicker, title, lead, photos, tall = false, wide = false }: { lang: Lang; kicker: { en: string; hi: string }; title: { en: string; hi: string }; lead: { en: string; hi: string }; photos: { src: string; alt: string }[]; tall?: boolean; wide?: boolean }) {
   return (
-    <article className="cb-panel school-photos p-6" data-tone="health">
-      <p className="warm-label tone-kicker">{kicker[lang]}</p>
-      <h2 className="mt-1 text-lg font-semibold">{title[lang]}</h2>
-      <p className="mt-1 text-sm text-[#3d5c4a]">{lead[lang]}</p>
-      <div className={`school-photos-grid${tall ? " is-tall" : ""}${wide ? " is-wide" : ""}`}>
-        {photos.map((photo) => (
-          <a key={photo.src} href={photo.src} target="_blank" rel="noopener noreferrer">
-            <img src={photo.src} alt={photo.alt} loading="lazy" />
-          </a>
-        ))}
+    <article className={`cb-panel school-photos ${tall ? "p-6" : "photo-panel"}`} data-tone="health">
+      <div className={tall ? "" : "photo-panel-head"}>
+        <p className="warm-label tone-kicker">{kicker[lang]}</p>
+        <h2 className="mt-1 text-lg font-semibold">{title[lang]}</h2>
+        <p className="mt-1 text-sm text-[#3d5c4a]">{lead[lang]}</p>
       </div>
+      {tall ? (
+        <div className="school-photos-grid is-tall">
+          {photos.map((photo) => (
+            <a key={photo.src} href={photo.src} target="_blank" rel="noopener noreferrer">
+              <img src={photo.src} alt={photo.alt} loading="lazy" />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <PhotoCarousel
+          label={title[lang]}
+          className={wide ? "is-wide" : ""}
+          slides={photos.map((photo) => ({ src: photo.src, alt: photo.alt, caption: photo.alt }))}
+        />
+      )}
     </article>
   );
 }
@@ -242,27 +254,9 @@ const CHECKUP_DAY = {
   },
   photos: [
     { src: "/checkup-height.jpg", alt: "A student's height being measured against the wall" },
-    { src: "/checkup-weight.jpg", alt: "A student standing on the weighing scale" },
     { src: "/checkup-eyes.jpg", alt: "A student covers one eye for the eye test" },
     { src: "/checkup-ears.jpg", alt: "The school doctor looks into a student's ear with a torch" },
     { src: "/checkup-bp.jpg", alt: "A student's blood pressure being taken while classmates wait" },
-    { src: "/checkup-queue.jpg", alt: "Students line up while the doctor checks a classmate" },
-  ],
-};
-
-const STAFF_TESTS = {
-  kicker: { en: "For our teachers and staff", hi: "शिक्षकों और कर्मचारियों के लिए" },
-  title: { en: "Blood tests for staff", hi: "कर्मचारियों के लिए रक्त जाँच" },
-  lead: {
-    en: "The medical room looks after the adults too. A lab team comes to school and takes blood samples from teachers and staff for their tests.",
-    hi: "मेडिकल रूम बड़ों का भी ध्यान रखता है। लैब की टीम स्कूल आकर शिक्षकों और कर्मचारियों की जाँच के लिए रक्त नमूना लेती है।",
-  },
-  photos: [
-    { src: "/staff-blood-test-1.jpg", alt: "A teacher waits as the lab technician gets ready to take a sample" },
-    { src: "/staff-blood-test-2.jpg", alt: "A staff member gives a blood sample while a colleague keeps the register" },
-    { src: "/staff-blood-test-4.jpg", alt: "A staff member gives a blood sample in the medical room" },
-    { src: "/staff-blood-test-3.jpg", alt: "A smiling teacher gives a blood sample" },
-    { src: "/staff-blood-test-5.jpg", alt: "A staff member gets ready for a blood test" },
   ],
 };
 
@@ -275,7 +269,6 @@ const DEWORMING_DAY = {
   },
   photos: [
     { src: "/deworming-day-1.jpg", alt: "A teacher hands out deworming tablets to junior students in front of the National Deworming Day slide" },
-    { src: "/deworming-day-2.jpg", alt: "Junior students hold out their hands for the deworming tablet" },
   ],
 };
 
@@ -339,7 +332,6 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
       <>
         <Camps lang={lang} />
         <SchoolPhotos lang={lang} {...CHECKUP_DAY} />
-        <SchoolPhotos lang={lang} {...STAFF_TESTS} />
         <SchoolPhotos lang={lang} {...CANCER_BUS} tall />
       </>
     )
@@ -368,13 +360,16 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
 
   return (
     <section className="grid gap-4">
-      <div className="tone-banner tone-hero" data-tone="health">
+      <div className={`tone-banner tone-hero${PHOTO_SETS.health[menu.id] ? " has-photos" : ""}`} data-tone="health">
         <span className="tone-blob tone-blob-lg" aria-hidden="true">{menu.icon}</span>
         <div className="min-w-0">
           <p className="warm-label tone-kicker">{text.title}</p>
           <div className="mt-1"><GlassTitle as="h1" text={topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]} className="font-display text-3xl leading-tight text-[#1c3b2e]" /></div>
           <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
         </div>
+        {PHOTO_SETS.health[menu.id] ? (
+          <PhotoCarousel key={menu.id} className="is-thumb" captions={false} label={hi ? "स्कूल की तस्वीरें" : "School photos"} slides={slides(lang, PHOTO_SETS.health[menu.id])} />
+        ) : null}
       </div>
 
       <PhoneTabs

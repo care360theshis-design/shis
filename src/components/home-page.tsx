@@ -6,7 +6,9 @@ import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
 import { HealthTopicPage } from "@/components/health-corner";
-import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
+import { webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
+import { PhotoCarousel } from "@/components/photo-carousel";
+import { PHOTO_SETS, slides } from "@/data/school-photos";
 
 const COPY = {
   en: {
@@ -326,11 +328,7 @@ function UpdateColumn({ id, title, empty, view, items, gallery, hi = false }: { 
         </button>
       ) : null}
       {gallery && gallery.length > 0 ? (
-        <div className="cb-gallery mt-4 grid grid-cols-3 gap-2">
-          {gallery.map((photo, index) => (
-            <img key={`${photo.src}-${index}`} src={photo.src} alt={photo.alt} loading="lazy" className="cb-thumb aspect-[4/3] w-full rounded-lg object-cover" />
-          ))}
-        </div>
+        <PhotoCarousel className="mt-4" label={hi ? "तस्वीरें" : "Photos"} slides={gallery} />
       ) : null}
     </section>
   );
@@ -444,7 +442,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
       case "whats-new":
         return <UpdateColumn id="whats-new" title="" empty={text.newsEmpty} view={text.viewItem} items={whatsNew} hi={lang === "hi"} />;
       case "webinars":
-        return <UpdateColumn id="webinars" title="" empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} hi={lang === "hi"} />;
+        return <UpdateColumn id="webinars" title="" empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={slides(lang, PHOTO_SETS.webinars)} hi={lang === "hi"} />;
       case "built-from":
         return (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -738,12 +736,13 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
                 <HealthTopicPage lang={lang} id={item.id} />
               ) : (
                 <section className="grid gap-4">
-                  <div className="tone-banner tone-hero" data-tone={page.id}>
+                  <div className="tone-banner tone-hero has-photos" data-tone={page.id}>
                     <span className="tone-blob tone-blob-lg" aria-hidden="true"><NavIcon name={item.icon} /></span>
                     <div className="min-w-0">
                       <p className="warm-label tone-kicker">{page[lang]}</p>
                       <div className="mt-1"><GlassTitle as="h1" text={item[lang]} className="font-display text-3xl leading-tight text-[#1c3b2e]" /></div>
                     </div>
+                    <PhotoCarousel key={page.id} className="is-thumb" captions={false} label={lang === "hi" ? "स्कूल की तस्वीरें" : "School photos"} slides={slides(lang, page.id === "about" ? PHOTO_SETS.about : PHOTO_SETS.updates)} />
                   </div>
                   {section(item.id)}
                 </section>
@@ -792,8 +791,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               </ul>
             </div>
             <figure className="warm-photos">
-              <img className="warm-photo-main" src="/gut-health-talk.jpg" alt="Students at a health talk in the school library" />
-              <img className="warm-photo-small" src="/blood-drive-van.jpg" alt="Student volunteers at the school blood donation drive" />
+              <PhotoCarousel className="warm-carousel is-tall" label={lang === "hi" ? "स्कूल की तस्वीरें" : "Moments from our school"} slides={slides(lang, PHOTO_SETS.home)} />
               <figcaption className="warm-photo-note">
                 <span>🩺 {lang === "hi" ? "विज़िट दर्ज" : "Visit recorded"}</span>
                 <span>✅ {lang === "hi" ? "स्वीकृत" : "Approved"}</span>

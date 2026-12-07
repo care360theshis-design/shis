@@ -124,19 +124,3 @@ export const webinars: SchoolUpdate[] = [
     note: "Sunday, 6:00 PM IST. Substance-abuse prevention. Counselling Department, BBPS Pitampura.",
   },
 ];
-
-/** Photos shown under Webinars. Only real school photos; add new ones here as events happen. */
-export const webinarGallery: GalleryImage[] = [
-  { src: "/menstrual-health-kits.jpg", alt: "Students in the library hold up their sanitary pad kits and booklets after the menstrual health session" },
-  { src: "/menstrual-health-group.jpg", alt: "The speaker talks to students in the library at the menstrual health session" },
-  { src: "/checkup-weight.jpg", alt: "A student stands on the weighing scale at the school health check-up" },
-  { src: "/medical-room-students.jpg", alt: "Senior students with a teacher in the school medical room" },
-  { src: "/checkup-ears.jpg", alt: "The school doctor looks into a student's ear at the health check-up" },
-  { src: "/checkup-bp.jpg", alt: "A student's blood pressure being taken during the school health check-up" },
-  { src: "/checkup-eyes.jpg", alt: "A student covers one eye for the eye test at the health check-up" },
-  { src: "/staff-blood-test-2.jpg", alt: "A staff member gives a blood sample in the school medical room" },
-  { src: "/blood-drive-van.jpg", alt: "Student volunteers beside the Rotary mobile blood donation van, 1 August 2026" },
-  { src: "/blood-drive-certificate.jpg", alt: "The school receives a certificate of appreciation at the blood donation drive" },
-  { src: "/gut-health-snack.jpg", alt: "Students collect a probiotic drink after the Gut Health talk" },
-  { src: "/blood-drive-donor.jpg", alt: "A donor giving blood inside the mobile blood donation van" },
-];

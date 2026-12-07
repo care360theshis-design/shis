@@ -4,6 +4,8 @@ import { DemoDeskButton } from "@/components/demo-desk";
 import { EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
 import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
 import { CheckupsPanel } from "@/components/checkups";
+import { FadingPhotos, PhotoCarousel } from "@/components/photo-carousel";
+import { PHOTO_SETS, slides } from "@/data/school-photos";
 import { FamilyTab } from "@/components/family-tab";
 import type { CareRecord, FamilyInbox } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
@@ -868,7 +870,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
             <div className="login-card">
               <div className="login-card-form">{form}</div>
               <figure className="login-card-photo">
-                <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
+                <FadingPhotos slides={slides(lang, PHOTO_SETS.signin)} />
                 <figcaption>
                   <p className="login-card-kicker">{lang === "hi" ? "बाल भारती पब्लिक स्कूल · SHIS" : "Bal Bharati Public School · SHIS"}</p>
                   <ol className="login-card-facts">
@@ -921,7 +923,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
               ))}
             </div>
             <figure className="login-photo">
-              <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
+              <FadingPhotos slides={slides(lang, PHOTO_SETS.signin)} />
             </figure>
           </div>
           <div className="login-dock">
@@ -1134,12 +1136,10 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
           ) : null}
 
           {tab === "reports" && studentId ? (
-            <figure className="checkup-strip">
-              <img src="/checkup-height.jpg" alt="A student's height being measured" loading="lazy" />
-              <img src="/checkup-bp-line.jpg" alt="A student's blood pressure being taken" loading="lazy" />
-              <img src="/checkup-ears.jpg" alt="The school doctor checks a student's ear" loading="lazy" />
-              <figcaption>{lang === "hi" ? "स्कूल की स्वास्थ्य जाँच: लंबाई, वज़न, आँख, कान और ब्लड प्रेशर। नतीजे नीचे हैं।" : "The school health check-up: height, weight, eyes, ears and blood pressure. Your child's results are below."}</figcaption>
-            </figure>
+            <div className="checkup-banner">
+              <PhotoCarousel className="is-wide" label={lang === "hi" ? "स्कूल की स्वास्थ्य जाँच" : "The school health check-up"} slides={slides(lang, PHOTO_SETS.parentCheckups)} />
+              <p>{lang === "hi" ? "स्कूल की स्वास्थ्य जाँच: लंबाई, वज़न, आँख, कान और ब्लड प्रेशर। आपके बच्चे के नतीजे नीचे हैं।" : "The school health check-up: height, weight, eyes, ears and blood pressure. Your child's results are below."}</p>
+            </div>
           ) : null}
           {tab === "reports" && studentId ? (
             <CheckupsPanel
