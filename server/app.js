@@ -62,6 +62,7 @@ function ensureSchema() {
         `alter table health_visits add column if not exists approved_at timestamptz`,
         `alter table health_visits add column if not exists approved_by text not null default ''`,
         `alter table health_visits add column if not exists follow_up boolean not null default false`,
+        `alter table health_visits add column if not exists follow_done_at timestamptz`,
         `alter table health_visits add column if not exists parent_reply text not null default ''`,
         `create table if not exists student_absences (
           id uuid primary key default gen_random_uuid(),

@@ -388,12 +388,12 @@ export const approveVisit = createServerFn({ method: "POST" })
 
 export const setFollowUp = createServerFn({ method: "POST" })
   .middleware([staffWrite])
-  .validator((input: { id: string; on: boolean }) => input)
+  .validator((input: { id: string; on: boolean; done?: boolean }) => input)
   .handler(async ({ data }) =>
     readJson(`/visits/${data.id}/follow`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ on: data.on }),
+      body: JSON.stringify({ on: data.on, done: Boolean(data.done) }),
     }),
   );
 

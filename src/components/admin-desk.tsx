@@ -81,6 +81,7 @@ type VisitRow = {
   alert_text?: string;
   notice_kind?: string;
   follow_up?: boolean;
+  follow_done_at?: string | null;
   approved_by?: string;
   approved_at?: string | null;
 };
@@ -225,7 +226,8 @@ const HI: Record<string, string> = {
   Saving: "सहेजा जा रहा है",
   "Save visit": "विज़िट सहेजें",
   "Today and follow-up": "आज और फ़ॉलो-अप",
-  "Follow-up here means the note is “Must see a doctor”. A separate follow-up tracker is not built yet.": "फ़ॉलो-अप का मतलब है कि नोट “डॉक्टर को दिखाना ज़रूरी है” है। अलग फ़ॉलो-अप अभी नहीं बना है।",
+  Done: "हो गया",
+  "Mark this follow-up as done": "इस फ़ॉलो-अप को पूरा चिह्नित करें",
   "Asked to return": "वापस बुलाया गया",
   "Sent home early": "जल्दी घर भेजा गया",
   "An unsaved visit was brought back. Check it, then Save visit.": "एक बिना सहेजी विज़िट वापस लाई गई। इसे जाँचें, फिर विज़िट सहेजें।",
@@ -754,6 +756,16 @@ export function AdminDesk() {
     await refresh();
   }
 
+  async function finishFollow(visit: VisitRow) {
+    setError("");
+    try {
+      await setFollowUp({ data: { id: visit.id, on: false, done: true } });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That was not saved.");
+    }
+  }
+
   useEffect(() => {
     if (sessionStorage.getItem("shis-staff") !== "open" || !sessionStorage.getItem("shis-staff-token")) {
       void navigate({ to: "/" });
@@ -1159,7 +1171,7 @@ export function AdminDesk() {
   const todayVisits = visibleVisits.filter((visit) => sameDay(visit.visited_at));
   const pending = visibleVisits.filter((visit) => visit.alert_status === "draft");
   const reviewClasses = classes.filter((room) => inClass(room.classKey) && room.band !== "low");
-  const followUps = visibleVisits.filter((visit) => visit.follow_up || visit.notes === "Must see a doctor");
+  const followUps = visibleVisits.filter((visit) => (visit.follow_up || visit.notes === "Must see a doctor") && !visit.follow_done_at);
   const leftToday = todayVisits.filter((visit) => leftSchool(visit.action));
 
   function reportRows(items: ClassReport[]) {
@@ -1620,10 +1632,10 @@ export function AdminDesk() {
                   {followUps.length === 0 ? <p className="empty-state">{say("No one is marked to return.")} {say("Choose Check again on a visit to ask a student to come back.")}</p> : (
                     <ul className="grid gap-2">
                       {followUps.map((visit) => (
-                        <li key={visit.id}>
+                        <li key={visit.id} className="flex items-center gap-2">
                           <button
                             type="button"
-                            className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50"
+                            className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50"
                             onClick={() => {
                               const person = students.find((student) => student.student_school_id === visit.student_school_id);
                               if (person) void openStudent(person);
@@ -1631,6 +1643,14 @@ export function AdminDesk() {
                           >
                             <span className="block font-semibold">{visit.name || visit.student_school_id} · {visit.class_key}</span>
                             <span className="text-slate-500">{new Date(visit.visited_at).toLocaleString()} · {visit.follow_up ? say("Checked to return") : say("Must see a doctor")}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${say("Mark this follow-up as done")}: ${visit.name || visit.student_school_id}`}
+                            className="shrink-0 rounded-lg bg-[#1e4d3a] px-3 py-1.5 text-xs font-semibold text-white"
+                            onClick={() => void finishFollow(visit)}
+                          >
+                            ✓ {say("Done")}
                           </button>
                         </li>
                       ))}

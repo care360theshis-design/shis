@@ -35,7 +35,7 @@ visitsRouter.get("/", async (req, res, next) => {
       `select hv.id, s.student_school_id, s.name, s."class" || s.section as class_key,
               hv.symptoms, hv.injuries, hv.temperature, hv.action, hv.notes, hv.visited_at,
               hv.alert_status, hv.alert_text, hv.notice_kind, hv.parent_ack, hv.parent_reply,
-              hv.approved_at, hv.approved_by, hv.follow_up
+              hv.approved_at, hv.approved_by, hv.follow_up, hv.follow_done_at
        from health_visits hv
        join students s on s.id = hv.student_id
        where ($1 = '' or s.student_school_id = $1)
@@ -137,16 +137,30 @@ visitsRouter.post("/:id/approve", async (req, res, next) => {
 
 visitsRouter.post("/:id/follow", async (req, res, next) => {
   try {
-    const on = Boolean(req.body?.on);
+    // on: ask the student to come back. done: the follow-up happened, so the visit leaves the list.
+    const done = Boolean(req.body?.done);
+    const on = done ? false : Boolean(req.body?.on);
     const updated = await query(
-      `update health_visits set follow_up = $2, updated_at = now() where id = $1 returning id`,
-      [req.params.id, on],
+      `update health_visits
+          set follow_up = $2,
+              follow_done_at = case when $3 then now() when $2 then null else follow_done_at end,
+              updated_at = now()
+        where id = $1
+        returning id, follow_done_at`,
+      [req.params.id, on, done],
     );
     if (!updated.rows[0]) {
       res.status(404).json({ error: "That visit was not found." });
       return;
     }
-    res.json({ id: updated.rows[0].id, followUp: on });
+    if (done) {
+      await query(
+        `insert into audit_logs (actor_role, action, entity, entity_id, detail)
+         values ('medical', 'follow_up_done', 'health_visits', $1, '{}'::jsonb)`,
+        [updated.rows[0].id],
+      ).catch(() => undefined);
+    }
+    res.json({ id: updated.rows[0].id, followUp: on, doneAt: updated.rows[0].follow_done_at });
   } catch (error) {
     next(error);
   }
