@@ -200,6 +200,16 @@ const HI: Record<string, string> = {
   "Today and follow-up": "आज और फ़ॉलो-अप",
   "Follow-up here means the note is “Must see a doctor”. A separate follow-up tracker is not built yet.": "फ़ॉलो-अप का मतलब है कि नोट “डॉक्टर को दिखाना ज़रूरी है” है। अलग फ़ॉलो-अप अभी नहीं बना है।",
   "Asked to return": "वापस बुलाया गया",
+  "Sent home early": "जल्दी घर भेजा गया",
+  "Left school today": "आज स्कूल से गए",
+  "No one has left school early today.": "आज कोई जल्दी नहीं गया।",
+  "Left half day": "आधे दिन में गए",
+  "Left school early": "स्कूल से जल्दी गए",
+  "Reason (filled from the symptoms and injuries above)": "कारण (ऊपर के लक्षण और चोट से भरा गया)",
+  "Collected by": "किसने ले गए",
+  "Guardian": "अभिभावक/संरक्षक",
+  "Ambulance": "एम्बुलेंस",
+  "School staff": "स्कूल स्टाफ",
   "No one is marked to return.": "किसी को वापस नहीं बुलाया गया।",
   "Check again": "फिर देखें",
   "Checked to return": "वापसी के लिए चिह्नित",
@@ -589,6 +599,9 @@ export function AdminDesk() {
   const [visits, setVisits] = useState<VisitRow[]>([]);
   const [away, setAway] = useState<{ student_school_id: string; name: string; class_key: string; note: string }[]>([]);
   const [checkAgain, setCheckAgain] = useState(false);
+  const [sentHome, setSentHome] = useState(false);
+  const [homeReason, setHomeReason] = useState("");
+  const [collectedBy, setCollectedBy] = useState("Parent");
   const [reports, setReports] = useState<DeskReport[]>([]);
   const [weekly, setWeekly] = useState<ClassReport[]>([]);
   const [monthly, setMonthly] = useState<ClassReport[]>([]);
@@ -894,6 +907,12 @@ export function AdminDesk() {
       return;
     }
     const shownTemp = bothTemps(temperature, unit);
+    const reason = homeReason.trim() || [...symptomList, ...injuryList].join(", ") || notes;
+    if (sentHome && !reason) {
+      setError("Write why the student left school.");
+      return;
+    }
+    const action = sentHome ? leftSchoolAction(reason, collectedBy) : "Recorded in the medical room";
     setBusy(true);
     setError("");
     setSaved("");
@@ -905,7 +924,7 @@ export function AdminDesk() {
           injuries: injuryList,
           temperature: shownTemp,
           notes,
-          action: "Recorded in the medical room",
+          action,
           followUp: checkAgain || notes === "Must see a doctor",
         },
       })) as { parentNotified?: boolean; classKey?: string; risk?: { label?: string } };
@@ -916,7 +935,13 @@ export function AdminDesk() {
       setTemperature("");
       setNotes("");
       setCheckAgain(false);
+      setSentHome(false);
+      setHomeReason("");
+      setCollectedBy("Parent");
       setSaved(
+        sentHome
+          ? `Visit saved. ${selected.name} is logged as having left school half day: ${reason}.`
+          : 
         result.parentNotified
           ? "Visit saved. The parent was notified. This is not a diagnosis."
           : "Visit saved. No parent notice was sent. A person must approve a notice before it is sent.",
@@ -970,6 +995,7 @@ export function AdminDesk() {
   const pending = visibleVisits.filter((visit) => visit.alert_status === "draft");
   const reviewClasses = classes.filter((room) => inClass(room.classKey) && room.band !== "low");
   const followUps = visibleVisits.filter((visit) => visit.follow_up || visit.notes === "Must see a doctor");
+  const leftToday = todayVisits.filter((visit) => leftSchool(visit.action));
 
   function reportRows(items: ClassReport[]) {
     const summary = [["Class", "Students on roll", "Visits", "Students seen", "Symptoms most often", "Injuries most often", "Remark"]];
@@ -1172,6 +1198,9 @@ export function AdminDesk() {
                     )}
                   </Panel>
                 ) : null}
+                {dashFocus || leftToday.length === 0 ? null : (
+                  <LeftTodayPanel visits={leftToday} lang={lang} onOpen={(visit) => { const person = students.find((student) => student.student_school_id === visit.student_school_id); if (person) { void openStudent(person); setSection("students"); } }} />
+                )}
                 {dashFocus ? null : (
                 <div className="grid gap-4 xl:grid-cols-[1.5fr_0.7fr]">
                   <Panel title={say("Recent visits")}>
@@ -1358,6 +1387,23 @@ export function AdminDesk() {
                         <button key={note} type="button" onClick={() => setNotes(note)} className={`rounded-lg border px-3 py-2 text-left text-sm ${notes === note ? "border-teal-700 bg-teal-50" : "border-slate-200"}`}>{say(note)}</button>
                       ))}
                     </div>
+                    <button type="button" aria-pressed={sentHome} onClick={() => setSentHome((on) => !on)} className={`left-school-toggle rounded-lg border px-3 py-2 text-left text-sm font-semibold ${sentHome ? "border-rose-500 bg-rose-50 text-rose-800" : "border-slate-200"}`}>
+                      {sentHome ? "✓ " : ""}{say("Sent home early")} · {say("Left half day")}
+                    </button>
+                    {sentHome ? (
+                      <div className="grid gap-2 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-sm text-[#12211c]">
+                        <label className="grid gap-1 font-medium">
+                          {say("Reason (filled from the symptoms and injuries above)")}
+                          <input value={homeReason} onChange={(event) => setHomeReason(event.target.value)} placeholder={[...symptoms, otherSymptom.trim(), ...injuries, otherInjury.trim()].filter(Boolean).join(", ") || say("Reason")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
+                        </label>
+                        <p className="font-medium">{say("Collected by")}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {["Parent", "Guardian", "Ambulance", "School staff"].map((who) => (
+                            <button key={who} type="button" onClick={() => setCollectedBy(who)} className={`rounded-full px-3 py-1.5 text-sm ${collectedBy === who ? "bg-rose-700 !text-white" : "bg-white"}`}>{say(who)}</button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                     {saved ? <p role="status" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">✓ {saved}</p> : null}
                     {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
                     <button type="submit" disabled={busy} className="rounded-lg bg-[#0e3a5d] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? say("Saving") : say("Save visit")}</button>
@@ -1385,6 +1431,7 @@ export function AdminDesk() {
                     </ul>
                   )}
                 </Panel>
+                <LeftTodayPanel visits={leftToday} lang={lang} onOpen={(visit) => { const person = students.find((student) => student.student_school_id === visit.student_school_id); if (person) void openStudent(person); }} />
               </section>
             ) : null}
 
@@ -1669,12 +1716,48 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** A visit whose student was sent home stores this in its action, so no new column is needed. */
+const LEFT_PREFIX = "Left school half day";
+
+function leftSchoolAction(reason: string, collectedBy: string) {
+  return `${LEFT_PREFIX} — ${reason}. Collected by ${collectedBy.toLowerCase()}.`;
+}
+
+function leftSchool(action?: string | null) {
+  return Boolean(action && action.startsWith(LEFT_PREFIX));
+}
+
+function leftDetail(action: string) {
+  return action.slice(LEFT_PREFIX.length).replace(/^\s*—\s*/, "");
+}
+
+function LeftTodayPanel({ visits, lang, onOpen }: { visits: VisitRow[]; lang: "en" | "hi"; onOpen: (visit: VisitRow) => void }) {
+  return (
+    <Panel title={tr(lang, "Left school today")}>
+      {visits.length === 0 ? <p className="text-sm text-slate-500">{tr(lang, "No one has left school early today.")}</p> : (
+        <ul className="grid gap-2">
+          {visits.map((visit) => (
+            <li key={visit.id}>
+              <button type="button" onClick={() => onOpen(visit)} className="left-school-row w-full rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 text-left text-sm text-[#12211c]">
+                <span className="block font-semibold">{visit.name || visit.student_school_id} · {visit.class_key}</span>
+                <span className="block text-xs text-slate-600">{new Date(visit.visited_at).toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" })} · {tr(lang, "Left half day")}</span>
+                <span className="mt-1 block">{leftDetail(visit.action)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
 function VisitTable({ visits, showParent = false, lang = "en", onFollow }: { visits: VisitRow[]; showParent?: boolean; lang?: "en" | "hi"; onFollow?: (visit: VisitRow) => void }) {
   if (visits.length === 0) return <p className="text-sm text-slate-500">{tr(lang, "No visits in this view.")}</p>;
   const reply = (visit: VisitRow) => (visit.alert_status === "sent" ? `${tr(lang, "Sent")} · ${visit.parent_reply || tr(lang, visit.parent_ack || "") || tr(lang, "no reply yet")}` : tr(lang, "Not sent"));
   const record = (visit: VisitRow) => {
     const parts = [...(visit.symptoms || []), ...(visit.injuries || [])].map((item) => tr(lang, item));
-    return parts.join(", ") || tr(lang, visit.notes || "") || tr(lang, "None");
+    const base = parts.join(", ") || tr(lang, visit.notes || "") || tr(lang, "None");
+    return leftSchool(visit.action) ? `${base} · ${tr(lang, "Left half day")}` : base;
   };
   return (
     <>

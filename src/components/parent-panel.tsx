@@ -1030,6 +1030,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                       <p>{say(lang, "injuries")} — {visit.injuries?.length ? visit.injuries.map((item) => term(lang, item)).join(", ") : say(lang, "none")}</p>
                       <p>{say(lang, "temperature")} — {visit.temperature || say(lang, "notTaken")}</p>
                       <p>{say(lang, "note")} — {visit.notes ? term(lang, visit.notes) : say(lang, "none")}</p>
+                      {visit.action?.startsWith("Left school half day") ? <p className="font-semibold">{lang === "hi" ? "आधे दिन में स्कूल से गए" : "Left school half day"} — {visit.action.replace(/^Left school half day\s*—\s*/, "")}</p> : null}
                       {visit.alert_text ? <p>{say(lang, "message")} — {term(lang, visit.alert_text.replace(/\s*No phone message was sent\.?/gi, "").replace(/\s{2,}/g, " ").trim())}</p> : null}
                       {alerted ? <p>{lang === "hi" ? `${visit.approved_by || "मेडिकल रूम"} ने ${approvedWhen || "इस सूचना को"} स्वीकृत किया।` : approvedWhen ? `Approved by ${visit.approved_by || "the medical room"} at ${approvedWhen}.` : `Approved by ${visit.approved_by || "the medical room"}.`}</p> : null}
                       {alerted ? (
