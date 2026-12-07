@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { PhoneTabs, usePhone } from "@/components/phone-tabs";
 import { memo, useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { loadTopClass } from "@/lib/shis/desk";
+import { loadPublicSchoolPhone, loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
@@ -76,7 +76,6 @@ const COPY = {
     full: "School Health Intelligence System",
     emergency: "Emergency",
     emergencyLine: "Medical room",
-    emergencyCall: "xxx-xxx-xxxx",
     navHome: "Home",
     navLogin: "Log in",
     navOut: "Sign out",
@@ -166,7 +165,6 @@ const COPY = {
     full: "स्कूल स्वास्थ्य इंटेलिजेंस सिस्टम",
     emergency: "आपात संपर्क",
     emergencyLine: "मेडिकल रूम",
-    emergencyCall: "xxx-xxx-xxxx",
     navHome: "मुख्य पृष्ठ",
     navLogin: "प्रवेश",
     navOut: "बाहर निकलें",
@@ -368,6 +366,11 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
   const [lang, setLang] = useState<"en" | "hi">("en");
   const [callOpen, setCallOpen] = useState(false);
   const [callBlocked, setCallBlocked] = useState(false);
+  // The medical room number is set by staff on the desk, so the header always shows the saved one.
+  const [schoolPhone, setSchoolPhone] = useState("");
+  useEffect(() => {
+    void loadPublicSchoolPhone().then((body) => setSchoolPhone(body.phone || "")).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const parent = Boolean(sessionStorage.getItem("shis-parent-id"));
@@ -585,7 +588,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           <span>
             <span className="emergency-kicker">{text.emergency}</span>
             <span className="emergency-line">{text.emergencyLine}</span>
-            <span className="site-nav-number">{text.emergencyCall}</span>
+            {schoolPhone ? <span className="site-nav-number">{schoolPhone}</span> : null}
           </span>
         </button>
       </header>
@@ -645,7 +648,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
                 type="button"
                 className="signout-go rounded-full py-2 text-sm font-semibold"
                 onClick={() => {
-                  const digits = text.emergencyCall.replace(/\D/g, "");
+                  const digits = schoolPhone.replace(/\D/g, "");
                   if (digits.length < 7) {
                     setCallBlocked(true);
                     return;
