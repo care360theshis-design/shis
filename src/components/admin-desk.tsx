@@ -1552,7 +1552,15 @@ export function AdminDesk() {
                 <p className="text-sm text-slate-600">{say("This compares visit counts. It does not name a disease or declare an outbreak. A person reviews every notice before a parent is told.")}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[...classes].sort((left, right) => Number(left.band === "low") - Number(right.band === "low")).map((room) => (
-                    <article key={room.classKey} className="privacy-card rounded-2xl border px-4 py-3">
+                    <article
+                      key={room.classKey}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open the students of class ${room.classKey}`}
+                      onClick={() => { setClassFilter(room.classKey); setSection("students"); }}
+                      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setClassFilter(room.classKey); setSection("students"); } }}
+                      className="privacy-card pattern-card cursor-pointer rounded-2xl border px-4 py-3"
+                    >
                       <div className="flex items-center justify-between gap-3 text-sm">
                         <h2 className="font-semibold">Class {room.classKey}</h2>
                         <span className={room.band === "low" ? "band-ok" : "band-watch"}>{room.label}</span>
@@ -1560,7 +1568,7 @@ export function AdminDesk() {
                       <div className="band-track mt-2 h-2 overflow-hidden rounded-full">
                         <div className={`h-full ${room.band === "low" ? "bg-teal-400" : "bg-amber-400"}`} style={{ width: `${Math.max(8, Math.min(100, (room.distinct3d / Math.max(room.classSize, 1)) * 100))}%` }} />
                       </div>
-                      <p className="mt-2 text-sm leading-relaxed">{room.distinct3d} students in 3 days of {room.classSize}. {room.reason}</p>
+                      <p className="mt-2 text-sm leading-relaxed">{room.distinct3d} {room.distinct3d === 1 ? "student" : "students"} in 3 days of {room.classSize}. {room.reason}</p>
                       <p className="mt-1 text-sm leading-relaxed">This month: {monthly.find((item) => item.classKey === room.classKey)?.visits ?? 0} visits. This week: {weekly.find((item) => item.classKey === room.classKey)?.visits ?? 0}.</p>
                     </article>
                   ))}
