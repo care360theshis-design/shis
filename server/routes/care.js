@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { pushToParent, saveSetting, saveSubscription, setting, vapidKeys } from "../push.js";
-import { bmiForAge, sexOf, vaccineSchedule, VACCINE_NAMES } from "../care-logic.js";
+import { bmiForAge, CHECKUP_KINDS, dewormingStatus, sexOf, vaccineSchedule, VACCINE_NAMES } from "../care-logic.js";
 
 export const careRouter = Router();
 
@@ -30,16 +30,76 @@ async function parentStudent(studentSchoolId, code) {
   return found.rows[0] || null;
 }
 
-/** Everything a parent's portal needs about vaccines, growth and the school phone. */
+/** Check-ups and reports for one child, without the files themselves. */
+async function listCheckups(studentId) {
+  const rows = await query(
+    `select id, kind, checked_on, summary, file_name, file_type, added_by, added_name, created_at, (file_data <> '') as has_file
+     from health_checkups where student_id = $1 order by checked_on desc, created_at desc limit 100`,
+    [studentId],
+  );
+  return rows.rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    checkedOn: new Date(row.checked_on).toISOString().slice(0, 10),
+    summary: row.summary,
+    fileName: row.file_name,
+    fileType: row.file_type,
+    hasFile: Boolean(row.has_file),
+    addedBy: row.added_by,
+    addedName: row.added_name,
+  }));
+}
+
+const FILE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+const MAX_FILE_CHARS = 640000;
+
+function readCheckup(body) {
+  const kind = String(body?.kind || "").trim().slice(0, 60);
+  const checkedOn = dateOnly(body?.checkedOn);
+  const summary = String(body?.summary || "").trim().slice(0, 2000);
+  const fileData = String(body?.fileData || "");
+  const fileName = String(body?.fileName || "").replace(/[^\w.\- ()]/g, "").slice(0, 120);
+  if (!kind || !checkedOn) return { error: "Choose the type of check-up and the date." };
+  if (new Date(checkedOn) > new Date()) return { error: "The date cannot be in the future." };
+  if (!summary && !fileData) return { error: "Write what was found, or attach the report." };
+  let fileType = "";
+  if (fileData) {
+    const match = fileData.match(/^data:([\w/+.-]+);base64,[A-Za-z0-9+/=]+$/);
+    if (!match || !FILE_TYPES.has(match[1])) return { error: "Attach a PDF or a photo (JPEG, PNG or WebP)." };
+    if (fileData.length > MAX_FILE_CHARS) return { error: "The file is too large. Keep it under 450 KB, or take a photo of the page." };
+    fileType = match[1];
+  }
+  return { kind, checkedOn, summary, fileData, fileName: fileData ? fileName || "report" : "", fileType };
+}
+
+async function insertCheckup(studentId, item, addedBy, addedName) {
+  const inserted = await query(
+    `insert into health_checkups (student_id, kind, checked_on, summary, file_name, file_type, file_data, added_by, added_name)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+    [studentId, item.kind, item.checkedOn, item.summary, item.fileName, item.fileType, item.fileData, addedBy, addedName],
+  );
+  await query(
+    `insert into audit_logs (actor_role, action, entity, entity_id, student_id, detail)
+     values ($1, 'add_checkup', 'health_checkups', $2, $3, $4::jsonb)`,
+    [addedBy === "parent" ? "parent" : "medical", inserted.rows[0].id, studentId, JSON.stringify({ kind: item.kind, file: Boolean(item.fileData) })],
+  ).catch(() => undefined);
+  return inserted.rows[0].id;
+}
+
+/** Everything a parent's portal needs about vaccines, growth, deworming, check-ups and the school phone. */
 export async function familyCare(student) {
-  const [given, growth, schoolPhone] = await Promise.all([
+  const [given, growth, schoolPhone, deworm, checkups] = await Promise.all([
     query(`select id, vaccine, dose, given_on from vaccinations where student_id = $1 order by given_on`, [student.id]),
     query(`select measured_on, height_cm, weight_kg from growth_measures where student_id = $1 order by measured_on`, [student.id]),
     setting("school_phone"),
+    query(`select id, given_on, medicine from deworming_doses where student_id = $1 order by given_on desc`, [student.id]),
+    listCheckups(student.id),
   ]);
   const sex = sexOf(student.gender);
   return {
     schoolPhone,
+    deworming: { ...dewormingStatus(deworm.rows), rows: deworm.rows.map((row) => ({ id: row.id, givenOn: new Date(row.given_on).toISOString().slice(0, 10), medicine: row.medicine })) },
+    checkups,
     vaccines: vaccineSchedule(student.date_of_birth, given.rows),
     growth: {
       sex,
@@ -315,3 +375,165 @@ careRouter.get("/card", async (req, res, next) => {
     next(error);
   }
 });
+
+// ---------- Check-ups, reports and deworming ----------
+
+careRouter.post("/checkup", async (req, res, next) => {
+  try {
+    const student = await activeStudent(req.body?.studentSchoolId);
+    if (!student) {
+      res.status(404).json({ error: "No active student with that ID" });
+      return;
+    }
+    const item = readCheckup(req.body);
+    if (item.error) {
+      res.status(400).json({ error: item.error });
+      return;
+    }
+    const id = await insertCheckup(student.id, item, "staff", String(req.body?.by || "Medical room").slice(0, 80));
+    res.status(201).json({ id });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.get("/checkup/:id/file", async (req, res, next) => {
+  try {
+    const found = await query(`select file_name, file_type, file_data from health_checkups where id = $1`, [req.params.id]);
+    const row = found.rows[0];
+    if (!row?.file_data) {
+      res.status(404).json({ error: "No file on that report." });
+      return;
+    }
+    res.json({ fileName: row.file_name, fileType: row.file_type, fileData: row.file_data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.post("/checkup/:id/remove", async (req, res, next) => {
+  try {
+    await query(`delete from health_checkups where id = $1`, [req.params.id]);
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.post("/deworm", async (req, res, next) => {
+  try {
+    const student = await activeStudent(req.body?.studentSchoolId);
+    const givenOn = dateOnly(req.body?.givenOn);
+    const medicine = String(req.body?.medicine || "Albendazole 400 mg").trim().slice(0, 60) || "Albendazole 400 mg";
+    if (!student || !givenOn || new Date(givenOn) > new Date()) {
+      res.status(400).json({ error: "Choose the date the tablet was given." });
+      return;
+    }
+    await query(
+      `insert into deworming_doses (student_id, given_on, medicine) values ($1, $2, $3)
+       on conflict (student_id, given_on) do update set medicine = excluded.medicine`,
+      [student.id, givenOn, medicine],
+    );
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.post("/deworm/:id/remove", async (req, res, next) => {
+  try {
+    await query(`delete from deworming_doses where id = $1`, [req.params.id]);
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** A whole class given the tablet on one day (National Deworming Day). */
+careRouter.post("/deworm-class", async (req, res, next) => {
+  try {
+    const classKey = String(req.body?.classKey || "").trim().toUpperCase();
+    const givenOn = dateOnly(req.body?.givenOn);
+    const skip = Array.isArray(req.body?.skip) ? req.body.skip.map(String) : [];
+    if (!/^[0-9]{1,2}[A-Z]$/.test(classKey) || !givenOn || new Date(givenOn) > new Date()) {
+      res.status(400).json({ error: "Choose a class such as 8B and the date." });
+      return;
+    }
+    const result = await query(
+      `insert into deworming_doses (student_id, given_on)
+       select id, $2::date from students
+       where status = 'active' and "class" || section = $1 and not (student_school_id = any($3::text[]))
+       on conflict (student_id, given_on) do nothing
+       returning id`,
+      [classKey, givenOn, skip],
+    );
+    res.status(201).json({ added: result.rows.length });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Parent side: same records, opened with the admission number and parent password.
+careRouter.post("/parent/checkup", async (req, res, next) => {
+  try {
+    const student = await parentStudent(req.body?.student, req.body?.code);
+    if (!student) {
+      res.status(404).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    const item = readCheckup(req.body);
+    if (item.error) {
+      res.status(400).json({ error: item.error });
+      return;
+    }
+    const id = await insertCheckup(student.id, item, "parent", "Parent");
+    res.status(201).json({ id });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.post("/parent/checkup-file", async (req, res, next) => {
+  try {
+    const student = await parentStudent(req.body?.student, req.body?.code);
+    if (!student) {
+      res.status(404).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    const found = await query(
+      `select file_name, file_type, file_data from health_checkups where id = $1 and student_id = $2`,
+      [String(req.body?.id || ""), student.id],
+    );
+    const row = found.rows[0];
+    if (!row?.file_data) {
+      res.status(404).json({ error: "No file on that report." });
+      return;
+    }
+    res.json({ fileName: row.file_name, fileType: row.file_type, fileData: row.file_data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.post("/parent/checkup-remove", async (req, res, next) => {
+  try {
+    const student = await parentStudent(req.body?.student, req.body?.code);
+    if (!student) {
+      res.status(404).json({ error: "That ID and code do not open a record." });
+      return;
+    }
+    const removed = await query(
+      `delete from health_checkups where id = $1 and student_id = $2 and added_by = 'parent' returning id`,
+      [String(req.body?.id || ""), student.id],
+    );
+    if (!removed.rows[0]) {
+      res.status(403).json({ error: "Only reports you added can be removed here. Ask the medical room for school reports." });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+careRouter.get("/checkup-kinds", (_req, res) => res.json({ kinds: CHECKUP_KINDS }));

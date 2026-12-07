@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { loadCareRecord, removeVaccine, saveGrowth, saveVaccine, type CareRecord, type VaccineRow } from "@/lib/shis/desk";
+import { dewormClass, loadCareRecord, loadCheckupFile, removeCheckup, removeDeworm, removeVaccine, saveCheckup, saveDeworm, saveGrowth, saveVaccine, type CareRecord, type VaccineRow } from "@/lib/shis/desk";
+import { CheckupsPanel } from "@/components/checkups";
 import { bmiAtZ } from "../../server/care-logic.js";
 
 type Lang = "en" | "hi";
@@ -322,6 +323,23 @@ export function CarePanel({ studentSchoolId, lang }: { studentSchoolId: string; 
           </a>
         </div>
       </section>
+      {record ? (
+        <CheckupsPanel
+          mode="staff"
+          lang={lang}
+          items={record.checkups ?? []}
+          deworming={record.deworming ?? null}
+          onAdd={(input) => saveCheckup({ data: { ...input, studentSchoolId } }).then(load)}
+          onOpen={(id) => loadCheckupFile({ data: { id } })}
+          onRemove={(id) => removeCheckup({ data: { id } }).then(load)}
+          onDeworm={(givenOn) => saveDeworm({ data: { studentSchoolId, givenOn } }).then(load)}
+          onRemoveDeworm={(id) => removeDeworm({ data: { id } }).then(load)}
+          onDewormClass={(classKey, givenOn) => dewormClass({ data: { classKey, givenOn } }).then((result) => {
+            load();
+            return result;
+          })}
+        />
+      ) : null}
       {note ? <p role="status" className="care-note">✓ {note}</p> : null}
       {error ? <p role="alert" className="care-error">{error}</p> : null}
     </div>

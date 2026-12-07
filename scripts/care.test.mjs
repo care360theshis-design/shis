@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { encryptPayload, makeVapidKeys, vapidHeader } from "../server/push.js";
-import { bmiAtZ, bmiForAge, vaccineSchedule } from "../server/care-logic.js";
+import { bmiAtZ, bmiForAge, dewormingStatus, vaccineSchedule } from "../server/care-logic.js";
 
 test("push encryption matches the RFC 8291 worked example", () => {
   const ephemeral = crypto.createECDH("prime256v1");
@@ -58,4 +58,22 @@ test("vaccine engine: due, overdue, gap after the first dose, and catch-up wordi
   assert.equal(vaccineSchedule("2019-06-01", [], today).rows.find((r) => r.vaccine === "DPT").status, "due");
   const young = vaccineSchedule("2020-06-01", [], today);
   assert.equal(young.rows.find((r) => r.vaccine === "DPT").status, "upcoming");
+});
+
+test("deworming: rounds on 10 Feb and 10 Aug, a dose from a month before counts", () => {
+  const today = new Date(2026, 8, 1); // 1 Sep 2026
+  const none = dewormingStatus([], today);
+  assert.equal(none.lastRound, "2026-08-10");
+  assert.equal(none.nextRound, "2027-02-10");
+  assert.equal(none.coveredThisRound, false);
+  assert.equal(none.last, null);
+  const early = dewormingStatus([{ given_on: "2026-07-15" }, { given_on: "2026-02-10" }], today);
+  assert.equal(early.coveredThisRound, true);
+  assert.equal(early.last, "2026-07-15");
+  assert.deepEqual(early.doses, ["2026-07-15", "2026-02-10"]);
+  const old = dewormingStatus([{ given_on: "2026-02-10" }], today);
+  assert.equal(old.coveredThisRound, false);
+  const january = dewormingStatus([], new Date(2027, 0, 5));
+  assert.equal(january.lastRound, "2026-08-10");
+  assert.equal(january.nextRound, "2027-02-10");
 });

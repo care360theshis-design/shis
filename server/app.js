@@ -114,6 +114,30 @@ function ensureSchema() {
           created_at timestamptz not null default now(),
           unique (student_id, measured_on)
         )`,
+        `create table if not exists health_checkups (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          kind text not null,
+          checked_on date not null,
+          summary text not null default '',
+          file_name text not null default '',
+          file_type text not null default '',
+          file_data text not null default '',
+          added_by text not null default 'staff' check (added_by in ('staff', 'parent')),
+          added_name text not null default '',
+          created_at timestamptz not null default now()
+        )`,
+        `create index if not exists health_checkups_student_idx on health_checkups (student_id, checked_on desc)`,
+        `create table if not exists deworming_doses (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          given_on date not null,
+          medicine text not null default 'Albendazole 400 mg',
+          created_at timestamptz not null default now(),
+          unique (student_id, given_on)
+        )`,
+        `alter table health_checkups enable row level security`,
+        `alter table deworming_doses enable row level security`,
         `alter table app_settings enable row level security`,
         `alter table push_subscriptions enable row level security`,
         `alter table vaccinations enable row level security`,

@@ -4,6 +4,7 @@ import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
+import { HealthCorner } from "@/components/health-corner";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -431,6 +432,8 @@ export function HomePage() {
             <UpdateColumn id="whats-new" title={text.newsTitle} empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />
             <UpdateColumn id="webinars" title={text.webinarTitle} empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} />
           </section>
+
+          <HealthCorner lang={lang} />
 
           <section>
             <GlassTitle text={text.blocksTitle} className="font-display text-2xl" />

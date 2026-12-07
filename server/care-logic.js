@@ -141,3 +141,25 @@ export function sexOf(gender) {
   if (g.startsWith("m") || g.startsWith("b")) return "boy";
   return "";
 }
+
+/** India's National Deworming Day rounds: 10 February and 10 August. */
+export function dewormingStatus(doses, today = new Date()) {
+  const year = today.getFullYear();
+  const rounds = [new Date(year - 1, 7, 10), new Date(year, 1, 10), new Date(year, 7, 10), new Date(year + 1, 1, 10)];
+  const lastRound = [...rounds].reverse().find((day) => day <= today);
+  const nextRound = rounds.find((day) => day > today);
+  const sorted = [...doses].map((row) => new Date(row.given_on)).sort((a, b) => b - a);
+  const last = sorted[0] || null;
+  // A dose from a month before the round onwards counts for that round.
+  const covered = Boolean(last && lastRound && last >= new Date(lastRound.getFullYear(), lastRound.getMonth() - 1, lastRound.getDate()));
+  return {
+    last: last ? iso(last) : null,
+    lastRound: lastRound ? iso(lastRound) : null,
+    nextRound: nextRound ? iso(nextRound) : null,
+    coveredThisRound: covered,
+    doses: sorted.map((day) => iso(day)),
+    note: "National Deworming Day: albendazole 400 mg, on 10 February and 10 August. A child who missed it can take it on the mop-up day.",
+  };
+}
+
+export const CHECKUP_KINDS = ["Annual health check-up", "Eye check-up", "Dental check-up", "Hearing check-up", "Doctor's report", "Lab report", "Other report"];

@@ -158,3 +158,57 @@ test("vaccines and growth: recorded by staff, shown to the parent with a next du
   const card = await call("/care/card?student=900001");
   assert.equal(card.body.card.admissionNumber, "900001");
 });
+
+test("check-ups and reports: staff and parent both add, both can open, a parent removes only their own", async () => {
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+  const staff = await call("/care/checkup", { method: "POST", body: { studentSchoolId: "900001", kind: "Eye check-up", checkedOn: "2025-02-01", summary: "Vision 6/6 both eyes", by: "Nurse" } });
+  assert.equal(staff.status, 201);
+  const empty = await call("/care/checkup", { method: "POST", body: { studentSchoolId: "900001", kind: "Lab report", checkedOn: "2025-02-01", summary: "" } });
+  assert.equal(empty.status, 400);
+  const badFile = await call("/care/parent/checkup", { method: "POST", body: { student: "900001", code: "e2e-code", kind: "Lab report", checkedOn: "2025-02-02", summary: "", fileName: "x.exe", fileData: "data:application/x-msdownload;base64,AAAA" } });
+  assert.equal(badFile.status, 400);
+  const wrongCode = await call("/care/parent/checkup", { method: "POST", body: { student: "900001", code: "nope", kind: "Lab report", checkedOn: "2025-02-02", fileName: "r.png", fileData: png } });
+  assert.equal(wrongCode.status, 404);
+  const mine = await call("/care/parent/checkup", { method: "POST", body: { student: "900001", code: "e2e-code", kind: "Lab report", checkedOn: "2025-02-02", summary: "", fileName: "r.png", fileData: png } });
+  assert.equal(mine.status, 201);
+
+  // Both sides see both reports.
+  const record = await call("/care/record?student=900001");
+  const kinds = record.body.checkups.map((item) => `${item.kind}:${item.addedBy}`);
+  assert.ok(kinds.includes("Eye check-up:staff") && kinds.includes("Lab report:parent"));
+  assert.ok(record.body.checkups.every((item) => !("fileData" in item)), "the list carries no file data");
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  assert.equal(parent.body.care.checkups.length, record.body.checkups.length);
+
+  const staffOpens = await call(`/care/checkup/${mine.body.id}/file`);
+  assert.equal(staffOpens.body.fileData, png);
+  const parentOpens = await call("/care/parent/checkup-file", { method: "POST", body: { student: "900001", code: "e2e-code", id: mine.body.id } });
+  assert.equal(parentOpens.body.fileType, "image/png");
+
+  const notTheirs = await call("/care/parent/checkup-remove", { method: "POST", body: { student: "900001", code: "e2e-code", id: staff.body.id } });
+  assert.equal(notTheirs.status, 403);
+  const removed = await call("/care/parent/checkup-remove", { method: "POST", body: { student: "900001", code: "e2e-code", id: mine.body.id } });
+  assert.equal(removed.status, 200);
+  const staffRemoved = await call(`/care/checkup/${staff.body.id}/remove`, { method: "POST", body: {} });
+  assert.equal(staffRemoved.status, 200);
+  const after = await call("/care/record?student=900001");
+  assert.ok(!after.body.checkups.some((item) => item.id === staff.body.id || item.id === mine.body.id));
+});
+
+test("deworming: one tablet or a whole class, shown to the parent with the next round", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const one = await call("/care/deworm", { method: "POST", body: { studentSchoolId: "900001", givenOn: today } });
+  assert.equal(one.status, 201);
+  const future = await call("/care/deworm", { method: "POST", body: { studentSchoolId: "900001", givenOn: "2999-01-01" } });
+  assert.equal(future.status, 400);
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  assert.equal(parent.body.care.deworming.last, today);
+  assert.equal(parent.body.care.deworming.coveredThisRound, true);
+  assert.match(parent.body.care.deworming.nextRound, /-(02|08)-10$/);
+
+  const whole = await call("/care/deworm-class", { method: "POST", body: { classKey: "9A", givenOn: "2025-02-10" } });
+  assert.equal(whole.status, 201);
+  assert.ok(whole.body.added >= 1);
+  const bad = await call("/care/deworm-class", { method: "POST", body: { classKey: "nine", givenOn: "2025-02-10" } });
+  assert.equal(bad.status, 400);
+});

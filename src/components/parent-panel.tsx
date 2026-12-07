@@ -3,12 +3,13 @@ import { GlassHeading, LiveLine } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
 import { AlertsToggle, EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
 import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
+import { CheckupsPanel } from "@/components/checkups";
 import type { CareRecord } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import { type ParentAck } from "@/lib/shis/model";
-import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
+import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, parentAddCheckup, parentCheckupFile, parentRemoveCheckup, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
 
 const REPLIES = [
   ["seen", "Seen"],
@@ -16,7 +17,7 @@ const REPLIES = [
   ["call", "Call"],
 ] as const;
 
-type Tab = "child" | "logs" | "class" | "feedback";
+type Tab = "child" | "reports" | "logs" | "class" | "feedback";
 
 function HelpMark({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -93,7 +94,7 @@ type Room = {
   disclaimer?: string;
 };
 
-export function TabGlyph({ name }: { name: "child" | "logs" | "class" | "feedback" | "home" | "out" }) {
+export function TabGlyph({ name }: { name: "child" | "reports" | "logs" | "class" | "feedback" | "home" | "out" }) {
   // Outline icons, the same style as the staff console.
   const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
   if (name === "child") {
@@ -101,6 +102,15 @@ export function TabGlyph({ name }: { name: "child" | "logs" | "class" | "feedbac
       <svg {...common}>
         <circle cx="12" cy="8" r="3.5" />
         <path d="M5.5 20c.9-3.6 3.5-5.5 6.5-5.5s5.6 1.9 6.5 5.5" />
+      </svg>
+    );
+  }
+  if (name === "reports") {
+    return (
+      <svg {...common}>
+        <path d="M8 4.5h8M9 3v3M15 3v3" />
+        <rect x="5" y="4.5" width="14" height="16" rx="2" />
+        <path d="M12 10v6M9 13h6" />
       </svg>
     );
   }
@@ -143,8 +153,9 @@ export function TabGlyph({ name }: { name: "child" | "logs" | "class" | "feedbac
   );
 }
 
-const TABS: { id: Tab; label: "myChild" | "logs" | "classTab" }[] = [
+const TABS: { id: Tab; label: "myChild" | "reportsTab" | "logs" | "classTab" }[] = [
   { id: "child", label: "myChild" },
+  { id: "reports", label: "reportsTab" },
   { id: "logs", label: "logs" },
   { id: "class", label: "classTab" },
 ];
@@ -152,6 +163,7 @@ const TABS: { id: Tab; label: "myChild" | "logs" | "classTab" }[] = [
 const PARENT_TEXT = {
   en: {
     myChild: "My child",
+    reportsTab: "Check-ups",
     logs: "Logs",
     classTab: "Class",
     feedback: "Feedback",
@@ -236,6 +248,7 @@ const PARENT_TEXT = {
   },
   hi: {
     myChild: "मेरा बच्चा",
+    reportsTab: "जाँच",
     logs: "लॉग",
     classTab: "कक्षा",
     feedback: "प्रतिक्रिया",
@@ -1048,6 +1061,18 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <HealthHelper lang={lang} />
               </section>
             </div>
+          ) : null}
+
+          {tab === "reports" && studentId ? (
+            <CheckupsPanel
+              mode="parent"
+              lang={lang}
+              items={care?.checkups ?? []}
+              deworming={care?.deworming ?? null}
+              onAdd={(input) => parentAddCheckup({ data: { ...input, student: studentId, code } }).then(refreshNow)}
+              onOpen={(id) => parentCheckupFile({ data: { student: studentId, code, id } })}
+              onRemove={(id) => parentRemoveCheckup({ data: { student: studentId, code, id } }).then(refreshNow)}
+            />
           ) : null}
 
           {tab === "logs" ? (

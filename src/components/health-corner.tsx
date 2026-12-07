@@ -1,0 +1,185 @@
+import { Link } from "@tanstack/react-router";
+import { GlassTitle } from "@/components/live-line";
+import { HealthHelper } from "@/components/care-panel";
+
+type Lang = "en" | "hi";
+type Topic = { id: string; icon: string; title: string; lead: string; groups: [string, string[]][]; signIn?: string };
+
+const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helperTitle: string; helperLead: string; councilTitle: string; councilLead: string; signIn: string; more: string }> = {
+  en: {
+    title: "Health corner",
+    intro: "Open to everyone. General guidance from the school's medical room, not a diagnosis. For your own child, sign in.",
+    more: "Read more",
+    signIn: "Sign in to see your child's record",
+    topics: [
+      {
+        id: "blood-bank",
+        icon: "🩸",
+        title: "School blood bank",
+        lead: "The school keeps a blood bank and a list of willing donors from staff and parents, so help is ready in an emergency.",
+        groups: [
+          ["Who can give blood", ["Adults aged 18 to 65 who weigh at least 45 kg and feel well on the day.", "At least 3 months since the last donation.", "Students do not donate. The list is for staff and parents who choose to join."]],
+          ["How to join or ask for blood", ["Visit or call the medical room to add your name and blood group to the donor list.", "In an emergency, the medical room contacts matching donors and the nearest licensed blood centre.", "Blood groups are kept only inside the signed-in medical desk, never on this page."]],
+          ["On donation day", ["Eat a normal meal and drink water first.", "Rest for 10 to 15 minutes afterwards and avoid heavy exercise that day."]],
+        ],
+      },
+      {
+        id: "nutrition",
+        icon: "🥗",
+        title: "Food safety and nutrition",
+        lead: "A balanced tiffin and clean hands do more for a child's day than any supplement.",
+        groups: [
+          ["A balanced tiffin", ["A cereal or roti, a pulse, egg, paneer or curd, and a vegetable or fruit.", "Try for different colours on the plate across the week.", "Water from home in a clean bottle. Six to eight glasses a day, more in summer."]],
+          ["Less of", ["Food high in fat, sugar or salt: chips, fried snacks, sweets, sugary and cold drinks.", "By FSSAI rules (2020), such food is not sold in school canteens or within 50 metres of the school gate."]],
+          ["Food safety", ["Wash hands with soap before eating and after the toilet.", "Pack tiffin fresh; cooked food left warm for hours can spoil, especially in summer.", "Check the date on packed food.", "A child with a food allergy should not share tiffin. Tell the medical room about the allergy."]],
+        ],
+      },
+      {
+        id: "deworming",
+        icon: "💊",
+        title: "Deworming",
+        lead: "Worms spread through soil and dirty hands and can cause tiredness, poor appetite and anaemia. One tablet twice a year protects children.",
+        groups: [
+          ["National Deworming Day", ["Held on 10 February and 10 August across India, in schools and anganwadis.", "Each child chews one albendazole 400 mg tablet (half a tablet for ages 1 to 2), free of cost.", "It is given after a meal, under a teacher's eye."]],
+          ["After the tablet", ["Mild nausea or stomach ache can happen and passes quickly.", "A child who is ill that day takes it later, on the mop-up day."]],
+          ["Keep worms away", ["Wash hands with soap, keep nails short, wear footwear outdoors.", "Drink clean water and wash fruit and vegetables."]],
+        ],
+        signIn: "Your child's deworming dates are in the parent portal.",
+      },
+      {
+        id: "mind",
+        icon: "🧠",
+        title: "Mental health",
+        lead: "Feelings matter as much as fevers. Children do best when an adult notices early and listens.",
+        groups: [
+          ["Signs to notice", ["Changes in sleep or appetite, or being tired all the time.", "Pulling away from friends, family or things they enjoyed.", "Sudden anger, worry, tearfulness or falling marks.", "Talk of hopelessness or of hurting themselves: act the same day."]],
+          ["How to help", ["Listen without judging; ask how they feel and let them finish.", "Keep a steady routine: sleep, meals, play and less screen time at night.", "In exam season, break study into short blocks with breaks.", "Talk to the class teacher or the school counsellor; it is confidential."]],
+          ["Free help, any time", ["Tele-MANAS (Government of India): 14416 or 1-800-891-4416, free, 24 hours, in many Indian languages.", "In an emergency call 112."]],
+        ],
+      },
+    ],
+    helperTitle: "Before you see a doctor",
+    helperLead: "First steps for fever, vomiting, nosebleeds, injuries and more. Information only.",
+    councilTitle: "Health regulatory council",
+    councilLead: "SHIS and the school's health guidance are reviewed by the council.",
+  },
+  hi: {
+    title: "स्वास्थ्य कोना",
+    intro: "सबके लिए खुला। स्कूल के मेडिकल रूम की सामान्य सलाह, निदान नहीं। अपने बच्चे के लिए साइन इन करें।",
+    more: "और पढ़ें",
+    signIn: "अपने बच्चे का रिकॉर्ड देखने के लिए साइन इन करें",
+    topics: [
+      {
+        id: "blood-bank",
+        icon: "🩸",
+        title: "स्कूल ब्लड बैंक",
+        lead: "स्कूल एक ब्लड बैंक और स्टाफ व अभिभावकों में से इच्छुक दाताओं की सूची रखता है, ताकि आपातकाल में मदद तैयार रहे।",
+        groups: [
+          ["कौन रक्तदान कर सकता है", ["18 से 65 वर्ष के वयस्क, कम से कम 45 किलो वज़न, और उस दिन स्वस्थ।", "पिछले दान को कम से कम 3 महीने हो चुके हों।", "विद्यार्थी रक्तदान नहीं करते। सूची स्टाफ और इच्छुक अभिभावकों के लिए है।"]],
+          ["जुड़ें या रक्त माँगें", ["दाता सूची में नाम और ब्लड ग्रुप जोड़ने के लिए मेडिकल रूम आएँ या कॉल करें।", "आपातकाल में मेडिकल रूम मेल खाते दाताओं और निकटतम लाइसेंस प्राप्त ब्लड सेंटर से संपर्क करता है।", "ब्लड ग्रुप केवल साइन-इन मेडिकल डेस्क में रहते हैं, इस पेज पर कभी नहीं।"]],
+          ["दान के दिन", ["पहले सामान्य भोजन करें और पानी पिएँ।", "बाद में 10 से 15 मिनट आराम करें और उस दिन भारी व्यायाम न करें।"]],
+        ],
+      },
+      {
+        id: "nutrition",
+        icon: "🥗",
+        title: "खाद्य सुरक्षा और पोषण",
+        lead: "संतुलित टिफ़िन और साफ़ हाथ बच्चे के दिन के लिए किसी भी सप्लीमेंट से ज़्यादा करते हैं।",
+        groups: [
+          ["संतुलित टिफ़िन", ["अनाज या रोटी, दाल, अंडा, पनीर या दही, और सब्ज़ी या फल।", "हफ़्ते भर थाली में अलग-अलग रंग रखें।", "घर से साफ़ बोतल में पानी। दिन में 6 से 8 गिलास, गर्मी में ज़्यादा।"]],
+          ["कम करें", ["ज़्यादा वसा, चीनी या नमक वाला खाना: चिप्स, तले स्नैक्स, मिठाई, मीठे और ठंडे पेय।", "FSSAI नियम (2020) के अनुसार ऐसा खाना स्कूल कैंटीन में और स्कूल गेट के 50 मीटर के भीतर नहीं बिकता।"]],
+          ["खाद्य सुरक्षा", ["खाने से पहले और शौचालय के बाद साबुन से हाथ धोएँ।", "टिफ़िन ताज़ा पैक करें; पका खाना घंटों गर्म रहने पर ख़राब हो सकता है, ख़ासकर गर्मी में।", "पैक्ड खाने की तारीख़ देखें।", "खाद्य एलर्जी वाला बच्चा टिफ़िन साझा न करे। मेडिकल रूम को एलर्जी बताएँ।"]],
+        ],
+      },
+      {
+        id: "deworming",
+        icon: "💊",
+        title: "कृमि मुक्ति (डीवर्मिंग)",
+        lead: "कीड़े मिट्टी और गंदे हाथों से फैलते हैं और थकान, भूख की कमी व खून की कमी कर सकते हैं। साल में दो बार एक गोली बच्चों की रक्षा करती है।",
+        groups: [
+          ["राष्ट्रीय कृमि मुक्ति दिवस", ["पूरे भारत में 10 फ़रवरी और 10 अगस्त को, स्कूलों और आंगनवाड़ियों में।", "हर बच्चा एल्बेंडाज़ोल 400 mg की एक गोली चबाता है (1 से 2 वर्ष के लिए आधी), मुफ़्त।", "यह भोजन के बाद, शिक्षक की निगरानी में दी जाती है।"]],
+          ["गोली के बाद", ["हल्की मतली या पेट दर्द हो सकता है और जल्दी ठीक हो जाता है।", "उस दिन बीमार बच्चा बाद में, मॉप-अप दिवस पर गोली लेता है।"]],
+          ["कीड़ों से बचाव", ["साबुन से हाथ धोएँ, नाखून छोटे रखें, बाहर जूते-चप्पल पहनें।", "साफ़ पानी पिएँ और फल-सब्ज़ियाँ धोएँ।"]],
+        ],
+        signIn: "आपके बच्चे की डीवर्मिंग तारीख़ें अभिभावक पोर्टल में हैं।",
+      },
+      {
+        id: "mind",
+        icon: "🧠",
+        title: "मानसिक स्वास्थ्य",
+        lead: "भावनाएँ बुखार जितनी ही मायने रखती हैं। जब कोई बड़ा जल्दी ध्यान दे और सुने, बच्चे बेहतर करते हैं।",
+        groups: [
+          ["ध्यान देने वाले संकेत", ["नींद या भूख में बदलाव, या हर समय थकान।", "दोस्तों, परिवार या पसंद की चीज़ों से दूरी।", "अचानक ग़ुस्सा, चिंता, रोना या अंक गिरना।", "निराशा या ख़ुद को चोट पहुँचाने की बात: उसी दिन क़दम उठाएँ।"]],
+          ["कैसे मदद करें", ["बिना टोके सुनें; पूछें कि कैसा लग रहा है और पूरी बात सुनें।", "नियमित दिनचर्या: नींद, भोजन, खेल और रात में कम स्क्रीन।", "परीक्षा के समय पढ़ाई को छोटे हिस्सों और ब्रेक में बाँटें।", "कक्षा शिक्षक या स्कूल काउंसलर से बात करें; यह गोपनीय है।"]],
+          ["मुफ़्त मदद, कभी भी", ["टेली-मानस (भारत सरकार): 14416 या 1-800-891-4416, मुफ़्त, 24 घंटे, कई भारतीय भाषाओं में।", "आपातकाल में 112 पर कॉल करें।"]],
+        ],
+      },
+    ],
+    helperTitle: "डॉक्टर को दिखाने से पहले",
+    helperLead: "बुखार, उल्टी, नकसीर, चोट आदि के पहले क़दम। केवल जानकारी।",
+    councilTitle: "स्वास्थ्य नियामक परिषद",
+    councilLead: "SHIS और स्कूल की स्वास्थ्य सलाह की समीक्षा परिषद करती है।",
+  },
+};
+
+export const COUNCIL = ["Kajol Sachdeva", "Priti Khanna", "R. Raman"];
+
+/** Public health guidance on the home page. No child's data is shown here. */
+export function HealthCorner({ lang }: { lang: Lang }) {
+  const text = COPY[lang];
+  return (
+    <section id="health-corner" className="grid gap-4">
+      <div>
+        <GlassTitle text={text.title} className="font-display text-2xl" />
+        <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {text.topics.map((topic) => (
+          <article key={topic.id} id={topic.id} className="cb-panel corner-card p-5">
+            <div className="flex items-start gap-3">
+              <span className="corner-icon" aria-hidden="true">{topic.icon}</span>
+              <div className="min-w-0">
+                <GlassTitle bare as="h3" text={topic.title} className="text-lg font-semibold" />
+                <p className="mt-1 text-sm leading-relaxed text-[#24332d]">{topic.lead}</p>
+              </div>
+            </div>
+            <ul className="corner-first">
+              {topic.groups[0][1].map((line) => <li key={line}>{line}</li>)}
+            </ul>
+            <details className="corner-more">
+              <summary>{text.more}</summary>
+              {topic.groups.slice(1).map(([heading, lines]) => (
+                <div key={heading}>
+                  <p className="corner-h">{heading}</p>
+                  <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+                </div>
+              ))}
+            </details>
+            {topic.signIn ? (
+              <Link to="/login" search={{ role: "parent" } as never} className="corner-signin">
+                🔒 {topic.signIn}
+              </Link>
+            ) : null}
+          </article>
+        ))}
+      </div>
+      <article className="cb-panel p-5">
+        <GlassTitle bare as="h3" text={text.helperTitle} className="text-lg font-semibold" />
+        <p className="mt-1 mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
+        <HealthHelper lang={lang} />
+      </article>
+      <article className="cb-panel council p-5">
+        <GlassTitle bare as="h3" text={text.councilTitle} className="text-lg font-semibold" />
+        <p className="mt-1 text-sm text-[#3d5c4a]">{text.councilLead}</p>
+        <ul className="council-list">
+          {COUNCIL.map((name) => (
+            <li key={name}>
+              <span className="council-initials" aria-hidden="true">{name.replace(/\./g, "").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+              <span className="font-semibold">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+    </section>
+  );
+}

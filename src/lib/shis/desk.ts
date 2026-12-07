@@ -532,6 +532,8 @@ export type CareRecord = {
     points: { measuredOn: string; heightCm: number | null; weightKg: number | null; check: { bmi: number; months: number; z: number | null; band: string; label: string } | null }[];
     note: string;
   };
+  deworming?: Deworming;
+  checkups?: Checkup[];
   given?: { id: string; vaccine: string; dose: number; given_on: string }[];
   vaccineNames?: string[];
 };
@@ -586,3 +588,75 @@ export const loadPushKey = createServerFn({ method: "POST" }).handler(async () =
 export const subscribeAlerts = createServerFn({ method: "POST" })
   .validator((input: { student: string; code: string; subscription: unknown }) => input)
   .handler(async ({ data }) => readJson("/care/push-subscribe", post(data)));
+
+// ---------- Check-ups, reports and deworming ----------
+
+export type Deworming = {
+  last: string | null;
+  lastRound: string | null;
+  nextRound: string | null;
+  coveredThisRound: boolean;
+  doses: string[];
+  rows: { id: string; givenOn: string; medicine: string }[];
+  note: string;
+};
+
+export type Checkup = {
+  id: string;
+  kind: string;
+  checkedOn: string;
+  summary: string;
+  fileName: string;
+  fileType: string;
+  hasFile: boolean;
+  addedBy: "staff" | "parent";
+  addedName: string;
+};
+
+export type CheckupInput = { kind: string; checkedOn: string; summary: string; fileName?: string; fileData?: string };
+type CheckupFile = { fileName: string; fileType: string; fileData: string };
+
+export const saveCheckup = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: CheckupInput & { studentSchoolId: string; by?: string }) => input)
+  .handler(async ({ data }) => readJson("/care/checkup", post(data)));
+
+export const loadCheckupFile = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    if (isDemo(context)) throw new Error("Report files are hidden in the demo.");
+    return readJson(`/care/checkup/${encodeURIComponent(data.id)}/file`) as Promise<CheckupFile>;
+  });
+
+export const removeCheckup = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => readJson(`/care/checkup/${encodeURIComponent(data.id)}/remove`, post({})));
+
+export const saveDeworm = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { studentSchoolId: string; givenOn: string; medicine?: string }) => input)
+  .handler(async ({ data }) => readJson("/care/deworm", post(data)));
+
+export const removeDeworm = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => readJson(`/care/deworm/${encodeURIComponent(data.id)}/remove`, post({})));
+
+export const dewormClass = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { classKey: string; givenOn: string; skip?: string[] }) => input)
+  .handler(async ({ data }) => readJson("/care/deworm-class", post(data)) as Promise<{ added: number }>);
+
+export const parentAddCheckup = createServerFn({ method: "POST" })
+  .validator((input: CheckupInput & { student: string; code: string }) => input)
+  .handler(async ({ data }) => readJson("/care/parent/checkup", post(data)));
+
+export const parentCheckupFile = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; id: string }) => input)
+  .handler(async ({ data }) => readJson("/care/parent/checkup-file", post(data)) as Promise<CheckupFile>);
+
+export const parentRemoveCheckup = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; id: string }) => input)
+  .handler(async ({ data }) => readJson("/care/parent/checkup-remove", post(data)));
