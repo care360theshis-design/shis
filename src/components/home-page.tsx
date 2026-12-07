@@ -486,9 +486,9 @@ export function HomePage() {
             <h2 className="font-display text-2xl">{text.faqTitle}</h2>
             <div className="mt-4 grid gap-2">
               {text.faqs.map(([q, a]) => (
-                <details key={q} className="cb-panel px-4 py-3">
-                  <summary className="cursor-pointer text-sm font-semibold">{q}</summary>
-                  <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{a}</p>
+                <details key={q} className="faq-item cb-panel">
+                  <summary>{q}</summary>
+                  <p>{a}</p>
                 </details>
               ))}
             </div>

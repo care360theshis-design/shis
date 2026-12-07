@@ -290,3 +290,13 @@ html.lg-site-dark .cb-word:hover{color:var(--wd,#5eead4)!important;text-shadow:0
 .home-topbar,.home-topbar:hover{transform:none!important;box-shadow:0 10px 26px #1c3b2e1f!important;transition:none!important}
 html.lg-site-dark .home-topbar,html.lg-site-dark .home-topbar:hover{box-shadow:0 14px 34px #00000059!important}
 .home-topbar-brand,.home-topbar-brand:hover,.home-topbar-brand *,.home-topbar-brand:hover *{filter:none!important;transform:none!important;text-shadow:none!important}
+
+/* Common questions: one smooth rounded row each, arrow turns when open */
+.faq-item{padding:0!important;border-radius:1.25rem!important;overflow:hidden}
+html .faq-item>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem 1.25rem;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:inherit!important;font-size:.92rem;font-weight:600;cursor:pointer;filter:none!important;transform:none!important}
+.faq-item>summary::-webkit-details-marker{display:none}
+.faq-item>summary::after{content:"";flex:none;width:.55rem;height:.55rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.6;transition:transform .3s ease-in-out}
+.faq-item[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.faq-item>p{margin:0;padding:0 1.25rem 1rem;font-size:.9rem;line-height:1.6;color:#3d5c4a;animation:faq-in .3s ease-in-out}
+html.lg-site-dark .faq-item>p{color:var(--d-mute)}
+@keyframes faq-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
