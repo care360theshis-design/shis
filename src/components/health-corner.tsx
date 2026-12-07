@@ -143,12 +143,14 @@ export function HealthCorner({ lang }: { lang: Lang }) {
         <GlassTitle text={text.title} className="font-display text-2xl" />
         <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
       </div>
-      {camps.length ? (
-        <article className="cb-panel p-5">
+      <article id="health-camps" className="cb-panel p-5">
           <GlassTitle bare as="h3" text={lang === "hi" ? "आने वाले स्वास्थ्य शिविर" : "Upcoming health camps"} className="text-lg font-semibold" />
           <p className="mt-1 text-sm text-[#3d5c4a]">
             {lang === "hi" ? "अभिभावक पोर्टल के सहमति टैब में हाँ या ना कहें।" : "Parents give or refuse consent in the Consent tab of the parent portal."}
           </p>
+          {camps.length === 0 ? (
+            <p className="mt-3 text-sm">{lang === "hi" ? "अभी कोई शिविर घोषित नहीं है। घोषणा होने पर यहाँ दिखेगा।" : "No camp is announced right now. It shows here when the medical room posts one."}</p>
+          ) : null}
           <ul className="council-list">
             {camps.map((camp) => (
               <li key={`${camp.title}-${camp.campOn}`}>
@@ -162,8 +164,7 @@ export function HealthCorner({ lang }: { lang: Lang }) {
               </li>
             ))}
           </ul>
-        </article>
-      ) : null}
+      </article>
       <div className="grid gap-3 md:grid-cols-2">
         {text.topics.map((topic) => (
           <article key={topic.id} id={topic.id} className="cb-panel corner-card p-5">
@@ -194,12 +195,12 @@ export function HealthCorner({ lang }: { lang: Lang }) {
           </article>
         ))}
       </div>
-      <article className="cb-panel p-5">
+      <article id="health-helper" className="cb-panel p-5">
         <GlassTitle bare as="h3" text={text.helperTitle} className="text-lg font-semibold" />
         <p className="mt-1 mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
         <HealthHelper lang={lang} />
       </article>
-      <article className="cb-panel council p-5">
+      <article id="council" className="cb-panel council p-5">
         <GlassTitle bare as="h3" text={text.councilTitle} className="text-lg font-semibold" />
         <p className="mt-1 text-sm text-[#3d5c4a]">{text.councilLead}</p>
         <ul className="council-list">

@@ -603,3 +603,17 @@ textarea.family-input { resize: vertical; }
 .family-message.is-seen, .family-message.is-added { border-left: 4px solid #16a34a; }
 .care-form label.consent-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; }
 .lg-app-dark .camp-item, .lg-app-dark .family-message, .lg-app-dark .family-latest { background: rgba(255, 255, 255, 0.08); color: #f6f3ea; }
+
+/* Home sidebar: one link per section on the page. */
+.page-tabs { margin-top: 0.6rem; padding-top: 0.6rem !important; border-top: 1px solid #1e4d3a29; }
+.page-tabs-title { padding: 0 0.6rem 0.2rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.site-nav.page-tabs a { padding: 0.4rem 0.6rem; font-size: 0.84rem; font-weight: 600; }
+.site-nav.page-tabs a.is-sub { padding-left: 1.1rem; font-size: 0.8rem; font-weight: 500; }
+.site-nav.page-tabs a.is-current { background: #1e4d3a; color: #f6f3ea !important; }
+html.lg-site-dark .site-nav.page-tabs a.is-current { background: #f6f3ea; color: #10261d !important; }
+html.lg-site-dark .page-tabs { border-color: #f6f3ea29; }
+@media (max-width: 639px) {
+  .page-tabs { margin-top: 0; padding-top: 0 !important; border-top: 0; border-left: 1px solid #1e4d3a29; }
+  .page-tabs-title { display: none; }
+  .site-nav.page-tabs a.is-sub { padding-left: 0.4rem !important; }
+}

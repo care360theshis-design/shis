@@ -172,8 +172,28 @@ const COPY = {
   },
 } as const;
 
-function NavIcon({ name }: { name: "home" | "login" | "preview" | "parent" | "staff" | "phone" | "out" }) {
+type IconName = "home" | "login" | "preview" | "parent" | "staff" | "phone" | "out" | "star" | "info" | "news" | "video" | "heart" | "drop" | "food" | "pill" | "mind" | "calendar" | "help" | "people" | "blocks" | "steps" | "lock" | "chart" | "shield" | "question";
+
+function NavIcon({ name }: { name: IconName }) {
   const props = { viewBox: "0 0 24 24", className: "nav-ico", fill: "none", stroke: "currentColor", strokeWidth: 1.8, "aria-hidden": true as const };
+  if (name === "star") return <svg {...props}><path d="m12 4 2.3 4.8 5.2.7-3.8 3.6.9 5.2L12 15.8l-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z" /></svg>;
+  if (name === "info") return <svg {...props}><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></svg>;
+  if (name === "news") return <svg {...props}><path d="M5 5h11v14H6a1 1 0 0 1-1-1z" /><path d="M16 9h3v9a1 1 0 0 1-1 1h-2M8 9h5M8 12h5M8 15h3" /></svg>;
+  if (name === "video") return <svg {...props}><rect x="3.5" y="6" width="12" height="12" rx="2" /><path d="m15.5 10.5 5-3v9l-5-3" /></svg>;
+  if (name === "heart") return <svg {...props}><path d="M12 19.5s-7-4.2-7-9.4A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.5c0 5.2-7 9.4-7 9.4z" /></svg>;
+  if (name === "drop") return <svg {...props}><path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z" /></svg>;
+  if (name === "food") return <svg {...props}><path d="M4 12h16a8 8 0 0 1-16 0z" /><path d="M9 8c0-2 1-3 3-3M14 8c.5-1.5 1.5-2 3-2" /></svg>;
+  if (name === "pill") return <svg {...props}><rect x="3.5" y="9" width="17" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="m10 9.3 4.6 6.6" /></svg>;
+  if (name === "mind") return <svg {...props}><path d="M9 20v-3.2A6 6 0 1 1 17.5 12l1.5 3h-2v2a2 2 0 0 1-2 2h-1v1" /></svg>;
+  if (name === "calendar") return <svg {...props}><rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8 3.5v4M16 3.5v4" /></svg>;
+  if (name === "help") return <svg {...props}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8v8M8 12h8" /></svg>;
+  if (name === "people") return <svg {...props}><circle cx="9" cy="9" r="2.6" /><circle cx="16.5" cy="10" r="2.1" /><path d="M4 18.5c.9-2.6 2.6-3.8 5-3.8s4.1 1.2 5 3.8M14.5 15c2.4-.4 4.2.7 5 3" /></svg>;
+  if (name === "blocks") return <svg {...props}><rect x="4" y="4" width="7" height="7" rx="1.2" /><rect x="13" y="4" width="7" height="7" rx="1.2" /><rect x="4" y="13" width="7" height="7" rx="1.2" /><rect x="13" y="13" width="7" height="7" rx="1.2" /></svg>;
+  if (name === "steps") return <svg {...props}><path d="M5 18h4v-4h4v-4h4V6h2" /></svg>;
+  if (name === "lock") return <svg {...props}><rect x="5" y="10.5" width="14" height="9.5" rx="1.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>;
+  if (name === "chart") return <svg {...props}><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4" /></svg>;
+  if (name === "shield") return <svg {...props}><path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z" /></svg>;
+  if (name === "question") return <svg {...props}><circle cx="12" cy="12" r="8" /><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 1.9-2.2 3.4M12 16.5h.01" /></svg>;
   if (name === "home") return <svg {...props}><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" /></svg>;
   if (name === "login") return <svg {...props}><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
   if (name === "preview") return <svg {...props}><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 9h8M8 13h5" /></svg>;
@@ -197,6 +217,86 @@ function shownDate(value: string) {
   return `${day}/${month}/${year}`;
 }
 
+const PAGE_TABS: { id: string; icon: IconName; en: string; hi: string }[] = [
+  { id: "welcome", icon: "star", en: "Welcome", hi: "स्वागत" },
+  { id: "about", icon: "info", en: "About the portal", hi: "पोर्टल के बारे में" },
+  { id: "whats-new", icon: "news", en: "What's new", hi: "नया क्या है" },
+  { id: "webinars", icon: "video", en: "Webinars", hi: "वेबिनार" },
+  { id: "health-corner", icon: "heart", en: "Health corner", hi: "स्वास्थ्य कोना" },
+  { id: "blood-bank", icon: "drop", en: "Blood bank", hi: "ब्लड बैंक" },
+  { id: "nutrition", icon: "food", en: "Food and nutrition", hi: "भोजन और पोषण" },
+  { id: "deworming", icon: "pill", en: "Deworming", hi: "कृमि मुक्ति" },
+  { id: "mind", icon: "mind", en: "Mental health", hi: "मानसिक स्वास्थ्य" },
+  { id: "health-camps", icon: "calendar", en: "Health camps", hi: "स्वास्थ्य शिविर" },
+  { id: "health-helper", icon: "help", en: "Before the doctor", hi: "डॉक्टर से पहले" },
+  { id: "council", icon: "people", en: "Health council", hi: "स्वास्थ्य परिषद" },
+  { id: "built-from", icon: "blocks", en: "What it's built from", hi: "किन भागों से बना" },
+  { id: "visit-steps", icon: "steps", en: "How a visit reaches home", hi: "विज़िट घर तक कैसे" },
+  { id: "how-it-works", icon: "lock", en: "How it works", hi: "कैसे काम करता है" },
+  { id: "most-seen", icon: "chart", en: "Class seen most", hi: "सबसे अधिक देखी कक्षा" },
+  { id: "records", icon: "shield", en: "How records are handled", hi: "रिकॉर्ड कैसे रखे जाते हैं" },
+  { id: "who-for", icon: "parent", en: "Who it's for", hi: "किसके लिए" },
+  { id: "faq", icon: "question", en: "Common questions", hi: "सामान्य प्रश्न" },
+];
+
+/** Marks the sidebar link of the section being read: the lowest section whose top has passed a line a third of the way down. */
+function useCurrentSection(ids: string[]) {
+  const [current, setCurrent] = useState(ids[0]);
+  useEffect(() => {
+    let frame = 0;
+    let pinnedUntil = 0;
+    const onJump = (event: Event) => {
+      // A clicked link stays lit while the page scrolls to it.
+      pinnedUntil = Date.now() + 1200;
+      setCurrent((event as CustomEvent<string>).detail);
+    };
+    const check = () => {
+      frame = 0;
+      if (Date.now() < pinnedUntil) return;
+      const main = document.querySelector(".cb-home main");
+      if (main && main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4) {
+        setCurrent(ids[ids.length - 1]);
+        return;
+      }
+      const line = window.innerHeight * 0.33;
+      let best = ids[0];
+      let bestTop = Number.NEGATIVE_INFINITY;
+      for (const id of ids) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const top = node.getBoundingClientRect().top;
+        // Two cards side by side share a top: the first one (left) keeps it.
+        if (top <= line && top > bestTop + 1) {
+          best = id;
+          bestTop = top;
+        }
+      }
+      setCurrent(best);
+    };
+    const onScroll = () => {
+      // While the page glides to a clicked section, keep that link lit.
+      if (Date.now() < pinnedUntil) {
+        pinnedUntil = Date.now() + 300;
+        return;
+      }
+      if (!frame) frame = window.requestAnimationFrame(check);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("shis-jump", onJump);
+    check();
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("shis-jump", onJump);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [ids]);
+  return current;
+}
+
+const TAB_IDS = PAGE_TABS.map((tab) => tab.id);
+
 function jumpTo(id: string) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -211,6 +311,7 @@ function jumpLink(id: string) {
   return (event: { preventDefault: () => void }) => {
     event.preventDefault();
     history.replaceState(null, "", `#${id}`);
+    window.dispatchEvent(new CustomEvent("shis-jump", { detail: id }));
     jumpTo(id);
   };
 }
@@ -252,7 +353,7 @@ function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mos
       .catch(() => setTop(null));
   }, []);
   return (
-    <section className="cb-panel p-5">
+    <section id="most-seen" className="cb-panel p-5">
       <GlassTitle bare text={text.mostTitle} className="font-display text-2xl" />
       <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{text.mostBody}</p>
       {!top ? <p className="mt-3 text-sm">{text.mostNone}</p> : (
@@ -308,6 +409,11 @@ export function HomePage() {
   };
 
   const text = COPY[lang];
+  const current = useCurrentSection(TAB_IDS);
+  useEffect(() => {
+    // Keep the highlighted link visible in a long sidebar or the phone bar.
+    document.querySelector(".page-tabs a.is-current")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current]);
 
   return (
     <div className="cb-home flex h-full min-h-0 flex-row overflow-hidden text-[#1c3b2e]">
@@ -325,11 +431,24 @@ export function HomePage() {
             <Link to="/login" className="nav-dup"><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
-          <a href="#whats-new" className="nav-dup" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
-          <a href="#webinars" onClick={jumpLink("webinars")}><NavIcon name="preview" />{text.navWebinars}</a>
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
           <PrefsMenu />
+        </nav>
+        <nav className="site-nav page-tabs" aria-label={lang === "hi" ? "इस पेज पर" : "On this page"}>
+          <p className="page-tabs-title">{lang === "hi" ? "इस पेज पर" : "On this page"}</p>
+          {PAGE_TABS.map((tab) => (
+            <a
+              key={tab.id}
+              href={`#${tab.id}`}
+              onClick={jumpLink(tab.id)}
+              className={`${current === tab.id ? "is-current" : ""}${["blood-bank", "nutrition", "deworming", "mind", "health-camps", "health-helper", "council"].includes(tab.id) ? " is-sub" : ""}`}
+              aria-current={current === tab.id ? "location" : undefined}
+            >
+              <NavIcon name={tab.icon} />
+              {tab[lang]}
+            </a>
+          ))}
         </nav>
         <button type="button" className="site-nav-contact" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
           <NavIcon name="phone" />
@@ -388,7 +507,7 @@ export function HomePage() {
       </header>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
         <div className="mx-auto grid max-w-5xl gap-8 pb-10">
-          <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <section id="welcome" className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="cb-panel p-6 sm:p-8">
               <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">BAL BHARATI PUBLIC SCHOOL</p>
               <div className="cb-live mt-3" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
@@ -416,7 +535,7 @@ export function HomePage() {
             <GlassPhoto />
           </section>
 
-          <section className="cb-panel p-6 sm:p-8">
+          <section id="about" className="cb-panel p-6 sm:p-8">
             <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">{text.aboutKicker}</p>
             <div className="cb-live mt-2" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
               <h2 className="font-display max-w-3xl text-3xl leading-tight">
@@ -435,7 +554,7 @@ export function HomePage() {
 
           <HealthCorner lang={lang} />
 
-          <section>
+          <section id="built-from">
             <GlassTitle text={text.blocksTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {text.blocks.map(([title, line]) => (
@@ -447,7 +566,7 @@ export function HomePage() {
             </div>
           </section>
 
-          <section>
+          <section id="visit-steps">
             <GlassTitle text={text.stepsTitle} className="font-display text-2xl" />
             <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {text.steps.map(([title, line], index) => (
@@ -460,7 +579,7 @@ export function HomePage() {
             </ol>
           </section>
 
-          <section className="grid gap-3 lg:grid-cols-2">
+          <section id="how-it-works" className="grid gap-3 lg:grid-cols-2">
             <article className="cb-panel p-5">
               <GlassTitle bare text={text.openTitle} className="text-lg font-semibold" />
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
@@ -477,7 +596,7 @@ export function HomePage() {
 
           <ClassBoard text={text} />
 
-          <section>
+          <section id="records">
             <GlassTitle text={text.principlesTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {text.principles.map(([title, line]) => (
@@ -489,7 +608,7 @@ export function HomePage() {
             </div>
           </section>
 
-          <section className="grid gap-2 sm:grid-cols-3">
+          <section id="who-for" className="grid gap-2 sm:grid-cols-3">
             {text.audiences.map(([title, line, role]) => (
               <Link key={title} to="/login" search={{ role }} className="cb-panel cb-pop p-4 text-left">
                 <span className="block text-sm font-semibold">{title}</span>
@@ -498,7 +617,7 @@ export function HomePage() {
             ))}
           </section>
 
-          <section>
+          <section id="faq">
             <GlassTitle text={text.faqTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-2">
               {text.faqs.map(([q, a]) => (
