@@ -314,8 +314,6 @@ export function HomePage() {
       <header className="site-nav-bar">
         <div className="site-nav-brand">
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
-          <img src="/care360-logo.png" alt="Care360" />
-          <span>SHIS</span>
         </div>
         <nav className="site-nav" aria-label="Site">
           <Link to="/" className="nav-dup"><NavIcon name="home" />{text.navHome}</Link>
@@ -327,7 +325,7 @@ export function HomePage() {
             <Link to="/login" className="nav-dup"><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
-          <a href="#whats-new" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
+          <a href="#whats-new" className="nav-dup" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
           <a href="#webinars" onClick={jumpLink("webinars")}><NavIcon name="preview" />{text.navWebinars}</a>
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
@@ -378,7 +376,7 @@ export function HomePage() {
         </Link>
         <nav className="home-topbar-actions" aria-label="Quick links">
           <Link to="/"><NavIcon name="home" />{text.navHome}</Link>
-          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
+          <a href="#whats-new" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="home-topbar-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
