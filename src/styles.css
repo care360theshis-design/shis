@@ -300,3 +300,30 @@ html .faq-item>summary{list-style:none;display:flex;align-items:center;justify-c
 .faq-item>p{margin:0;padding:0 1.25rem 1rem;font-size:.9rem;line-height:1.6;color:#3d5c4a;animation:faq-in .3s ease-in-out}
 html.lg-site-dark .faq-item>p{color:var(--d-mute)}
 @keyframes faq-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* Portal preview: its own Appearance choice turns the sample dark or light */
+.guide-frame{border-radius:1.6rem;transition:background-color .35s ease-in-out,color .35s ease-in-out}
+.guide-dark{--d-bg:#0e1319;--d-panel:#161d26;--d-raise:#1d2733;--d-line:#ffffff1c;--d-text:#eef2f6;--d-mute:#9fb0c0;background:var(--d-bg);color:var(--d-text)}
+.guide-dark .lg-glass{background:#161d26e6!important;color:var(--d-text)!important;border-color:var(--d-line)!important;box-shadow:0 14px 34px #00000059!important}
+.guide-dark :is(.bg-white,.bg-\[\#f6f3ea\],.bg-slate-50,.bg-sky-100,.bg-amber-50){background:var(--d-raise)!important;color:var(--d-text)!important}
+.guide-dark :is(.text-\[\#1e4d3a\],.text-\[\#16382c\],.text-\[\#12211c\],.text-\[\#3d5c4a\],.text-slate-400,.text-slate-500,.text-slate-600){color:var(--d-text)!important}
+.guide-dark :is(.text-sky-700,.text-amber-700){color:#7dd3fc!important}
+.guide-dark .text-amber-700{color:#fcd34d!important}
+.guide-dark :is(.border-slate-200,.border-slate-100,.border-\[\#1e4d3a\]\/20,.border-\[\#1e4d3a\]\/30){border-color:var(--d-line)!important}
+.guide-dark .bg-\[\#1e4d3a\]{background:linear-gradient(135deg,#0f766e,#0e7490)!important;color:#fff!important}
+.guide-dark .bg-rose-50{background:#3b1520!important;color:#fda4af!important}
+.guide-dark .bg-emerald-50{background:#0f2e28!important;color:#5eead4!important}
+.guide-dark .border-rose-300{border-color:#fb718566!important}
+.guide-dark .size-20.bg-white{background:var(--d-panel)!important}
+.guide-dark :is(input,select,textarea){background:var(--d-raise)!important;color:var(--d-text)!important;border-color:var(--d-line)!important}
+.guide-dark :is(input,textarea)::placeholder{color:var(--d-mute)!important}
+.guide-dark .shis-rail .text-\[\#1e4d3a\]{color:var(--d-text)!important}
+html .guide-dark :is(input,select,textarea){background:var(--d-raise)!important;color:var(--d-text)!important;border-color:var(--d-line)!important}
+/* Light preview while the site itself is dark */
+html.lg-site-dark .guide-light{background:#f3efe6;color:#12211c;--d-text:#12211c}
+html.lg-site-dark .guide-light .lg-glass{background:#fffcf7e6!important;color:#12211c!important;border-color:#ffffffb3!important;box-shadow:0 10px 26px #1c3b2e1f!important}
+html.lg-site-dark .guide-light :is(p,span,label,summary,h1,h2,button:not(.bg-\[\#1e4d3a\])){color:#12211c!important}
+html.lg-site-dark .guide-light :is(.bg-\[\#1e4d3a\],.bg-\[\#1e4d3a\] *,header.bg-\[\#1e4d3a\] *){color:#fff!important}
+html.lg-site-dark .guide-light :is(.bg-emerald-500,.bg-rose-500){color:#fff!important}
+html .guide-dark .shis-rail :is(.prefs-menu summary,a,button:not(.bg-\[\#1e4d3a\])){color:var(--d-text)!important}
+html .guide-dark .shis-rail .prefs-menu summary{background:var(--d-raise)!important;border-color:var(--d-line)!important}

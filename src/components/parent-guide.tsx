@@ -23,6 +23,43 @@ const NOTES = [
   "Preview • customise. On this record the control is a gear and an arrow at the bottom of the side list, above Home. The arrow opens Appearance and Language as two separate lists. The chosen option has a border. Dark keeps the cards dark and the writing light. Hindi covers the pages, including Sign out. On Home and Login the same gear sits at the bottom left. Home returns to the front page. Sign out asks you to confirm, then closes this record on this phone.",
 ];
 
+const HI: Record<string, string> = {
+  Login: "लॉग इन",
+  "My child": "मेरा बच्चा",
+  Logs: "रिकॉर्ड",
+  Class: "कक्षा",
+  Feedback: "राय",
+  Customise: "अनुकूलित करें",
+  Home: "होम",
+  "Sign out": "बाहर निकलें",
+  ID: "आईडी",
+  Password: "पासवर्ड",
+  "Log in": "लॉग इन करें",
+  "That ID or password is not correct.": "आईडी या पासवर्ड सही नहीं है।",
+  "Try abc and abc.": "आज़माने के लिए abc और abc लिखें।",
+  "Appearance and language": "रूप और भाषा",
+  Appearance: "रूप",
+  Language: "भाषा",
+  Light: "हल्का",
+  Dark: "गहरा",
+  "How easy was this?": "यह कितना आसान था?",
+  "1 is hard, 5 is easy. A comment is optional.": "1 कठिन है, 5 आसान है। टिप्पणी वैकल्पिक है।",
+  "What was hard, or what should change?": "क्या कठिन था, या क्या बदलना चाहिए?",
+  "Send feedback": "राय भेजें",
+  "Send reply": "जवाब भेजें",
+  "Thank you. This sample does not save anything.": "धन्यवाद। यह नमूना कुछ भी सेव नहीं करता।",
+  "This only changes the preview. Use Customise in the side list for the whole site.": "यह केवल पूर्वावलोकन बदलता है। पूरी साइट के लिए साइड सूची में अनुकूलित करें चुनें।",
+  "The medical room has asked you to check 1 visit.": "मेडिकल रूम ने आपसे 1 विज़िट देखने को कहा है।",
+  "Why this colour": "यह रंग क्यों",
+  "No unusual rise for this class.": "इस कक्षा में कोई असामान्य बढ़त नहीं।",
+  Normal: "सामान्य",
+  Review: "दोबारा देखें",
+  Higher: "अधिक",
+  Seen: "देखा",
+  "Contacted school": "स्कूल से संपर्क किया",
+  Call: "कॉल करें",
+};
+
 function Gear() {
   return (
     <span className="flex items-center gap-1">
@@ -44,6 +81,15 @@ export function ParentGuide() {
   const [confirmOut, setConfirmOut] = useState(false);
   const [dark, setDark] = useState(false);
   const [help, setHelp] = useState(false);
+  const [previewDark, setPreviewDark] = useState<boolean | null>(null);
+  const [hindi, setHindi] = useState(false);
+  const [loginId, setLoginId] = useState("");
+  const [loginPw, setLoginPw] = useState("");
+  const [loginWrong, setLoginWrong] = useState(false);
+  const [replySent, setReplySent] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const t = (words: string) => (hindi ? HI[words] ?? words : words);
+  const pd = previewDark ?? dark;
 
   useEffect(() => {
     const sync = () => setDark(document.documentElement.classList.contains("lg-site-dark"));
@@ -53,21 +99,37 @@ export function ParentGuide() {
   }, []);
 
   return (
-    <div className={`lg-app flex h-full min-h-0 flex-col overflow-hidden ${dark ? "lg-app-dark text-[#f6f3ea]" : ""}`}>
+    <div className={`lg-app flex h-full min-h-0 flex-col overflow-hidden ${dark ? "text-[#f6f3ea]" : ""}`}>
       <h1 className={`px-4 pt-3 text-center font-display text-2xl font-medium underline sm:text-3xl ${dark ? "text-[#f6f3ea]" : "text-[#1e4d3a]"}`}>PORTAL PREVIEW</h1>
-      <div className="flex min-h-0 flex-1 gap-2 p-2">
+      <div className={`guide-frame flex min-h-0 flex-1 gap-2 p-2 ${pd ? "guide-dark" : "guide-light"}`}>
         <div className="order-2 flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">
             {step === 0 ? (
               <div className="grid gap-3">
-                <section className="lg-glass grid gap-3 rounded-[1.75rem] p-4">
-                  <p className="text-sm font-semibold">ID</p>
-                  <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#12211c]">abc</p>
-                  <p className="text-sm font-semibold">Password</p>
-                  <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#12211c]">••••</p>
-                  <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">That ID or password is not correct.</p>
-                  <p className="rounded-full bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">Log in</p>
-                </section>
+                <form
+                  className="lg-glass grid gap-3 rounded-[1.75rem] p-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (loginId.trim().toLowerCase() === "abc" && loginPw === "abc") {
+                      setLoginWrong(false);
+                      setStep(1);
+                    } else {
+                      setLoginWrong(true);
+                    }
+                  }}
+                >
+                  <label className="grid gap-1 text-sm font-semibold">
+                    {t("ID")}
+                    <input value={loginId} onChange={(event) => { setLoginId(event.target.value); setLoginWrong(false); }} className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm font-normal text-[#12211c]" placeholder="abc" autoComplete="off" />
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold">
+                    {t("Password")}
+                    <input type="password" value={loginPw} onChange={(event) => { setLoginPw(event.target.value); setLoginWrong(false); }} className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm font-normal text-[#12211c]" placeholder="abc" autoComplete="off" />
+                  </label>
+                  {loginWrong ? <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">{t("That ID or password is not correct.")}</p> : null}
+                  <button type="submit" className="rounded-full bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">{t("Log in")}</button>
+                  <p className="text-xs opacity-75">{t("Try abc and abc.")}</p>
+                </form>
               </div>
             ) : null}
 
@@ -115,7 +177,7 @@ export function ParentGuide() {
                     <p className="text-sm text-white/90">Class 9A · abc</p>
                   </header>
                   <div className="grid gap-2 p-3">
-                    <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">The medical room has asked you to check 1 visit.</p>
+                    <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{t("The medical room has asked you to check 1 visit.")}</p>
                     <details open className="group rounded-2xl border border-rose-300 bg-white">
                       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
                         <span className="text-lg text-[#1e4d3a] transition group-open:rotate-90">▸</span>
@@ -137,14 +199,15 @@ export function ParentGuide() {
                               key={label}
                               type="button"
                               className={`rounded-xl py-2 text-xs font-bold ${reply === label ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}
-                              onClick={() => setReply(label)}
+                              onClick={() => { setReply(label); setReplySent(false); }}
                             >
-                              {label}
+                              {t(label)}
                             </button>
                           ))}
                         </div>
                         <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#3d5c4a]">You may write a reply if you wish, for example if you are unavailable.</p>
-                        <p className="rounded-xl bg-[#1e4d3a] py-2 text-center text-xs font-bold text-white">Send reply</p>
+                        <button type="button" onClick={() => setReplySent(true)} className="rounded-xl bg-[#1e4d3a] py-2 text-center text-xs font-bold text-white">{t("Send reply")}</button>
+                        {replySent ? <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">✓ {t(reply)} · {t("Thank you. This sample does not save anything.")}</p> : null}
                       </div>
                     </details>
                     <details className="group rounded-2xl border border-slate-200 bg-white">
@@ -181,19 +244,19 @@ export function ParentGuide() {
                         </span>
                       </div>
                     </div>
-                    <p className="text-center text-xl font-bold text-emerald-600">Normal</p>
+                    <p className="text-center text-xl font-bold text-emerald-600">{t("Normal")}</p>
                     <p className="text-center text-sm">2 of 25 students logged a symptom.</p>
                     <div className="h-3 overflow-hidden rounded-full bg-slate-200">
                       <div className="h-full w-[8%] rounded-full bg-emerald-500" />
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold text-white">
-                      <p className="rounded-xl bg-emerald-500 py-2">Normal</p>
-                      <p className="rounded-xl bg-amber-400 py-2 text-amber-950">Review</p>
-                      <p className="rounded-xl bg-rose-500 py-2">Higher</p>
+                      <p className="rounded-xl bg-emerald-500 py-2">{t("Normal")}</p>
+                      <p className="rounded-xl bg-amber-400 py-2 text-amber-950">{t("Review")}</p>
+                      <p className="rounded-xl bg-rose-500 py-2">{t("Higher")}</p>
                     </div>
                     <details className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                      <summary className="cursor-pointer font-semibold">Why this colour</summary>
-                      <p className="mt-2">No unusual rise for this class.</p>
+                      <summary className="cursor-pointer font-semibold">{t("Why this colour")}</summary>
+                      <p className="mt-2">{t("No unusual rise for this class.")}</p>
                     </details>
                   </div>
                 </section>
@@ -208,22 +271,23 @@ export function ParentGuide() {
                     <p className="text-sm text-white/90">Class 9A · abc</p>
                   </header>
                   <div className="grid gap-3 p-4">
-                    <p className="text-sm font-semibold text-[#1e4d3a]">How easy was this?</p>
+                    <p className="text-sm font-semibold text-[#1e4d3a]">{t("How easy was this?")}</p>
                     <div className="grid grid-cols-5 gap-2">
                       {[1, 2, 3, 4, 5].map((item) => (
                         <button
                           key={item}
                           type="button"
                           className={`rounded-xl py-2 text-sm font-semibold ${score === item ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}
-                          onClick={() => setScore(item)}
+                          onClick={() => { setScore(item); setFeedbackSent(false); }}
                         >
                           {item}
                         </button>
                       ))}
                     </div>
-                    <p className="text-xs text-[#1e4d3a]">1 is hard, 5 is easy. A comment is optional.</p>
-                    <p className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-slate-400">What was hard, or what should change?</p>
-                    <p className="rounded-xl bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">Send feedback</p>
+                    <p className="text-xs text-[#1e4d3a]">{t("1 is hard, 5 is easy. A comment is optional.")}</p>
+                    <textarea rows={3} onChange={() => setFeedbackSent(false)} className="rounded-xl border border-[#1e4d3a]/20 bg-[#f6f3ea] px-3 py-2 text-sm text-[#12211c]" placeholder={t("What was hard, or what should change?")} />
+                    {feedbackSent ? <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">✓ {t("Thank you. This sample does not save anything.")}</p> : null}
+                    <button type="button" onClick={() => setFeedbackSent(true)} className="rounded-xl bg-[#1e4d3a] py-2 text-center text-sm font-semibold text-white">{t("Send feedback")}</button>
                   </div>
                 </section>
               </div>
@@ -232,21 +296,22 @@ export function ParentGuide() {
             {step === 5 ? (
               <div className="grid gap-3">
                 <section className="lg-glass grid gap-3 rounded-[1.75rem] p-4">
-                  <p className="flex items-center gap-2 text-sm font-semibold"><Gear /> Appearance and language</p>
+                  <p className="flex items-center gap-2 text-sm font-semibold"><Gear /> {t("Appearance and language")}</p>
                   <label className="grid gap-1 text-sm font-semibold">
-                    Appearance
-                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" defaultValue="dark">
-                      <option>Light</option>
-                      <option>Dark</option>
+                    {t("Appearance")}
+                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" value={pd ? "dark" : "light"} onChange={(event) => setPreviewDark(event.target.value === "dark")}>
+                      <option value="light">{t("Light")}</option>
+                      <option value="dark">{t("Dark")}</option>
                     </select>
                   </label>
                   <label className="grid gap-1 text-sm font-semibold">
-                    Language
-                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" defaultValue="en">
+                    {t("Language")}
+                    <select className="rounded-lg border border-[#1e4d3a]/30 bg-white px-2 py-1.5 text-sm text-[#12211c]" value={hindi ? "hi" : "en"} onChange={(event) => setHindi(event.target.value === "hi")}>
                       <option value="en">English</option>
                       <option value="hi">हिन्दी</option>
                     </select>
                   </label>
+                  <p className="text-xs opacity-75">{t("This only changes the preview. Use Customise in the side list for the whole site.")}</p>
                 </section>
               </div>
             ) : null}
@@ -260,10 +325,11 @@ export function ParentGuide() {
                 key={item.id}
                 type="button"
                 onClick={() => setStep(index)}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${step === index ? "bg-[#1e4d3a] text-[#f6f3ea]" : dark ? "text-[#f6f3ea]" : "text-[#16382c]"}`}
+                aria-label={t(item.label)}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${step === index ? "bg-[#1e4d3a] text-[#f6f3ea]" : pd ? "text-[#f6f3ea]" : "text-[#16382c]"}`}
               >
                 {item.id === "customise" ? <Gear /> : item.id === "login" ? null : <TabGlyph name={item.id} />}
-                {item.id === "customise" ? null : <span className="shis-rail-label">{item.label}</span>}
+                {item.id === "customise" ? null : <span className="shis-rail-label">{t(item.label)}</span>}
               </button>
             ))}
           </nav>
@@ -271,11 +337,11 @@ export function ParentGuide() {
             <PrefsMenu />
             <Link to="/" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#16382c]">
               <TabGlyph name="home" />
-              <span className="shis-rail-label">Home</span>
+              <span className="shis-rail-label">{t("Home")}</span>
             </Link>
             <button type="button" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#16382c]">
               <TabGlyph name="out" />
-              <span className="shis-rail-label">Sign out</span>
+              <span className="shis-rail-label">{t("Sign out")}</span>
             </button>
           </div>
         </aside>
