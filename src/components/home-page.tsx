@@ -306,7 +306,9 @@ function UpdateColumn({ id, title, empty, view, items, gallery, hi = false }: { 
           {listed.slice(0, cut).map((item) => (
             <li key={`${item.date}-${item.title}`} className="py-3">
               {item.image ? (
-                item.imageShape === "tall"
+                item.imageShape === "photo"
+                  ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[4/3] w-full max-w-md rounded-xl object-cover object-top" />
+                  : item.imageShape === "tall"
                   ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 w-full max-w-[16rem] rounded-xl" />
                   : <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[16/9] w-full rounded-xl object-cover" />
               ) : null}

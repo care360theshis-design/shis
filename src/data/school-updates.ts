@@ -6,7 +6,7 @@ export type SchoolUpdate = {
   image?: string;
   imageAlt?: string;
   /** "tall" for a poster: shown whole instead of cropped to a wide strip. */
-  imageShape?: "wide" | "tall";
+  imageShape?: "wide" | "tall" | "photo";
 };
 
 export type GalleryImage = { src: string; alt: string };
@@ -18,6 +18,9 @@ export const whatsNew: SchoolUpdate[] = [
     title: "HPV vaccine: a note for parents of girls",
     note: "Following Delhi Directorate of Education and Health Department guidance, the school is helping families learn about the HPV vaccine, which protects against the infections that cause cervical cancer. It is recommended by the WHO and CDC, and there is no evidence that it affects fertility. Girls aged 9–14 (about Classes IV–IX) generally need 2 doses; girls aged 15–18 (about Classes X–XII) generally need 3. The vaccine is free at government health centres, dispensaries and hospitals. Please ask your nearest government health centre or family doctor about the right schedule. A short video by a medical expert answers common questions.",
     href: "https://youtube.com/shorts/VgP17MQKOEg?si=D6KDZt7CV5ll1flk",
+    image: "/hpv-family.jpg",
+    imageAlt: "A smiling girl sitting between her mother and father",
+    imageShape: "photo",
   },
   {
     date: "2026-11-19",
@@ -87,6 +90,13 @@ export const whatsNew: SchoolUpdate[] = [
 
 export const webinars: SchoolUpdate[] = [
   {
+    date: "",
+    title: "Gut Health: Key to a Healthy Life",
+    note: "A talk for students in the school library on gut health and why it matters for a healthy life. Each student was given a probiotic drink afterwards.",
+    image: "/gut-health-talk.jpg",
+    imageAlt: "Students in the library watching a talk titled Gut Health: Key to a Healthy Life",
+  },
+  {
     date: "2026-09-19",
     title: "Cancer Awareness on Wheels — screening at school",
     note: "Saturday, 10 AM to 1 PM at BBPS Pitampura. Rajiv Gandhi Cancer Institute and Research Centre with the BBPS Pitampura Alumni Association: mammography, Pap smear, oral and ENT checks, blood pressure and blood sugar.",
@@ -115,5 +125,6 @@ export const webinars: SchoolUpdate[] = [
 export const webinarGallery: GalleryImage[] = [
   { src: "/blood-drive-van.jpg", alt: "Student volunteers beside the Rotary mobile blood donation van, 1 August 2026" },
   { src: "/blood-drive-certificate.jpg", alt: "The school receives a certificate of appreciation at the blood donation drive" },
+  { src: "/gut-health-snack.jpg", alt: "Students collect a probiotic drink after the Gut Health talk" },
   { src: "/blood-drive-donor.jpg", alt: "A donor giving blood inside the mobile blood donation van" },
 ];

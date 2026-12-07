@@ -210,6 +210,19 @@ const BLOOD_DRIVE = {
   ],
 };
 
+const GUT_TALK = {
+  kicker: { en: "At our school", hi: "हमारे स्कूल में" },
+  title: { en: "Gut Health: Key to a Healthy Life", hi: "पेट की सेहत: स्वस्थ जीवन की कुंजी" },
+  lead: {
+    en: "A talk for students in the school library on gut health and why it matters for a healthy life. Each student was given a probiotic drink afterwards.",
+    hi: "स्कूल पुस्तकालय में छात्रों के लिए पेट की सेहत और स्वस्थ जीवन में उसकी भूमिका पर एक वार्ता। बाद में हर छात्र को प्रोबायोटिक पेय दिया गया।",
+  },
+  photos: [
+    { src: "/gut-health-talk.jpg", alt: "Students watching the Gut Health talk in the library" },
+    { src: "/gut-health-snack.jpg", alt: "Students collect a probiotic drink after the talk" },
+  ],
+};
+
 const CANCER_BUS = {
   kicker: { en: "Screening at school", hi: "स्कूल में जाँच" },
   title: { en: "Cancer Awareness on Wheels · 19 September 2026", hi: "कैंसर जागरूकता ऑन व्हील्स · 19 सितंबर 2026" },
@@ -268,7 +281,12 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
   ) : null;
 
   const tool =
-    menu.id === "nutrition" ? <BmiPie lang={lang} />
+    menu.id === "nutrition" ? (
+      <>
+        <BmiPie lang={lang} />
+        <SchoolPhotos lang={lang} {...GUT_TALK} />
+      </>
+    )
     : menu.id === "mind" ? <CounselBookingCard lang={lang} />
     : menu.id === "camps" ? (
       <>
