@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { GlassTitle } from "@/components/live-line";
 import { useEffect, useState } from "react";
 import { HealthHelper } from "@/components/care-panel";
 import { loadPublicCamps } from "@/lib/shis/desk";
@@ -182,17 +181,17 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
 
   return (
     <section className="grid gap-4">
-      <div>
-        <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a] uppercase">{text.title}</p>
-        <div className="mt-2 flex items-center gap-3">
-          <span className="corner-icon" aria-hidden="true">{menu.icon}</span>
-          <GlassTitle text={topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]} className="font-display text-3xl" />
+      <div className="tone-banner tone-hero" data-tone="health">
+        <span className="tone-blob tone-blob-lg" aria-hidden="true">{menu.icon}</span>
+        <div className="min-w-0">
+          <p className="warm-label tone-kicker">{text.title}</p>
+          <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">{topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]}</h1>
+          <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
         </div>
-        <p className="mt-3 text-sm text-[#3d5c4a]">{text.intro}</p>
       </div>
 
       {topic ? (
-        <article className="cb-panel corner-card p-6">
+        <article className="cb-panel corner-card tone-article p-6" data-tone="health">
           <p className="text-base leading-relaxed text-[#24332d]">{topic.lead}</p>
           {topic.groups.map(([heading, lines], groupIndex) => (
             <div key={heading}>

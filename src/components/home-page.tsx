@@ -22,6 +22,15 @@ const COPY = {
     guide: "Portal preview",
     privacy: "Secure school portal. Only authorised users can see student health data.",
     aboutKicker: "About the portal",
+    flowTitle: "How a visit reaches you",
+    flow: [
+      ["🩺", "Your child visits the medical room", "The school nurse checks them and writes down what happened."],
+      ["✅", "A person checks the notice", "Nothing is sent until someone in the medical room approves it."],
+      ["📱", "It reaches your phone", "Read the visit, reply, or call the school. All in one place."],
+    ],
+    chips: [["🔒", "Private by default"], ["✋", "Approved before it is sent"], ["🗣️", "English and हिन्दी"]],
+    hubTitle: "Explore the portal",
+    pages: "pages",
     aboutTitle: "Read how school health works here, before you sign in.",
     aboutBody: "SHIS is the School Health Intelligence System from Care360 for Bal Bharati Public School. This page is public. A child’s name, photograph, visits, and telephone number stay behind a sign-in.",
     blocksTitle: "What the portal is built from",
@@ -103,6 +112,15 @@ const COPY = {
     guide: "पोर्टल पूर्वावलोकन",
     privacy: "सुरक्षित स्कूल पोर्टल। केवल अधिकृत व्यक्ति छात्र का स्वास्थ्य डेटा देख सकते हैं।",
     aboutKicker: "पोर्टल के बारे में",
+    flowTitle: "विज़िट की खबर आप तक कैसे पहुँचती है",
+    flow: [
+      ["🩺", "बच्चा मेडिकल रूम जाता है", "स्कूल नर्स जाँच करती है और जो हुआ उसे लिखती है।"],
+      ["✅", "एक व्यक्ति सूचना जाँचता है", "मेडिकल रूम की स्वीकृति के बिना कुछ नहीं भेजा जाता।"],
+      ["📱", "सूचना आपके फ़ोन पर", "विज़िट पढ़ें, जवाब दें या स्कूल को फ़ोन करें। सब एक जगह।"],
+    ],
+    chips: [["🔒", "शुरू से निजी"], ["✋", "भेजने से पहले स्वीकृत"], ["🗣️", "English और हिन्दी"]],
+    hubTitle: "पोर्टल देखें",
+    pages: "पृष्ठ",
     aboutTitle: "प्रवेश से पहले पढ़ें कि स्कूल स्वास्थ्य यहाँ कैसे काम करता है।",
     aboutBody: "SHIS, Care360 का स्कूल स्वास्थ्य इंटेलिजेंस सिस्टम है, बाल भारती पब्लिक स्कूल के लिए। यह पृष्ठ सार्वजनिक है। बच्चे का नाम, फ़ोटो, विज़िट और फ़ोन नंबर प्रवेश के बाद ही खुलते हैं।",
     blocksTitle: "यह पोर्टल किन भागों से बना है",
@@ -517,7 +535,7 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
                 setOpenGroup((now) => (open ? entry.id : now === entry.id ? null : now));
               }}
             >
-              <summary className={group === entry.id ? "is-in" : ""}>
+              <summary className={group === entry.id ? "is-in" : ""} data-tone={entry.id}>
                 <NavIcon name={entry.icon} />
                 <span>{entry[lang]}</span>
                 <span className="health-menu-caret" aria-hidden="true">▾</span>
@@ -593,16 +611,19 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
                 <span aria-hidden="true">›</span>
                 <span>{page[lang]}</span>
               </nav>
-              <div className="page-tabs-row" role="tablist" aria-label={page[lang]}>
+              <div className="page-tabs-row" role="tablist" aria-label={page[lang]} data-tone={page.id}>
                 {page.items.map((sub) => itemLink(page.id, sub, "page-tab"))}
               </div>
               {page.id === "health" ? (
                 <HealthTopicPage lang={lang} id={item.id} />
               ) : (
                 <section className="grid gap-4">
-                  <div className="flex items-center gap-3">
-                    <span className="corner-icon text-[#1e4d3a]" aria-hidden="true"><NavIcon name={item.icon} /></span>
-                    <GlassTitle text={item[lang]} className="font-display text-3xl" />
+                  <div className="tone-banner tone-hero" data-tone={page.id}>
+                    <span className="tone-blob tone-blob-lg" aria-hidden="true"><NavIcon name={item.icon} /></span>
+                    <div className="min-w-0">
+                      <p className="warm-label tone-kicker">{page[lang]}</p>
+                      <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">{item[lang]}</h1>
+                    </div>
                   </div>
                   {section(item.id)}
                 </section>
@@ -614,14 +635,17 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
             </>
           ) : (
             <>
-          <section id="welcome" className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="cb-panel p-6 sm:p-8">
-              <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">BAL BHARATI PUBLIC SCHOOL</p>
-              <div className="cb-live mt-3" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
-                <h1 className="font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+          <section id="welcome" className="warm-hero">
+            <span className="warm-dot warm-dot-a" aria-hidden="true" />
+            <span className="warm-dot warm-dot-b" aria-hidden="true" />
+            <div className="warm-hero-text">
+              <p className="warm-kicker"><span aria-hidden="true">🏫</span> BAL BHARATI PUBLIC SCHOOL</p>
+              <div className="cb-live mt-4" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
+                <h1 className="font-display text-4xl leading-[1.05] tracking-tight sm:text-[3.4rem]">
                   <LiveLine text={text.title} />
                 </h1>
-                <p className="mt-4 text-base leading-relaxed text-[#24332d] sm:text-lg">
+                <svg className="warm-squiggle" viewBox="0 0 220 16" aria-hidden="true"><path d="M3 11c22-8 40-8 58-2s34 7 52 0 38-8 56-1 28 6 48-1" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
+                <p className="mt-3 max-w-xl text-base leading-relaxed text-[#24332d] sm:text-lg">
                   <LiveLine text={text.welcome} />
                 </p>
               </div>
@@ -637,34 +661,52 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
                 <DemoDeskButton className="home-demo-link" />
                 <Link to="/safety" className="home-demo-link">{text.safetyLink}</Link>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-[#3d5c4a]">{text.privacy}</p>
+              <ul className="warm-chips" aria-label={text.privacy}>
+                {text.chips.map(([icon, label]) => (
+                  <li key={label}><span aria-hidden="true">{icon}</span>{label}</li>
+                ))}
+              </ul>
             </div>
-            <GlassPhoto />
+            <SchoolScene />
           </section>
 
-          <section id="about" className="cb-panel p-6 sm:p-8">
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">{text.aboutKicker}</p>
-            <div className="cb-live mt-2" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
-              <h2 className="font-display max-w-3xl text-3xl leading-tight">
-                <LiveLine text={text.aboutTitle} />
-              </h2>
-              <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#24332d]">
-                <LiveLine text={text.aboutBody} />
-              </p>
+          <section id="about" className="warm-steps">
+            <div>
+              <p className="warm-label">{text.aboutKicker}</p>
+              <h2 className="font-display mt-1 text-3xl leading-tight">{text.flowTitle}</h2>
+              <p className="mt-2 max-w-3xl text-[0.95rem] leading-relaxed text-[#3d5c4a]">{text.aboutBody}</p>
             </div>
+            <ol className="warm-step-row">
+              {text.flow.map(([icon, title, line], at) => (
+                <li key={title} className="warm-step" data-tone={["health", "updates", "about"][at]}>
+                  <span className="warm-step-num" aria-hidden="true">{at + 1}</span>
+                  <span className="warm-step-icon" aria-hidden="true">{icon}</span>
+                  <p className="font-semibold">{title}</p>
+                  <p className="mt-1 text-sm text-[#3d5c4a]">{line}</p>
+                </li>
+              ))}
+            </ol>
           </section>
 
-          <section className="grid gap-3 lg:grid-cols-3">
-            {GROUPS.map((entry) => (
-              <article key={entry.id} className="cb-panel hub-card p-5">
-                <div className="flex items-center gap-3">
-                  <span className="corner-icon text-[#1e4d3a]" aria-hidden="true"><NavIcon name={entry.icon} /></span>
-                  <GlassTitle bare as="h2" text={entry[lang]} className="text-xl font-semibold" />
-                </div>
-                <p className="mt-2 text-sm text-[#3d5c4a]">{entry.lead[lang]}</p>
-                <div className="hub-links">{entry.items.map((sub) => itemLink(entry.id, sub, "hub-link"))}</div>
-              </article>
-            ))}
+          <section className="grid gap-4">
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="font-display text-3xl">{text.hubTitle}</h2>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {GROUPS.map((entry) => (
+                <article key={entry.id} className="tone-card" data-tone={entry.id}>
+                  <div className="tone-card-head">
+                    <span className="tone-blob" aria-hidden="true"><NavIcon name={entry.icon} /></span>
+                    <div>
+                      <h3 className="text-xl font-semibold">{entry[lang]}</h3>
+                      <p className="text-xs font-semibold opacity-80">{entry.items.length} {text.pages}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-sm text-[#3d5c4a]">{entry.lead[lang]}</p>
+                  <div className="tone-links">{entry.items.map((sub) => itemLink(entry.id, sub, "tone-link"))}</div>
+                </article>
+              ))}
+            </div>
           </section>
 
           <p className="text-sm text-[#3d5c4a]">{text.full}. {text.privacy}</p>
@@ -677,10 +719,86 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
   );
 }
 
-const GlassPhoto = memo(function GlassPhoto() {
+
+/** Hand-drawn style picture of the school and its medical room, used on the home page. */
+const SchoolScene = memo(function SchoolScene() {
   return (
-    <div className="home-photo relative mx-auto aspect-[16/10] w-full max-w-xl overflow-hidden rounded-[2rem] shadow-[0_18px_40px_rgba(28,59,46,0.12)]">
-      <img src="/hero-campus.jpg" alt="Students working quietly in a classroom" className="absolute inset-0 h-full w-full object-cover" />
-    </div>
+    <figure className="warm-scene" aria-label="A drawing of the school, its medical room, a nurse with two students, and a notice arriving on a parent's phone">
+      <svg viewBox="0 0 480 380" role="img" aria-hidden="true">
+        <circle className="warm-scene-sky" cx="250" cy="190" r="170" fill="#fdf3d9" />
+        <circle cx="398" cy="70" r="30" fill="#f2c14e" />
+        <g fill="#ffffff" opacity="0.95">
+          <ellipse cx="110" cy="70" rx="38" ry="14" />
+          <ellipse cx="135" cy="60" rx="24" ry="14" />
+          <ellipse cx="300" cy="46" rx="30" ry="11" />
+        </g>
+        <ellipse cx="250" cy="330" rx="236" ry="40" fill="#cfe6d6" />
+        <ellipse cx="250" cy="358" rx="170" ry="10" fill="#1e4d3a" opacity="0.08" />
+        <g>
+          <rect x="70" y="150" width="190" height="150" rx="6" fill="#fffaf0" stroke="#1e4d3a" strokeWidth="3" />
+          <path d="M58 156 165 92l107 64z" fill="#e4675a" stroke="#1e4d3a" strokeWidth="3" strokeLinejoin="round" />
+          <line x1="165" y1="92" x2="165" y2="58" stroke="#1e4d3a" strokeWidth="3" />
+          <path d="M165 58h28l-6 8 6 8h-28z" fill="#f2c14e" stroke="#1e4d3a" strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="165" cy="128" r="13" fill="#fdf3d9" stroke="#1e4d3a" strokeWidth="3" />
+          <path d="M165 120v8l5 4" stroke="#1e4d3a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          {[92, 146, 200].map((x) => (
+            <rect key={x} x={x} y="172" width="38" height="30" rx="4" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="2.5" />
+          ))}
+          {[92, 200].map((x) => (
+            <rect key={x} x={x} y="222" width="38" height="30" rx="4" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="2.5" />
+          ))}
+          <rect x="146" y="226" width="38" height="74" rx="18" fill="#1e4d3a" />
+          <circle cx="176" cy="266" r="3" fill="#f2c14e" />
+        </g>
+        <g>
+          <rect x="260" y="200" width="96" height="100" rx="6" fill="#ffffff" stroke="#1e4d3a" strokeWidth="3" />
+          <rect x="254" y="190" width="108" height="16" rx="5" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="3" />
+          <rect x="294" y="216" width="28" height="28" rx="6" fill="#e4675a" />
+          <path d="M308 222v16M300 230h16" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
+          <rect x="280" y="256" width="56" height="44" rx="4" fill="#cfe6d6" stroke="#1e4d3a" strokeWidth="2.5" />
+        </g>
+        <g strokeLinecap="round" strokeLinejoin="round" transform="translate(-87.5 -122.5) scale(1.35)">
+          <circle cx="210" cy="300" r="11" fill="#a8714a" />
+          <path d="M199 296c2-9 20-9 22 0-6-3-15-3-22 0z" fill="#2b2320" />
+          <path d="M196 342c0-18 6-30 14-30s14 12 14 30z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
+          <path d="M199 342h22v14h-22z" fill="#1e4d3a" />
+          <circle cx="240" cy="306" r="10" fill="#c98a5e" />
+          <path d="M229 304c1-10 21-10 22 0-3-6-19-6-22 0z" fill="#2b2320" />
+          <path d="M233 312c-4 2-6 6-4 8" stroke="#2b2320" strokeWidth="3" fill="none" />
+          <path d="M228 344c0-16 5-27 12-27s12 11 12 27z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
+          <path d="M227 344h26l-3 12h-20z" fill="#e4675a" />
+          <circle cx="292" cy="290" r="12" fill="#a8714a" />
+          <path d="M279 287c2-12 24-12 26 0-8-4-18-4-26 0z" fill="#2b2320" />
+          <path d="M282 278h20l-2-8h-16z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2" />
+          <path d="M276 350c0-28 7-46 16-46s16 18 16 46z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
+          <path d="M286 316c0 10 6 14 10 10" stroke="#7cb8e6" strokeWidth="3" fill="none" />
+        </g>
+        <g className="warm-scene-pulse">
+          <path d="M318 132c-10-14 6-28 18-16 12-12 28 2 18 16l-18 18z" fill="#e4675a" />
+          <path d="M300 160h18l6-10 8 20 6-10h18" fill="none" stroke="#e4675a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <path d="M352 178c20 6 34 16 40 32" fill="none" stroke="#1e4d3a" strokeWidth="2.5" strokeDasharray="5 7" strokeLinecap="round" />
+        <g className="warm-scene-phone">
+          <rect x="378" y="196" width="78" height="138" rx="14" fill="#1e4d3a" />
+          <rect x="385" y="208" width="64" height="114" rx="8" fill="#fffaf0" />
+          <rect x="391" y="216" width="52" height="34" rx="6" fill="#fdeae6" />
+          <circle cx="401" cy="226" r="5" fill="#e4675a" />
+          <rect x="410" y="222" width="28" height="5" rx="2.5" fill="#e4675a" />
+          <rect x="397" y="236" width="40" height="4" rx="2" fill="#3d5c4a" opacity="0.5" />
+          <rect x="397" y="243" width="30" height="4" rx="2" fill="#3d5c4a" opacity="0.5" />
+          <rect x="391" y="258" width="52" height="16" rx="8" fill="#1e4d3a" />
+          <path d="M409 266l4 4 8-8" stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="391" y="282" width="52" height="8" rx="4" fill="#cfe6d6" />
+          <rect x="391" y="295" width="40" height="8" rx="4" fill="#fdf3d9" />
+        </g>
+        <g fill="#f2c14e">
+          <path d="M40 220l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" />
+          <path d="M440 140l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" />
+        </g>
+        <g fill="#7cb8e6">
+          <path d="M30 120h10v-10h6v10h10v6H46v10h-6v-10H30z" opacity="0.7" />
+        </g>
+      </svg>
+    </figure>
   );
 });
