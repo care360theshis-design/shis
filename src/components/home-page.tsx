@@ -290,7 +290,6 @@ export const GROUP_ITEMS: Record<Group, string[]> = {
   about: GROUPS[2].items.map((item) => item.id),
 };
 
-const PHONE = "(max-width: 639px)";
 
 function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
@@ -385,20 +384,24 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
   };
 
   const text = COPY[lang];
-  const [openGroup, setOpenGroup] = useState<Group | null>(group ?? null);
+  const [openGroup, setOpenGroup] = useState<Group | null>(null);
+  const [shownGroup, setShownGroup] = useState<Group>("health");
   useEffect(() => {
-    // A new page starts at the top. On a computer its group stays open; on a phone the menu closes.
+    // A new page starts at the top, and the side menu slides shut.
     const main = document.querySelector(".cb-home main");
     if (main) main.scrollTop = 0;
-    setOpenGroup(group && !window.matchMedia(PHONE).matches ? group : null);
-    // Keep the chosen tab in view in the row of tabs.
-    const tab = document.querySelector(".page-tabs-row .is-current");
-    if (tab && tab.parentElement) {
-      const row = tab.parentElement;
-      const box = (tab as HTMLElement).offsetLeft - row.clientWidth / 2 + (tab as HTMLElement).offsetWidth / 2;
-      row.scrollLeft = Math.max(0, box);
-    }
+    setOpenGroup(null);
   }, [group, topic]);
+  useEffect(() => {
+    if (openGroup) setShownGroup(openGroup);
+    if (!openGroup) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenGroup(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openGroup]);
+  const flyout = GROUPS.find((entry) => entry.id === (openGroup ?? shownGroup)) ?? GROUPS[0];
 
   const page = group ? GROUPS.find((item) => item.id === group) : undefined;
   const item = page?.items.find((entry) => entry.id === topic) ?? page?.items[0];
@@ -496,9 +499,7 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
       params={{ topic: entry.id }}
       className={`${extra}${group === groupId && item?.id === entry.id ? " is-current" : ""}`}
       aria-current={group === groupId && item?.id === entry.id ? "page" : undefined}
-      onClick={() => {
-        if (window.matchMedia(PHONE).matches) setOpenGroup(null);
-      }}
+      onClick={() => setOpenGroup(null)}
     >
       <NavIcon name={entry.icon} />
       {entry[lang]}
@@ -526,22 +527,19 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
           {GROUPS.map((entry) => (
-            <details
+            <button
               key={entry.id}
-              className="health-menu"
-              open={openGroup === entry.id}
-              onToggle={(event) => {
-                const open = (event.currentTarget as HTMLDetailsElement).open;
-                setOpenGroup((now) => (open ? entry.id : now === entry.id ? null : now));
-              }}
+              type="button"
+              className={`side-group-btn${group === entry.id ? " is-in" : ""}${openGroup === entry.id ? " is-open" : ""}`}
+              data-tone={entry.id}
+              aria-expanded={openGroup === entry.id}
+              aria-controls="side-flyout"
+              onClick={() => setOpenGroup((now) => (now === entry.id ? null : entry.id))}
             >
-              <summary className={group === entry.id ? "is-in" : ""} data-tone={entry.id}>
-                <NavIcon name={entry.icon} />
-                <span>{entry[lang]}</span>
-                <span className="health-menu-caret" aria-hidden="true">▾</span>
-              </summary>
-              <div className="health-menu-list">{entry.items.map((sub) => itemLink(entry.id, sub))}</div>
-            </details>
+              <NavIcon name={entry.icon} />
+              <span>{entry[lang]}</span>
+              <span className="side-group-arrow" aria-hidden="true">›</span>
+            </button>
           ))}
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
@@ -556,6 +554,24 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
           </span>
         </button>
       </header>
+      <div className={`side-flyout-backdrop${openGroup ? " is-open" : ""}`} aria-hidden="true" onClick={() => setOpenGroup(null)} />
+      <aside id="side-flyout" className={`side-flyout${openGroup ? " is-open" : ""}`} data-tone={flyout.id} aria-label={flyout[lang]}>
+        <div className="side-flyout-head">
+          <span className="tone-blob" aria-hidden="true"><NavIcon name={flyout.icon} /></span>
+          <div className="min-w-0">
+            <p className="side-flyout-title">{flyout[lang]}</p>
+            <p className="side-flyout-lead">{flyout.lead[lang]}</p>
+          </div>
+          <button type="button" className="side-flyout-close" aria-label={lang === "hi" ? "बंद करें" : "Close"} onClick={() => setOpenGroup(null)}>✕</button>
+        </div>
+        <nav className="side-flyout-list">
+          {flyout.items.map((sub, at) => (
+            <span key={sub.id} className="side-flyout-row" style={{ "--at": at } as React.CSSProperties}>
+              {itemLink(flyout.id, sub, "side-flyout-link")}
+            </span>
+          ))}
+        </nav>
+      </aside>
       {callOpen ? (
         <div className="fixed inset-0 z-40 grid place-items-center bg-[#1c3b2e]/45 p-4" role="dialog" aria-modal="true" aria-labelledby="call-title">
           <div className="signout-sheet w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
@@ -667,7 +683,15 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
                 ))}
               </ul>
             </div>
-            <SchoolScene />
+            <figure className="warm-photos">
+              <img className="warm-photo-main" src="/hero-campus.jpg" alt="Students working in a classroom" />
+              <img className="warm-photo-small" src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
+              <figcaption className="warm-photo-note">
+                <span>🩺 {lang === "hi" ? "विज़िट दर्ज" : "Visit recorded"}</span>
+                <span>✅ {lang === "hi" ? "स्वीकृत" : "Approved"}</span>
+                <span>📱 {lang === "hi" ? "अभिभावक को सूचना" : "Parent told"}</span>
+              </figcaption>
+            </figure>
           </section>
 
           <section id="about" className="warm-steps">
@@ -718,87 +742,3 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
     </div>
   );
 }
-
-
-/** Hand-drawn style picture of the school and its medical room, used on the home page. */
-const SchoolScene = memo(function SchoolScene() {
-  return (
-    <figure className="warm-scene" aria-label="A drawing of the school, its medical room, a nurse with two students, and a notice arriving on a parent's phone">
-      <svg viewBox="0 0 480 380" role="img" aria-hidden="true">
-        <circle className="warm-scene-sky" cx="250" cy="190" r="170" fill="#fdf3d9" />
-        <circle cx="398" cy="70" r="30" fill="#f2c14e" />
-        <g fill="#ffffff" opacity="0.95">
-          <ellipse cx="110" cy="70" rx="38" ry="14" />
-          <ellipse cx="135" cy="60" rx="24" ry="14" />
-          <ellipse cx="300" cy="46" rx="30" ry="11" />
-        </g>
-        <ellipse cx="250" cy="330" rx="236" ry="40" fill="#cfe6d6" />
-        <ellipse cx="250" cy="358" rx="170" ry="10" fill="#1e4d3a" opacity="0.08" />
-        <g>
-          <rect x="70" y="150" width="190" height="150" rx="6" fill="#fffaf0" stroke="#1e4d3a" strokeWidth="3" />
-          <path d="M58 156 165 92l107 64z" fill="#e4675a" stroke="#1e4d3a" strokeWidth="3" strokeLinejoin="round" />
-          <line x1="165" y1="92" x2="165" y2="58" stroke="#1e4d3a" strokeWidth="3" />
-          <path d="M165 58h28l-6 8 6 8h-28z" fill="#f2c14e" stroke="#1e4d3a" strokeWidth="2" strokeLinejoin="round" />
-          <circle cx="165" cy="128" r="13" fill="#fdf3d9" stroke="#1e4d3a" strokeWidth="3" />
-          <path d="M165 120v8l5 4" stroke="#1e4d3a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-          {[92, 146, 200].map((x) => (
-            <rect key={x} x={x} y="172" width="38" height="30" rx="4" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="2.5" />
-          ))}
-          {[92, 200].map((x) => (
-            <rect key={x} x={x} y="222" width="38" height="30" rx="4" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="2.5" />
-          ))}
-          <rect x="146" y="226" width="38" height="74" rx="18" fill="#1e4d3a" />
-          <circle cx="176" cy="266" r="3" fill="#f2c14e" />
-        </g>
-        <g>
-          <rect x="260" y="200" width="96" height="100" rx="6" fill="#ffffff" stroke="#1e4d3a" strokeWidth="3" />
-          <rect x="254" y="190" width="108" height="16" rx="5" fill="#7cb8e6" stroke="#1e4d3a" strokeWidth="3" />
-          <rect x="294" y="216" width="28" height="28" rx="6" fill="#e4675a" />
-          <path d="M308 222v16M300 230h16" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
-          <rect x="280" y="256" width="56" height="44" rx="4" fill="#cfe6d6" stroke="#1e4d3a" strokeWidth="2.5" />
-        </g>
-        <g strokeLinecap="round" strokeLinejoin="round" transform="translate(-87.5 -122.5) scale(1.35)">
-          <circle cx="210" cy="300" r="11" fill="#a8714a" />
-          <path d="M199 296c2-9 20-9 22 0-6-3-15-3-22 0z" fill="#2b2320" />
-          <path d="M196 342c0-18 6-30 14-30s14 12 14 30z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
-          <path d="M199 342h22v14h-22z" fill="#1e4d3a" />
-          <circle cx="240" cy="306" r="10" fill="#c98a5e" />
-          <path d="M229 304c1-10 21-10 22 0-3-6-19-6-22 0z" fill="#2b2320" />
-          <path d="M233 312c-4 2-6 6-4 8" stroke="#2b2320" strokeWidth="3" fill="none" />
-          <path d="M228 344c0-16 5-27 12-27s12 11 12 27z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
-          <path d="M227 344h26l-3 12h-20z" fill="#e4675a" />
-          <circle cx="292" cy="290" r="12" fill="#a8714a" />
-          <path d="M279 287c2-12 24-12 26 0-8-4-18-4-26 0z" fill="#2b2320" />
-          <path d="M282 278h20l-2-8h-16z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2" />
-          <path d="M276 350c0-28 7-46 16-46s16 18 16 46z" fill="#ffffff" stroke="#1e4d3a" strokeWidth="2.5" />
-          <path d="M286 316c0 10 6 14 10 10" stroke="#7cb8e6" strokeWidth="3" fill="none" />
-        </g>
-        <g className="warm-scene-pulse">
-          <path d="M318 132c-10-14 6-28 18-16 12-12 28 2 18 16l-18 18z" fill="#e4675a" />
-          <path d="M300 160h18l6-10 8 20 6-10h18" fill="none" stroke="#e4675a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-        <path d="M352 178c20 6 34 16 40 32" fill="none" stroke="#1e4d3a" strokeWidth="2.5" strokeDasharray="5 7" strokeLinecap="round" />
-        <g className="warm-scene-phone">
-          <rect x="378" y="196" width="78" height="138" rx="14" fill="#1e4d3a" />
-          <rect x="385" y="208" width="64" height="114" rx="8" fill="#fffaf0" />
-          <rect x="391" y="216" width="52" height="34" rx="6" fill="#fdeae6" />
-          <circle cx="401" cy="226" r="5" fill="#e4675a" />
-          <rect x="410" y="222" width="28" height="5" rx="2.5" fill="#e4675a" />
-          <rect x="397" y="236" width="40" height="4" rx="2" fill="#3d5c4a" opacity="0.5" />
-          <rect x="397" y="243" width="30" height="4" rx="2" fill="#3d5c4a" opacity="0.5" />
-          <rect x="391" y="258" width="52" height="16" rx="8" fill="#1e4d3a" />
-          <path d="M409 266l4 4 8-8" stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="391" y="282" width="52" height="8" rx="4" fill="#cfe6d6" />
-          <rect x="391" y="295" width="40" height="8" rx="4" fill="#fdf3d9" />
-        </g>
-        <g fill="#f2c14e">
-          <path d="M40 220l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" />
-          <path d="M440 140l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" />
-        </g>
-        <g fill="#7cb8e6">
-          <path d="M30 120h10v-10h6v10h10v6H46v10h-6v-10H30z" opacity="0.7" />
-        </g>
-      </svg>
-    </figure>
-  );
-});

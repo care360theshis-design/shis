@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { dewormClass, loadCareRecord, loadCheckupFile, removeCheckup, removeDeworm, removeVaccine, saveCheckup, saveDeworm, saveGrowth, saveVaccine, type CareRecord, type VaccineRow } from "@/lib/shis/desk";
 import { CheckupsPanel } from "@/components/checkups";
+import { askHealthAi, type AiAnswer } from "@/lib/shis/ask";
 import { bmiAtZ } from "../../server/care-logic.js";
 
 type Lang = "en" | "hi";
@@ -461,7 +462,25 @@ function readTemp(text: string) {
 export function HealthHelper({ lang }: { lang: Lang }) {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
+  const [ai, setAi] = useState<AiAnswer | null>(null);
+  const [aiState, setAiState] = useState<"idle" | "loading" | "done" | "unavailable" | "busy">("idle");
   const hi = lang === "hi";
+  function askAi(value: string) {
+    setAi(null);
+    if (value.length < 3) {
+      setAiState("idle");
+      return;
+    }
+    setAiState("loading");
+    void askHealthAi({ data: { question: value, lang } })
+      .then((reply) => {
+        if (reply.answer) {
+          setAi(reply.answer);
+          setAiState("done");
+        } else setAiState(reply.busy ? "busy" : "unavailable");
+      })
+      .catch(() => setAiState("unavailable"));
+  }
   const matches = asked ? GUIDES.filter((guide) => guide.words.test(asked)) : [];
   const temp = asked ? readTemp(asked) : null;
   const high = temp && temp.f >= 104;
@@ -477,6 +496,7 @@ export function HealthHelper({ lang }: { lang: Lang }) {
         onSubmit={(event) => {
           event.preventDefault();
           setAsked(question.trim());
+          askAi(question.trim());
         }}
       >
         <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={hi ? "जैसे: बच्चे को 101 बुखार है, डॉक्टर से पहले क्या करें?" : "For example: my child has fever 101, what to do before the doctor?"} />
@@ -484,7 +504,7 @@ export function HealthHelper({ lang }: { lang: Lang }) {
       </form>
       <div className="helper-chips">
         {GUIDES.map((guide) => (
-          <button key={guide.key} type="button" onClick={() => { setQuestion(guide[lang].title); setAsked(guide[lang].title); }}>
+          <button key={guide.key} type="button" onClick={() => { setQuestion(guide[lang].title); setAsked(guide[lang].title); setAi(null); setAiState("idle"); }}>
             {guide[lang].title}
           </button>
         ))}
@@ -495,7 +515,38 @@ export function HealthHelper({ lang }: { lang: Lang }) {
           {high ? (hi ? "यह बहुत ज़्यादा है। आज ही डॉक्टर को दिखाएँ।" : "That is high. See a doctor today.") : temp.f >= 100.4 ? (hi ? "यह बुखार है।" : "That is a fever.") : hi ? "यह बुखार की सीमा से नीचे है।" : "That is below the fever line (100.4°F / 38°C)."}
         </p>
       ) : null}
-      {asked && !matches.length ? <p className="text-sm">{hi ? "इस पर हमारे पास जानकारी नहीं है। कृपया अपने डॉक्टर से बात करें।" : "We do not have information on that. Please speak to your doctor."}</p> : null}
+      {aiState === "loading" ? (
+        <p className="ai-thinking" role="status"><span className="ai-dot" /><span className="ai-dot" /><span className="ai-dot" /> {hi ? "AI सहायक उत्तर लिख रहा है…" : "The AI helper is writing an answer…"}</p>
+      ) : null}
+      {aiState === "busy" ? <p className="text-sm">{hi ? "बहुत सारे प्रश्न। कुछ मिनट बाद फिर पूछें।" : "Too many questions. Please try again in a few minutes."}</p> : null}
+      {ai && ai.offTopic ? <p className="text-sm">{hi ? "यह सहायक केवल बच्चों के स्वास्थ्य के प्रश्नों का उत्तर देता है।" : "This helper only answers questions about a child's health."}</p> : null}
+      {ai && !ai.offTopic ? (
+        <article className="helper-card ai-card" aria-live="polite">
+          <p className="ai-badge">✨ {hi ? "AI सहायक · सामान्य जानकारी, निदान नहीं" : "AI helper · general information, not a diagnosis"}</p>
+          {ai.summary ? <p className="mt-2 font-semibold">{ai.summary}</p> : null}
+          {ai.now.length ? (
+            <>
+              <p className="helper-h">{hi ? "अभी क्या करें" : "What you can do now"}</p>
+              <ul>{ai.now.map((line) => <li key={line}>{line}</li>)}</ul>
+            </>
+          ) : null}
+          {ai.doctor.length ? (
+            <>
+              <p className="helper-h">{hi ? "जल्द डॉक्टर को दिखाएँ अगर" : "See a doctor soon if"}</p>
+              <ul>{ai.doctor.map((line) => <li key={line}>{line}</li>)}</ul>
+            </>
+          ) : null}
+          {ai.urgent.length ? (
+            <>
+              <p className="helper-h helper-urgent">{hi ? "तुरंत अस्पताल जाएँ / 112 पर कॉल करें अगर" : "Go to hospital now / call 112 if"}</p>
+              <ul>{ai.urgent.map((line) => <li key={line}>{line}</li>)}</ul>
+            </>
+          ) : null}
+          <p className="ai-foot">{hi ? "AI गलती कर सकता है। संदेह हो तो डॉक्टर या स्कूल मेडिकल रूम से बात करें।" : "AI can make mistakes. If in doubt, speak to a doctor or the school medical room."}</p>
+        </article>
+      ) : null}
+      {asked && !matches.length && (aiState === "unavailable" || aiState === "idle") ? <p className="text-sm">{hi ? "इस पर हमारे पास जानकारी नहीं है। कृपया अपने डॉक्टर से बात करें।" : "We do not have information on that. Please speak to your doctor."}</p> : null}
+      {matches.length && ai && !ai.offTopic ? <p className="ai-guide-label">{hi ? "स्कूल की गाइड से" : "From the school's own guide"}</p> : null}
       {matches.map((guide) => {
         const g = guide[lang];
         return (

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HealthHelper } from "@/components/care-panel";
+import { HEALTH_FORMS, buildFormPdf } from "@/lib/shis/health-forms";
 import { loadPublicCamps } from "@/lib/shis/desk";
 
 type Lang = "en" | "hi";
@@ -230,6 +231,49 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
         </article>
       ) : null}
 
+      {HEALTH_FORMS[menu.id] ? <FormCard lang={lang} id={menu.id} /> : null}
     </section>
+  );
+}
+
+/** A printable form for this topic. No sign-in: download, print, fill in by hand, return to school. */
+function FormCard({ lang, id }: { lang: Lang; id: string }) {
+  const form = HEALTH_FORMS[id];
+  const hi = lang === "hi";
+  const file = `SHIS-${form.id}-form.pdf`;
+  const save = () => {
+    const url = URL.createObjectURL(buildFormPdf(form));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  const print = () => {
+    const url = URL.createObjectURL(buildFormPdf(form));
+    const opened = window.open(url, "_blank");
+    if (!opened) window.location.href = url;
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  return (
+    <article className="form-card" data-tone="health">
+      <span className="form-card-icon" aria-hidden="true">📄</span>
+      <div className="min-w-0 flex-1">
+        <p className="warm-label tone-kicker">{hi ? "प्रिंट करने योग्य फ़ॉर्म" : "Printable form"}</p>
+        <h2 className="mt-1 text-lg font-semibold">{form.title}</h2>
+        <p className="mt-1 text-sm text-[#3d5c4a]">{form.summary[lang]}</p>
+        <p className="mt-1 text-xs text-[#3d5c4a]">
+          {hi
+            ? "प्रवेश की ज़रूरत नहीं। डाउनलोड करें, प्रिंट करें, भरें, हस्ताक्षर करें और मेडिकल रूम में जमा करें। फ़ॉर्म अंग्रेज़ी में है।"
+            : "No sign-in needed. Download, print, fill in by hand, sign, and hand it to the medical room."}
+        </p>
+      </div>
+      <div className="form-card-actions">
+        <button type="button" className="cb-primary cb-pop justify-center" onClick={save}>⬇ {hi ? "PDF डाउनलोड करें" : "Download PDF"}</button>
+        <button type="button" className="cb-secondary cb-pop justify-center" onClick={print}>🖨 {hi ? "प्रिंट के लिए खोलें" : "Open to print"}</button>
+      </div>
+    </article>
   );
 }
