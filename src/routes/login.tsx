@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { HomePage } from "@/components/home-page";
 import { ParentPanel } from "@/components/parent-panel";
 
 export const Route = createFileRoute("/login")({
@@ -15,7 +16,7 @@ function LoginPage() {
   const { role } = Route.useSearch();
   return (
     <div className="h-full min-h-0 overflow-hidden">
-      <ParentPanel role={role} />
+      <ParentPanel role={role} shell={(body) => <HomePage login={{ role, body }} />} />
     </div>
   );
 }

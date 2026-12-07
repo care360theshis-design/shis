@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CounselDesk } from "@/components/counsel-booking";
 import {
   addMessageToFile,
   cancelCamp,
@@ -302,6 +303,8 @@ export function ParentsDesk({ lang, onCount }: { lang: Lang; onCount?: (open: nu
           ))}
         </ul>
       </div>
+
+      <CounselDesk lang={lang} />
     </div>
   );
 }

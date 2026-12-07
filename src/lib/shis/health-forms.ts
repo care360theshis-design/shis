@@ -11,6 +11,8 @@ export type FormSection = {
   choice?: string[];
   lines?: number;
   note?: string;
+  /** Already filled in: label and value, printed in bold. */
+  filled?: [string, string][];
 };
 
 export type HealthForm = {
@@ -183,6 +185,43 @@ export const HEALTH_FORMS: Record<string, HealthForm> = {
   },
 };
 
+/** "08:40" -> "8:40 am". */
+export function slotLabel(slot: string) {
+  const [h, m] = slot.split(":").map(Number);
+  return `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")} ${h >= 12 ? "pm" : "am"}`;
+}
+
+/** The slip printed after booking a counsellor: the appointment, and the parent's consent. */
+export function counselSlipForm(slip: { ref: string; studentName: string; classNumber: string; section: string; counsellor: string; date: string; slot: string }): HealthForm {
+  const when = new Date(`${slip.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return {
+    id: `counsel-${slip.ref}`,
+    title: "Counsellor appointment slip and consent",
+    summary: { en: "", hi: "" },
+    intro:
+      "This appointment was booked online through SHIS. Please sign the consent below. The student brings this slip to the counsellor's room at the time shown.",
+    sections: [
+      {
+        heading: "Appointment",
+        filled: [
+          ["Student's name", slip.studentName],
+          ["Class", slip.classNumber],
+          ["Section", slip.section],
+          ["Counsellor", slip.counsellor],
+          ["Date", when],
+          ["Time", slotLabel(slip.slot)],
+          ["Booking reference", slip.ref],
+        ],
+      },
+      { heading: "Anything you would like the counsellor to know (optional)", lines: 2 },
+      { heading: "Your decision", choice: ["I agree to this appointment", "I do not agree"] },
+    ],
+    declaration:
+      "I agree to my child meeting the school counsellor named above. I understand that what my child says stays private, unless the counsellor believes my child or someone else may be harmed. Then I and the principal will be told. I can withdraw my consent at any time.",
+    signatures: ["Parent or guardian signature", "Name", "Phone", "Date"],
+  };
+}
+
 // ---------- A small A4 PDF writer (built-in Helvetica, so English text only) ----------
 
 const W = 595;
@@ -292,6 +331,13 @@ export function buildFormPdf(form: HealthForm) {
         x += width;
       }
       y -= 20;
+    }
+    for (const [label, value] of section.filled ?? []) {
+      need(20);
+      text(`${label}:`, LEFT, y, 10);
+      text(value, LEFT + 150, y, 11, true);
+      rule(LEFT + 150, y - 3, RIGHT);
+      y -= 21;
     }
     for (const label of section.fields ?? []) {
       need(20);

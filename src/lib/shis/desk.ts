@@ -589,7 +589,40 @@ export type BmiSummary = { counts: BmiCounts | null; measured: number };
 /** BMI groups for Classes 9 and 10. Public: counts only, no child can be picked out. */
 export const loadBmiSummary = createServerFn({ method: "POST" }).handler(async () => readJson("/care/bmi-summary") as Promise<BmiSummary>);
 
-export const loadPushKey =createServerFn({ method: "POST" }).handler(async () => readJson("/care/push-key") as Promise<{ publicKey: string }>);
+// ---------- Counsellor appointments ----------
+
+export type Counsellor = { id: string; name: string; from: number; to: number };
+export type CounselSlip = { ref: string; studentName: string; classNumber: string; section: string; counsellor: string; date: string; slot: string };
+export type CounselBooking = CounselSlip & { id: string; parentName: string; phone: string; note: string; status: "booked" | "done" | "cancelled" };
+
+/** Public: counsellors, times, and which times are taken that day. */
+export const loadCounselSlots = createServerFn({ method: "POST" })
+  .validator((input: { counsellor?: string; date?: string }) => input)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams({ counsellor: String(data.counsellor || ""), date: String(data.date || "") });
+    return readJson(`/counsel/slots?${params.toString()}`) as Promise<{ counsellors: Counsellor[]; slots: string[]; taken: string[] }>;
+  });
+
+/** Public: book a counsellor. No sign-in, so it is limited per place. */
+export const bookCounsellor = createServerFn({ method: "POST" })
+  .validator((input: { studentName: string; classNumber: string; section: string; date: string; slot: string; parentName: string; phone: string; note?: string }) => input)
+  .handler(async ({ data }) => readJson("/counsel/book", { ...post(data), headers: { "content-type": "application/json", "x-client-ip": clientIp() } }) as Promise<CounselSlip>);
+
+export const loadCounselBookings = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at?: number }) => input)
+  .handler(async ({ context }) => {
+    const body = (await readJson("/counsel/bookings")) as { bookings: CounselBooking[] };
+    if (!isDemo(context)) return body;
+    return { bookings: body.bookings.map((row, index) => ({ ...row, studentName: `Sample student ${index + 1}`, parentName: "Sample parent", phone: "", note: "" })) };
+  });
+
+export const setCounselStatus = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string; status: "booked" | "done" | "cancelled" }) => input)
+  .handler(async ({ data }) => readJson(`/counsel/bookings/${encodeURIComponent(data.id)}/status`, post({ status: data.status })));
+
+export const loadPushKey = createServerFn({ method: "POST" }).handler(async () => readJson("/care/push-key") as Promise<{ publicKey: string }>);
 
 export const subscribeAlerts = createServerFn({ method: "POST" })
   .validator((input: { student: string; code: string; subscription: unknown }) => input)

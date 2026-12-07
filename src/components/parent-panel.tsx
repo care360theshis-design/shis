@@ -7,7 +7,7 @@ import { CheckupsPanel } from "@/components/checkups";
 import { FamilyTab } from "@/components/family-tab";
 import type { CareRecord, FamilyInbox } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import { type ParentAck } from "@/lib/shis/model";
 import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, parentAddCheckup, parentCheckupFile, parentRemoveCheckup, recordMeasure, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
@@ -391,7 +391,7 @@ export function bandColor(band?: string) {
   return "#10b981";
 }
 
-export function ParentPanel({ embedded = false, role }: { embedded?: boolean; role?: "parent" | "staff" }) {
+export function ParentPanel({ embedded = false, role, shell }: { embedded?: boolean; role?: "parent" | "staff"; shell?: (body: ReactNode) => ReactNode }) {
   const [showPass, setShowPass] = useState(false);
   const [query, setQuery] = useState("");
   const [code, setCode] = useState("");
@@ -845,6 +845,48 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
             <HelpMark text="The top box is the ID the school gave you. The lower box is the password. Tap Login. If either one is wrong, a red line appears and the record stays closed. You only open your own child." />
           </div>
         </div>
+      );
+    }
+
+    const facts =
+      role === "staff"
+        ? [
+            ["One desk", "Nurses and admins sign in with the same ID and password."],
+            ["Visits", "Record a visit, then approve a notice before a parent is told."],
+            ["Not a diagnosis", "Class patterns are for review. They do not name an illness."],
+          ]
+        : [
+            ["Your child", "A parent opens only their own visits."],
+            ["Approved notice", "An alert is sent only after the medical room approves it."],
+            ["Class pattern", "Patterns are for review. They are not a diagnosis."],
+          ];
+
+    if (shell) {
+      return (
+        <>
+          {shell(
+            <div className="login-grid">
+              <div className="login-grid-form">{form}</div>
+              <aside className="login-grid-side">
+                <figure className="login-grid-photo">
+                  <img src="/login-room.jpg" alt="A school nurse talking with a student in the medical room" />
+                </figure>
+                <ol className="login-facts">
+                  {facts.map(([title, line], at) => (
+                    <li key={title}>
+                      <span className="login-fact-num" aria-hidden="true">{at + 1}</span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{title}</span>
+                        <span className="block text-sm text-[#3d5c4a]">{line}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </aside>
+            </div>,
+          )}
+          <HelpMark text="The top box is the ID the school gave you. The lower box is the password. Tap Login. If either one is wrong, a red line appears and the record stays closed. You only open your own child." />
+        </>
       );
     }
 

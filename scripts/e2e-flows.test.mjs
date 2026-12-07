@@ -306,3 +306,39 @@ test("BMI summary for Classes 9 and 10: counts only, held back until 10 children
   assert.ok(counts.normal >= 7 && counts.obese >= 2 && counts.thin >= 1);
   assert.ok(!JSON.stringify(summary.body).includes("BMI Child"));
 });
+
+test("counsellor booking: the class picks the counsellor, a time is taken once, staff see it and mark it done", async () => {
+  // Next weekday at least 2 days out, and the next Sunday, in India time.
+  const at = (days) => new Date(Date.now() + 5.5 * 3600 * 1000 + days * 86400000);
+  let ahead = 2;
+  while ([0, 6].includes(at(ahead).getUTCDay())) ahead += 1;
+  const date = at(ahead).toISOString().slice(0, 10);
+  let sun = 1;
+  while (at(sun).getUTCDay() !== 0) sun += 1;
+  const sunday = at(sun).toISOString().slice(0, 10);
+
+  const form = { studentName: "Riya Sharma", classNumber: "9", section: "c", date, slot: "09:20", parentName: "Anil Sharma", phone: "98100 00000" };
+  const booked = await call("/counsel/book", { method: "POST", body: form });
+  assert.equal(booked.status, 201, JSON.stringify(booked.body));
+  assert.equal(booked.body.counsellor, "Ms Mehul");
+  assert.equal(booked.body.section, "C");
+  assert.match(booked.body.ref, /^[0-9A-F]{6}$/);
+
+  const again = await call("/counsel/book", { method: "POST", body: { ...form, studentName: "Someone Else" } });
+  assert.equal(again.status, 409);
+  const slots = await call(`/counsel/slots?counsellor=mehul&date=${date}`);
+  assert.deepEqual(slots.body.taken, ["09:20"]);
+  assert.ok(!JSON.stringify(slots.body).includes("Riya"));
+
+  assert.equal((await call("/counsel/book", { method: "POST", body: { ...form, date: sunday, slot: "10:00" } })).status, 400);
+  assert.equal((await call("/counsel/book", { method: "POST", body: { ...form, classNumber: "5", slot: "10:00" } })).status, 400);
+  const young = await call("/counsel/book", { method: "POST", body: { ...form, classNumber: "7", slot: "09:20" } });
+  assert.equal(young.body.counsellor, "Ms Debolina");
+
+  const list = await call("/counsel/bookings");
+  const mine = list.body.bookings.find((row) => row.ref === booked.body.ref);
+  assert.equal(mine.studentName, "Riya Sharma");
+  assert.equal((await call(`/counsel/bookings/${mine.id}/status`, { method: "POST", body: { status: "done" } })).status, 200);
+  const freed = await call(`/counsel/slots?counsellor=mehul&date=${date}`);
+  assert.deepEqual(freed.body.taken, []);
+});

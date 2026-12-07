@@ -344,7 +344,10 @@ function ClassBoard({ text, hideTitle = false }: { text: { mostTitle: string; mo
   );
 }
 
-export function HomePage({ group, topic }: { group?: Group; topic?: string } = {}) {
+/** The sign-in page uses the same frame as every other page: side menu, top bar, page banner. */
+export type LoginSlot = { role?: "parent" | "staff"; body: ReactNode };
+
+export function HomePage({ group, topic, login }: { group?: Group; topic?: string; login?: LoginSlot } = {}) {
   const [parentIn, setParentIn] = useState(false);
   const [staffIn, setStaffIn] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -517,13 +520,13 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
         </div>
         <nav className="site-nav" aria-label="Site">
-          <Link to="/" className={`nav-dup${group ? "" : " is-current"}`}><NavIcon name="home" />{text.navHome}</Link>
+          <Link to="/" className={`nav-dup${group || login ? "" : " is-current"}`}><NavIcon name="home" />{text.navHome}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="site-nav-out nav-dup" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
             </button>
           ) : (
-            <Link to="/login" className="nav-dup"><NavIcon name="login" />{text.navLogin}</Link>
+            <Link to="/login" className={`nav-dup${login && !login.role ? " is-current" : ""}`}><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
           {GROUPS.map((entry) => (
@@ -541,8 +544,8 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
               <span className="side-group-arrow" aria-hidden="true">›</span>
             </button>
           ))}
-          <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
-          <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
+          <Link to="/login" search={{ role: "parent" }} className={login?.role === "parent" ? "is-current" : undefined}><NavIcon name="parent" />{text.navParent}</Link>
+          <Link to="/login" search={{ role: "staff" }} className={login?.role === "staff" ? "is-current" : undefined}><NavIcon name="staff" />{text.navStaff}</Link>
           <PrefsMenu />
         </nav>
         <button type="button" className="site-nav-contact" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
@@ -620,7 +623,36 @@ export function HomePage({ group, topic }: { group?: Group; topic?: string } = {
       </header>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
         <div className="mx-auto grid max-w-5xl gap-8 pb-10">
-          {page && item ? (
+          {login ? (
+            <>
+              <nav className="page-trail" aria-label={lang === "hi" ? "आप यहाँ हैं" : "You are here"}>
+                <Link to="/">{text.navHome}</Link>
+                <span aria-hidden="true">›</span>
+                <span>{login.role === "staff" ? text.navStaff : login.role === "parent" ? text.navParent : text.navLogin}</span>
+              </nav>
+              <section className="grid gap-4">
+                <div className="tone-banner tone-hero" data-tone="signin">
+                  <span className="tone-blob tone-blob-lg" aria-hidden="true"><NavIcon name={login.role === "staff" ? "staff" : login.role === "parent" ? "parent" : "login"} /></span>
+                  <div className="min-w-0">
+                    <p className="warm-label tone-kicker">{lang === "hi" ? "प्रवेश" : "Sign in"}</p>
+                    <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">
+                      {login.role === "staff"
+                        ? lang === "hi" ? "मेडिकल रूम स्टाफ़" : "Medical room staff"
+                        : login.role === "parent"
+                          ? lang === "hi" ? "अभिभावक पोर्टल" : "Parent portal"
+                          : lang === "hi" ? "SHIS में प्रवेश करें" : "Log in to SHIS"}
+                    </h1>
+                    <p className="mt-2 text-sm text-[#3d5c4a]">
+                      {login.role === "staff"
+                        ? lang === "hi" ? "स्कूल नर्स और व्यवस्थापक के लिए।" : "For the school nurses and admins."
+                        : lang === "hi" ? "स्कूल द्वारा दी गई पहचान और पासवर्ड से। अभिभावक केवल अपने बच्चे का रिकॉर्ड देखते हैं।" : "With the ID and password the school gave you. A parent sees only their own child."}
+                    </p>
+                  </div>
+                </div>
+                {login.body}
+              </section>
+            </>
+          ) : page && item ? (
             <>
               <nav className="page-trail" aria-label={lang === "hi" ? "आप यहाँ हैं" : "You are here"}>
                 <Link to="/">{text.navHome}</Link>

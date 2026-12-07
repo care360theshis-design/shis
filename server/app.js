@@ -9,6 +9,7 @@ import { widerRouter } from "./routes/wider.js";
 import { staffRouter } from "./routes/staff.js";
 import { careRouter } from "./routes/care.js";
 import { familyRouter } from "./routes/family.js";
+import { counselRouter } from "./routes/counsel.js";
 
 const databaseUrl = process.env.DATABASE_URL || "";
 if (databaseUrl.includes("127.0.0.1") || databaseUrl.includes("localhost")) {
@@ -211,6 +212,7 @@ app.use("/risk", requireDatabase, riskRouter);
 app.use("/notify", requireDatabase, notifyRouter);
 app.use("/care", requireDatabase, careRouter);
 app.use("/family", requireDatabase, familyRouter);
+app.use("/counsel", requireDatabase, counselRouter);
 app.use("/", requireDatabase, widerRouter);
 
 app.use((error, _req, res, _next) => {
