@@ -471,7 +471,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
         const notices = applyOpened(opened as { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[] });
         setAllergyDraft((opened as { child?: Child }).child?.allergy || "");
         setStudentId(id);
-        setTab(fresh(notices) ? "logs" : "child");
+        setTab("child");
       })
       .catch(() => {
         sessionStorage.removeItem("shis-parent-id");
@@ -530,10 +530,6 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
     setCare((opened as { care?: CareRecord | null }).care ?? null);
     setFamily((opened as { family?: FamilyInbox | null }).family ?? null);
     return notices;
-  }
-
-  function fresh(notices: Notice[]) {
-    return notices.some((row) => row.alert_status === "sent" && row.parent_ack === "none");
   }
 
   async function onCheck(event: React.FormEvent) {
@@ -613,7 +609,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
         return;
       }
       setStudentId(id);
-      setTab(fresh(notices) ? "logs" : "child");
+      setTab("child");
       sessionStorage.setItem("shis-parent-id", id);
       sessionStorage.setItem("shis-parent-code", pin);
       sessionStorage.removeItem("shis-staff");
@@ -664,7 +660,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
     setStudentId(id);
     setQuery(id);
     sessionStorage.setItem("shis-parent-id", id);
-    setTab(fresh(notices) ? "logs" : "child");
+    setTab("child");
   }
 
   async function saveChildCare(permission?: string) {
