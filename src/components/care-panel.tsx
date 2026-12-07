@@ -1,0 +1,497 @@
+import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { loadCareRecord, removeVaccine, saveGrowth, saveVaccine, type CareRecord, type VaccineRow } from "@/lib/shis/desk";
+import { bmiAtZ } from "../../server/care-logic.js";
+
+type Lang = "en" | "hi";
+
+const W = {
+  en: {
+    vaccines: "Vaccinations",
+    nextDue: "Next due",
+    noneDue: "Nothing due from the school-age schedule.",
+    given: "Given",
+    due: "Due now",
+    overdue: "Overdue",
+    upcoming: "Upcoming",
+    check_card: "Check the vaccination card",
+    unknown: "Add date of birth",
+    addDose: "Record a dose",
+    vaccine: "Vaccine",
+    dose: "Dose",
+    date: "Date given",
+    save: "Save",
+    remove: "Remove",
+    growth: "Growth check (WHO)",
+    height: "Height (cm)",
+    weight: "Weight (kg)",
+    measured: "Measured on",
+    addMeasure: "Add measurement",
+    noGrowth: "No measurements yet. Add height and weight to see the WHO chart.",
+    needSex: "Set the gender in the student file to compare with the WHO chart.",
+    card: "Emergency card",
+    cardWhy: "Print this QR for sports day or a trip. Scanning it opens the student's emergency details for signed-in staff only.",
+    openCard: "Open card",
+    print: "Print card",
+    on: "on",
+    saved: "Saved.",
+  },
+  hi: {
+    vaccines: "टीकाकरण",
+    nextDue: "अगला टीका",
+    noneDue: "स्कूल-आयु सूची से कुछ बाकी नहीं।",
+    given: "लगा",
+    due: "अभी देय",
+    overdue: "देरी",
+    upcoming: "आगामी",
+    check_card: "टीका कार्ड देखें",
+    unknown: "जन्म तिथि जोड़ें",
+    addDose: "टीका दर्ज करें",
+    vaccine: "टीका",
+    dose: "खुराक",
+    date: "तारीख",
+    save: "सहेजें",
+    remove: "हटाएँ",
+    growth: "विकास जाँच (WHO)",
+    height: "लंबाई (cm)",
+    weight: "वज़न (kg)",
+    measured: "मापने की तारीख",
+    addMeasure: "माप जोड़ें",
+    noGrowth: "अभी कोई माप नहीं। WHO चार्ट देखने के लिए लंबाई और वज़न जोड़ें।",
+    needSex: "WHO चार्ट से मिलाने के लिए छात्र फ़ाइल में लिंग चुनें।",
+    card: "आपातकालीन कार्ड",
+    cardWhy: "खेल दिवस या यात्रा के लिए यह QR प्रिंट करें। स्कैन करने पर केवल साइन-इन स्टाफ को आपातकालीन जानकारी दिखती है।",
+    openCard: "कार्ड खोलें",
+    print: "कार्ड प्रिंट करें",
+    on: "को",
+    saved: "सहेजा गया।",
+  },
+} as const;
+
+const fmt = (value: string | null, lang: Lang) =>
+  value ? new Date(value).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+export function VaccineList({ data, lang, onRemove, given }: { data: CareRecord["vaccines"]; lang: Lang; onRemove?: (id: string) => void; given?: CareRecord["given"] }) {
+  const t = W[lang];
+  const idOf = (row: VaccineRow) => given?.find((g) => g.vaccine === row.vaccine && g.dose === row.dose)?.id;
+  return (
+    <div className="grid gap-2">
+      <p className={`vaccine-next ${data.next ? `is-${data.next.status}` : ""}`}>
+        {data.next ? (
+          <>
+            <strong>{t.nextDue}:</strong> {data.next.label} · {fmt(data.next.dueOn, lang)} · {t[data.next.status as keyof typeof t] || data.next.status}
+          </>
+        ) : (
+          t.noneDue
+        )}
+      </p>
+      <ul className="vaccine-list">
+        {data.rows.map((row) => {
+          const id = idOf(row);
+          return (
+            <li key={`${row.vaccine}-${row.dose}`} className={`is-${row.status}`}>
+              <span className="min-w-0">
+                {row.label}
+                <span className="block text-xs opacity-75">{row.givenOn ? `${t.given} ${fmt(row.givenOn, lang)}` : row.dueOn ? fmt(row.dueOn, lang) : ""}</span>
+              </span>
+              <span className="vaccine-chip">{t[row.status as keyof typeof t] || row.status}</span>
+              {onRemove && id ? (
+                <button type="button" className="text-xs underline" onClick={() => onRemove(id)}>
+                  {t.remove}
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs opacity-75">{data.note}</p>
+    </div>
+  );
+}
+
+/** BMI-for-age on the WHO reference lines (-2, median, +1, +2 SD). */
+export function GrowthChart({ growth, lang }: { growth: CareRecord["growth"]; lang: Lang }) {
+  const t = W[lang];
+  const points = growth.points.filter((p) => p.check && p.check.months >= 61 && p.check.months <= 228);
+  const sex = growth.sex === "girl" ? "girl" : "boy";
+  const range = useMemo(() => {
+    const months = points.map((p) => p.check!.months);
+    const lo = Math.max(61, Math.min(...months, 228) - 24);
+    const hi = Math.min(228, Math.max(...months, 61) + 24);
+    return months.length ? [lo, Math.max(hi, lo + 36)] : [61, 228];
+  }, [points]);
+  if (!growth.sex) return <p className="text-sm">{t.needSex}</p>;
+  if (!growth.points.length) return <p className="text-sm">{t.noGrowth}</p>;
+  const [m0, m1] = range;
+  const lines = [
+    { z: 2, cls: "who-obese", label: "+2 SD" },
+    { z: 1, cls: "who-over", label: "+1 SD" },
+    { z: 0, cls: "who-median", label: lang === "hi" ? "मध्य" : "Median" },
+    { z: -2, cls: "who-thin", label: "-2 SD" },
+  ];
+  const samples: number[] = [];
+  for (let m = m0; m <= m1; m += 3) samples.push(m);
+  const allY = lines.flatMap((line) => samples.map((m) => bmiAtZ(sex, m, line.z) ?? 0)).concat(points.map((p) => p.check!.bmi));
+  const y0 = Math.floor(Math.min(...allY) - 1);
+  const y1 = Math.ceil(Math.max(...allY) + 1);
+  const width = 560;
+  const height = 260;
+  const pad = { l: 40, r: 70, t: 12, b: 32 };
+  const x = (m: number) => pad.l + ((m - m0) / (m1 - m0)) * (width - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - (v - y0) / (y1 - y0)) * (height - pad.t - pad.b);
+  const years: number[] = [];
+  for (let yr = Math.ceil(m0 / 12); yr * 12 <= m1; yr += 1) years.push(yr);
+  const last = points[points.length - 1];
+
+  return (
+    <figure className="growth-chart">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={lang === "hi" ? "आयु के अनुसार BMI, WHO रेखाओं पर" : "BMI for age on the WHO reference lines"}>
+        {years.map((yr) => (
+          <g key={yr}>
+            <line x1={x(yr * 12)} x2={x(yr * 12)} y1={pad.t} y2={height - pad.b} className="who-grid" />
+            <text x={x(yr * 12)} y={height - 8} textAnchor="middle" className="who-axis">
+              {yr}
+            </text>
+          </g>
+        ))}
+        {[y0, Math.round((y0 + y1) / 2), y1].map((v) => (
+          <text key={v} x={pad.l - 6} y={y(v) + 4} textAnchor="end" className="who-axis">
+            {v}
+          </text>
+        ))}
+        {lines.map((line) => {
+          const d = samples
+            .map((m, i) => {
+              const v = bmiAtZ(sex, m, line.z);
+              return v == null ? "" : `${i ? "L" : "M"}${x(m).toFixed(1)},${y(v).toFixed(1)}`;
+            })
+            .join(" ");
+          const end = bmiAtZ(sex, samples[samples.length - 1], line.z) ?? 0;
+          return (
+            <g key={line.z}>
+              <path d={d} className={line.cls} fill="none" />
+              <text x={width - pad.r + 4} y={y(end) + 4} className={`who-label ${line.cls}`}>
+                {line.label}
+              </text>
+            </g>
+          );
+        })}
+        {points.length > 1 ? (
+          <path d={points.map((p, i) => `${i ? "L" : "M"}${x(p.check!.months)},${y(p.check!.bmi)}`).join(" ")} className="who-child-line" fill="none" />
+        ) : null}
+        {points.map((p) => (
+          <circle key={p.measuredOn} cx={x(p.check!.months)} cy={y(p.check!.bmi)} r={7} className={`who-point is-${p.check!.band}`}>
+            <title>{`${fmt(p.measuredOn, lang)} · BMI ${p.check!.bmi} · z ${p.check!.z}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <figcaption>
+        {last?.check ? (
+          <p className={`growth-band is-${last.check.band}`}>
+            BMI {last.check.bmi} ({fmt(last.measuredOn, lang)}) · z {last.check.z ?? "—"} · {last.check.label}
+          </p>
+        ) : null}
+        <p className="text-xs opacity-75">
+          {lang === "hi" ? "आयु (वर्ष) बनाम BMI। " : "Age (years) against BMI. "}
+          {growth.note}
+        </p>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Staff: vaccines, growth and the emergency card QR for one student. */
+export function CarePanel({ studentSchoolId, lang }: { studentSchoolId: string; lang: Lang }) {
+  const t = W[lang];
+  const [record, setRecord] = useState<CareRecord | null>(null);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [vaccine, setVaccine] = useState("");
+  const [dose, setDose] = useState("1");
+  const [givenOn, setGivenOn] = useState("");
+  const [heightCm, setHeight] = useState("");
+  const [weightKg, setWeight] = useState("");
+  const [measuredOn, setMeasuredOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [qr, setQr] = useState("");
+  const cardUrl = typeof window === "undefined" ? `/card/${studentSchoolId}` : `${window.location.origin}/card/${studentSchoolId}`;
+
+  const load = () =>
+    void loadCareRecord({ data: { studentSchoolId } })
+      .then((body) => {
+        setRecord(body);
+        setVaccine((current) => current || body.vaccineNames?.[0] || "");
+      })
+      .catch((err: Error) => setError(err.message || "Not loaded."));
+
+  useEffect(() => {
+    setRecord(null);
+    load();
+    void QRCode.toDataURL(cardUrl, { margin: 1, width: 200, color: { dark: "#7f1d1d", light: "#ffffff" } }).then(setQr);
+    // load depends only on the student.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentSchoolId]);
+
+  const done = (message: string) => {
+    setError("");
+    setNote(message);
+    load();
+  };
+  const fail = (err: unknown) => {
+    setNote("");
+    setError(err instanceof Error ? err.message : "Not saved.");
+  };
+
+  return (
+    <div className="care-grid">
+      <section className="care-box">
+        <h3 className="care-title">{t.vaccines}</h3>
+        {record ? <VaccineList data={record.vaccines} lang={lang} given={record.given} onRemove={(id) => void removeVaccine({ data: { id } }).then(() => done(t.saved)).catch(fail)} /> : <div className="skeleton-line" />}
+        <form
+          className="care-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveVaccine({ data: { studentSchoolId, vaccine, dose: Number(dose), givenOn } })
+              .then(() => done(t.saved))
+              .catch(fail);
+          }}
+        >
+          <p className="text-sm font-semibold">{t.addDose}</p>
+          <label>
+            {t.vaccine}
+            <select value={vaccine} onChange={(event) => setVaccine(event.target.value)}>
+              {(record?.vaccineNames ?? []).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t.dose}
+            <input value={dose} onChange={(event) => setDose(event.target.value.replace(/\D/g, "").slice(0, 1))} inputMode="numeric" />
+          </label>
+          <label>
+            {t.date}
+            <input type="date" value={givenOn} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setGivenOn(event.target.value)} required />
+          </label>
+          <button type="submit">{t.save}</button>
+        </form>
+      </section>
+
+      <section className="care-box">
+        <h3 className="care-title">{t.growth}</h3>
+        {record ? <GrowthChart growth={record.growth} lang={lang} /> : <div className="skeleton-line" />}
+        <form
+          className="care-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveGrowth({ data: { studentSchoolId, heightCm: Number(heightCm), weightKg: Number(weightKg), measuredOn } })
+              .then(() => {
+                setHeight("");
+                setWeight("");
+                done(t.saved);
+              })
+              .catch(fail);
+          }}
+        >
+          <p className="text-sm font-semibold">{t.addMeasure}</p>
+          <label>
+            {t.height}
+            <input value={heightCm} onChange={(event) => setHeight(event.target.value)} inputMode="decimal" required />
+          </label>
+          <label>
+            {t.weight}
+            <input value={weightKg} onChange={(event) => setWeight(event.target.value)} inputMode="decimal" required />
+          </label>
+          <label>
+            {t.measured}
+            <input type="date" value={measuredOn} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setMeasuredOn(event.target.value)} />
+          </label>
+          <button type="submit">{t.save}</button>
+        </form>
+      </section>
+
+      <section className="care-box care-card">
+        <h3 className="care-title">{t.card}</h3>
+        <p className="text-sm">{t.cardWhy}</p>
+        {qr ? <img src={qr} alt={`${t.card} QR · ${studentSchoolId}`} className="care-qr" /> : null}
+        <div className="flex flex-wrap gap-2">
+          <a href={`/card/${studentSchoolId}`} className="care-link">
+            {t.openCard}
+          </a>
+          <a href={`/card/${studentSchoolId}?print=1`} className="care-link">
+            {t.print}
+          </a>
+        </div>
+      </section>
+      {note ? <p role="status" className="care-note">✓ {note}</p> : null}
+      {error ? <p role="alert" className="care-error">{error}</p> : null}
+    </div>
+  );
+}
+
+type Guide = { key: string; words: RegExp; en: { title: string; now: string[]; doctor: string[]; urgent: string[] }; hi: { title: string; now: string[]; doctor: string[]; urgent: string[] } };
+
+const GUIDES: Guide[] = [
+  {
+    key: "fever",
+    words: /fever|temperature|bukhar|बुखार|temp/i,
+    en: {
+      title: "Fever",
+      now: ["Give plenty of fluids and let the child rest in light clothing.", "Paracetamol can help with comfort. Use only the dose on the label or from your doctor, by the child's weight. Never give aspirin to a child.", "A lukewarm (not cold) wet cloth can help. Do not use ice or alcohol rubs."],
+      doctor: ["Fever lasts more than 2 days, or keeps coming back.", "Temperature is 104°F (40°C) or higher.", "Ear pain, sore throat, burning when passing urine, or a new rash."],
+      urgent: ["A fit (seizure), stiff neck, or severe headache with vomiting.", "Hard to wake, confused, or breathing fast or with difficulty.", "A rash that does not fade when pressed with a glass.", "No urine for 8 hours, or cannot keep any fluid down."],
+    },
+    hi: {
+      title: "बुखार",
+      now: ["खूब पानी/तरल दें और बच्चे को हल्के कपड़ों में आराम करने दें।", "पैरासिटामोल आराम दे सकती है। केवल लेबल या डॉक्टर की बताई खुराक, बच्चे के वज़न के अनुसार दें। बच्चे को कभी एस्पिरिन न दें।", "गुनगुने (ठंडे नहीं) गीले कपड़े से पोंछें। बर्फ़ या अल्कोहल न लगाएँ।"],
+      doctor: ["बुखार 2 दिन से ज़्यादा रहे या बार-बार आए।", "तापमान 104°F (40°C) या उससे ज़्यादा हो।", "कान दर्द, गले में दर्द, पेशाब में जलन, या नया दाना।"],
+      urgent: ["दौरा (फिट), गर्दन में अकड़न, या उल्टी के साथ तेज़ सिरदर्द।", "जगाना मुश्किल, भ्रम, या तेज़/कठिन साँस।", "ऐसा दाना जो गिलास से दबाने पर फीका न हो।", "8 घंटे से पेशाब नहीं, या कोई तरल नहीं टिकता।"],
+    },
+  },
+  {
+    key: "vomit",
+    words: /vomit|diarr|loose motion|ulti|उल्टी|दस्त|stomach|pet dard|पेट/i,
+    en: {
+      title: "Vomiting, loose motions or stomach ache",
+      now: ["Give small sips of ORS often (a spoonful every few minutes).", "Offer light food once vomiting settles.", "Wash hands well; keep the child home until 48 hours after the last episode."],
+      doctor: ["Vomiting for more than a day, or loose motions for more than 2 days.", "Stomach pain that keeps getting worse, or stays on the lower right side."],
+      urgent: ["Blood in vomit or stool, or green vomit.", "Very sleepy, sunken eyes, dry mouth, or no urine for 8 hours.", "Severe pain with a hard, swollen stomach."],
+    },
+    hi: {
+      title: "उल्टी, दस्त या पेट दर्द",
+      now: ["ORS के छोटे घूँट बार-बार दें (हर कुछ मिनट में एक चम्मच)।", "उल्टी रुकने पर हल्का खाना दें।", "हाथ अच्छी तरह धोएँ; आख़िरी बार के 48 घंटे बाद तक बच्चे को घर रखें।"],
+      doctor: ["एक दिन से ज़्यादा उल्टी, या 2 दिन से ज़्यादा दस्त।", "पेट दर्द बढ़ता जाए, या नीचे दाईं ओर बना रहे।"],
+      urgent: ["उल्टी या मल में खून, या हरी उल्टी।", "बहुत सुस्ती, धँसी आँखें, सूखा मुँह, या 8 घंटे से पेशाब नहीं।", "सख़्त, फूले पेट के साथ तेज़ दर्द।"],
+    },
+  },
+  {
+    key: "head",
+    words: /head|sir dard|सिर/i,
+    en: {
+      title: "Headache",
+      now: ["Rest in a quiet, dim room and drink water.", "Paracetamol by the label or doctor's dose can help."],
+      doctor: ["Headaches that come often, wake the child, or come with vision changes."],
+      urgent: ["After a hit to the head with vomiting, drowsiness or confusion.", "Sudden severe headache, stiff neck with fever, or weakness on one side."],
+    },
+    hi: {
+      title: "सिरदर्द",
+      now: ["शांत, कम रोशनी वाले कमरे में आराम कराएँ और पानी दें।", "लेबल या डॉक्टर की खुराक से पैरासिटामोल मदद कर सकती है।"],
+      doctor: ["सिरदर्द बार-बार हो, नींद से जगाए, या नज़र में बदलाव हो।"],
+      urgent: ["सिर पर चोट के बाद उल्टी, सुस्ती या भ्रम।", "अचानक तेज़ सिरदर्द, बुखार के साथ गर्दन में अकड़न, या एक तरफ़ कमज़ोरी।"],
+    },
+  },
+  {
+    key: "nose",
+    words: /nose ?bleed|nakseer|नकसीर|नाक/i,
+    en: {
+      title: "Nosebleed",
+      now: ["Sit the child up and lean the head slightly forward (not back).", "Pinch the soft part of the nose firmly for 10 minutes without letting go.", "No blowing or picking the nose for a day."],
+      doctor: ["Nosebleeds happen often, or there is easy bruising."],
+      urgent: ["Bleeding does not stop after 20 minutes of pressure, or followed a hard blow to the head or face."],
+    },
+    hi: {
+      title: "नकसीर",
+      now: ["बच्चे को बैठाएँ और सिर थोड़ा आगे झुकाएँ (पीछे नहीं)।", "नाक के नरम हिस्से को 10 मिनट तक लगातार दबाकर रखें।", "एक दिन नाक न छिनकें और न कुरेदें।"],
+      doctor: ["नकसीर बार-बार हो, या आसानी से नील पड़ें।"],
+      urgent: ["20 मिनट दबाने पर भी खून न रुके, या सिर/चेहरे पर ज़ोर की चोट के बाद हो।"],
+    },
+  },
+  {
+    key: "injury",
+    words: /cut|wound|sprain|fracture|fall|chot|चोट|मोच|burn|जल/i,
+    en: {
+      title: "Cuts, sprains and burns",
+      now: ["Cut: press with a clean cloth until it stops, rinse with clean water, cover.", "Sprain: rest, a cold pack wrapped in cloth for 15 minutes, raise the limb.", "Burn: cool under running tap water for 20 minutes. No ice, toothpaste or butter."],
+      doctor: ["A deep or gaping cut, a dirty wound, or tetanus vaccine not up to date.", "Pain or swelling that does not improve in 2 days, or the child cannot use the limb."],
+      urgent: ["Bleeding that will not stop, a bone looks out of shape, or a burn larger than the child's palm, or on the face, hands or private parts."],
+    },
+    hi: {
+      title: "कटना, मोच और जलना",
+      now: ["कटना: साफ़ कपड़े से दबाएँ जब तक खून रुके, साफ़ पानी से धोएँ, ढकें।", "मोच: आराम, कपड़े में लपेटा ठंडा पैक 15 मिनट, अंग ऊपर रखें।", "जलना: 20 मिनट बहते नल के पानी में ठंडा करें। बर्फ़, टूथपेस्ट या मक्खन नहीं।"],
+      doctor: ["गहरा या खुला घाव, गंदा घाव, या टिटनेस का टीका बाकी हो।", "2 दिन में दर्द या सूजन कम न हो, या बच्चा अंग का उपयोग न कर पाए।"],
+      urgent: ["खून न रुके, हड्डी टेढ़ी दिखे, या जलन बच्चे की हथेली से बड़ी हो या चेहरे, हाथ या गुप्तांग पर हो।"],
+    },
+  },
+  {
+    key: "cough",
+    words: /cough|cold|khansi|खाँसी|खांसी|जुकाम|sore throat|gala|गला/i,
+    en: {
+      title: "Cough, cold or sore throat",
+      now: ["Warm fluids and rest. Honey can soothe a cough in children over 1 year.", "Saline drops can help a blocked nose."],
+      doctor: ["Cough for more than 2 weeks, fever for more than 2 days, or ear pain."],
+      urgent: ["Breathing fast or hard, ribs pulling in, wheezing, lips turning blue, or cannot speak in full sentences."],
+    },
+    hi: {
+      title: "खाँसी, जुकाम या गले में दर्द",
+      now: ["गर्म तरल और आराम। 1 साल से बड़े बच्चों में शहद खाँसी में आराम दे सकता है।", "बंद नाक में सेलाइन ड्रॉप मदद कर सकते हैं।"],
+      doctor: ["2 हफ़्ते से ज़्यादा खाँसी, 2 दिन से ज़्यादा बुखार, या कान दर्द।"],
+      urgent: ["तेज़ या कठिन साँस, पसलियाँ अंदर खिंचें, सीटी जैसी आवाज़, होंठ नीले, या पूरा वाक्य न बोल पाए।"],
+    },
+  },
+];
+
+function readTemp(text: string) {
+  const match = text.match(/(\d{2,3}(?:\.\d)?)\s*(°?\s*[fc])?/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  const unit = (match[2] || "").toLowerCase();
+  if (unit.includes("c") || (value >= 34 && value <= 43)) return { f: value * 9 / 5 + 32, c: value };
+  if (value >= 93 && value <= 110) return { f: value, c: (value - 32) * 5 / 9 };
+  return null;
+}
+
+/** "My child has fever 101, what do I do before the doctor?" Information only, never a diagnosis. */
+export function HealthHelper({ lang }: { lang: Lang }) {
+  const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
+  const hi = lang === "hi";
+  const matches = asked ? GUIDES.filter((guide) => guide.words.test(asked)) : [];
+  const temp = asked ? readTemp(asked) : null;
+  const high = temp && temp.f >= 104;
+  return (
+    <section className="helper-box">
+      <p className="helper-disclaimer">
+        {hi
+          ? "केवल सामान्य जानकारी। यह निदान या डॉक्टर की सलाह नहीं है। आपातकाल में 112 (एम्बुलेंस 108) पर कॉल करें।"
+          : "General information only. This is not a diagnosis or a doctor's advice. In an emergency call 112 (ambulance 108)."}
+      </p>
+      <form
+        className="helper-ask"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setAsked(question.trim());
+        }}
+      >
+        <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={hi ? "जैसे: बच्चे को 101 बुखार है, डॉक्टर से पहले क्या करें?" : "For example: my child has fever 101, what to do before the doctor?"} />
+        <button type="submit">{hi ? "पूछें" : "Ask"}</button>
+      </form>
+      <div className="helper-chips">
+        {GUIDES.map((guide) => (
+          <button key={guide.key} type="button" onClick={() => { setQuestion(guide[lang].title); setAsked(guide[lang].title); }}>
+            {guide[lang].title}
+          </button>
+        ))}
+      </div>
+      {asked && temp ? (
+        <p className={`helper-temp ${high ? "is-high" : ""}`}>
+          {hi ? "तापमान" : "Temperature"} {temp.f.toFixed(1)}°F / {temp.c.toFixed(1)}°C.{" "}
+          {high ? (hi ? "यह बहुत ज़्यादा है। आज ही डॉक्टर को दिखाएँ।" : "That is high. See a doctor today.") : temp.f >= 100.4 ? (hi ? "यह बुखार है।" : "That is a fever.") : hi ? "यह बुखार की सीमा से नीचे है।" : "That is below the fever line (100.4°F / 38°C)."}
+        </p>
+      ) : null}
+      {asked && !matches.length ? <p className="text-sm">{hi ? "इस पर हमारे पास जानकारी नहीं है। कृपया अपने डॉक्टर से बात करें।" : "We do not have information on that. Please speak to your doctor."}</p> : null}
+      {matches.map((guide) => {
+        const g = guide[lang];
+        return (
+          <article key={guide.key} className="helper-card">
+            <h4>{g.title}</h4>
+            <p className="helper-h">{hi ? "अभी क्या करें" : "What you can do now"}</p>
+            <ul>{g.now.map((line) => <li key={line}>{line}</li>)}</ul>
+            <p className="helper-h">{hi ? "जल्द डॉक्टर को दिखाएँ अगर" : "See a doctor soon if"}</p>
+            <ul>{g.doctor.map((line) => <li key={line}>{line}</li>)}</ul>
+            <p className="helper-h helper-urgent">{hi ? "तुरंत अस्पताल जाएँ / 112 पर कॉल करें अगर" : "Go to hospital now / call 112 if"}</p>
+            <ul>{g.urgent.map((line) => <li key={line}>{line}</li>)}</ul>
+          </article>
+        );
+      })}
+    </section>
+  );
+}

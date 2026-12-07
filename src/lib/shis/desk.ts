@@ -472,3 +472,117 @@ export const setNotifyRule = createServerFn({ method: "POST" })
       body: JSON.stringify(data),
     }),
   );
+
+// ---------- Emergency, phone alerts, vaccinations, growth, emergency card ----------
+
+const isDemo = (context: unknown) => Boolean((context as { demo?: boolean }).demo);
+const post = (body: unknown) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export type Emergency = {
+  id: string;
+  name: string;
+  student_school_id: string;
+  class_key: string;
+  phone: string;
+  symptoms: string[];
+  injuries: string[];
+  parent_ack: string;
+  parent_reply: string;
+  emergency_at: string;
+  approved_by: string;
+  alertPhones: number;
+};
+
+/** Raises an emergency: the parent's portal sounds a siren and their phone gets an alert. No message needed. */
+export const raiseEmergency = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { visitId?: string; studentSchoolId?: string; by?: string }) => input)
+  .handler(async ({ data }) => readJson("/care/emergency", post(data)) as Promise<{ id: string; name: string; studentSchoolId: string; phone: string; phones: number }>);
+
+export const loadEmergencies = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async ({ context }) => {
+    const body = await readJson("/care/emergencies");
+    const rows = (body.emergencies as Emergency[]) ?? [];
+    return isDemo(context) ? rows.map((row, index) => ({ ...row, name: `Sample student ${index + 1}`, phone: "", parent_reply: row.parent_reply ? "(hidden in the demo)" : "" })) : rows;
+  });
+
+export const closeEmergency = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => readJson(`/care/emergency/${encodeURIComponent(data.id)}/close`, post({})));
+
+export const loadSchoolPhone = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .handler(async () => readJson("/care/school-phone") as Promise<{ phone: string }>);
+
+export const setSchoolPhone = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { phone: string }) => input)
+  .handler(async ({ data }) => readJson("/care/school-phone", post(data)) as Promise<{ phone: string }>);
+
+export type VaccineRow = { vaccine: string; dose: number; label: string; dueOn: string | null; givenOn: string | null; status: string };
+export type CareRecord = {
+  schoolPhone: string;
+  vaccines: { ageMonths: number | null; rows: VaccineRow[]; next: VaccineRow | null; note: string };
+  growth: {
+    sex: string;
+    dateOfBirth: string | null;
+    points: { measuredOn: string; heightCm: number | null; weightKg: number | null; check: { bmi: number; months: number; z: number | null; band: string; label: string } | null }[];
+    note: string;
+  };
+  given?: { id: string; vaccine: string; dose: number; given_on: string }[];
+  vaccineNames?: string[];
+};
+
+export const loadCareRecord = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { studentSchoolId: string }) => input)
+  .handler(async ({ data }) => readJson(`/care/record?student=${encodeURIComponent(data.studentSchoolId)}`) as Promise<CareRecord>);
+
+export const saveVaccine = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { studentSchoolId: string; vaccine: string; dose: number; givenOn: string }) => input)
+  .handler(async ({ data }) => readJson("/care/vaccine", post(data)));
+
+export const removeVaccine = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => readJson(`/care/vaccine/${encodeURIComponent(data.id)}/remove`, post({})));
+
+export const saveGrowth = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { studentSchoolId: string; heightCm: number; weightKg: number; measuredOn?: string }) => input)
+  .handler(async ({ data }) => readJson("/care/growth", post(data)));
+
+export type EmergencyCard = {
+  name: string;
+  admissionNumber: string;
+  classKey: string;
+  phone: string;
+  bloodGroup: string;
+  allergy: string;
+  conditions: string;
+  medicine: string;
+  photo: string;
+  abhaId: string;
+};
+
+export const loadEmergencyCard = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { studentSchoolId: string }) => input)
+  .handler(async ({ data, context }) => {
+    const body = (await readJson(`/care/card?student=${encodeURIComponent(data.studentSchoolId)}`)) as { card: EmergencyCard; schoolPhone: string };
+    if (!isDemo(context)) return body;
+    return { ...body, card: { ...body.card, name: "Sample student", phone: "", photo: "", abhaId: "" } };
+  });
+
+/** The medical room number parents see in an emergency. Public: it is the school's own number. */
+export const loadPublicSchoolPhone = createServerFn({ method: "POST" }).handler(async () => readJson("/care/school-phone") as Promise<{ phone: string }>);
+
+export const loadPushKey = createServerFn({ method: "POST" }).handler(async () => readJson("/care/push-key") as Promise<{ publicKey: string }>);
+
+export const subscribeAlerts = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; subscription: unknown }) => input)
+  .handler(async ({ data }) => readJson("/care/push-subscribe", post(data)));

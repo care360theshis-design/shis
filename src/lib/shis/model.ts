@@ -28,7 +28,7 @@ export type Student = {
 
 export type AlertStatus = "draft" | "sent" | "dismissed";
 export type NoticeKind = "visit" | "advisory" | "emergency";
-export type ParentAck = "none" | "seen" | "contacted_school" | "call" | "received" | "contacted" | "responded";
+export type ParentAck = "none" | "seen" | "contacted_school" | "call" | "coming" | "received" | "contacted" | "responded";
 
 export const NOTICE_LABEL: Record<NoticeKind, string> = {
   visit: "Medical room visit",
@@ -40,6 +40,7 @@ export const ACK_LABEL: Record<Exclude<ParentAck, "none">, string> = {
   seen: "Seen",
   contacted_school: "Contacted school",
   call: "Call",
+  coming: "On the way",
   received: "Seen",
   contacted: "Contacted school",
   responded: "Call",

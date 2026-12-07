@@ -1,11 +1,14 @@
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassHeading, LiveLine } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
+import { AlertsToggle, EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
+import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
+import type { CareRecord } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import { type ParentAck } from "@/lib/shis/model";
-import { ackNotice, loadClassCompare, markAway, openNotices, openStaff, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
+import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
 
 const REPLIES = [
   ["seen", "Seen"],
@@ -390,6 +393,13 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   const [classView, setClassView] = useState<"mine" | "all">("mine");
   const [classes, setClasses] = useState<{ classKey: string; classSize: number; distinct3d: number; band: string; label: string }[]>([]);
   const [classesLoaded, setClassesLoaded] = useState(false);
+  const [care, setCare] = useState<CareRecord | null>(null);
+  const [publicPhone, setPublicPhone] = useState("");
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("emergency") !== "1") return;
+    void loadPublicSchoolPhone().then((body) => setPublicPhone(body.phone || "")).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("shis-theme");
@@ -443,9 +453,16 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
           applyOpened(opened as { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[] });
         })
         .catch(() => undefined);
-    }, 15000);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, [studentId, code]);
+
+  function refreshNow() {
+    if (!studentId) return;
+    void openNotices({ data: { studentSchoolId: studentId, code, at: Date.now() } })
+      .then((opened) => applyOpened(opened as { notices?: Notice[]; child?: Child; classroom?: Room; siblings?: Sibling[] }))
+      .catch(() => undefined);
+  }
 
   useEffect(() => {
     if (tab !== "class") return;
@@ -463,6 +480,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
     setRecords(notices);
     setRoom(opened.classroom ?? null);
     setSiblings(opened.siblings ?? []);
+    setCare((opened as { care?: CareRecord | null }).care ?? null);
     return notices;
   }
 
@@ -508,7 +526,10 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
         sessionStorage.removeItem("shis-parent-code");
         setCode("");
         setCheck(null);
-        void navigate({ to: "/console" });
+        const back = sessionStorage.getItem("shis-after-login") || "";
+        sessionStorage.removeItem("shis-after-login");
+        if (/^\/card\/\d{6}$/.test(back)) window.location.assign(back);
+        else void navigate({ to: "/console" });
       } catch (err) {
         setError(failMessage(err));
         if (check) setCheck(null);
@@ -686,6 +707,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   if (!studentId || !records) {
     const form = (
       <form onSubmit={onCheck} className="lg-glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
+        {role !== "staff" ? <EmergencyLoginBanner lang={lang} schoolPhone={publicPhone} /> : null}
         <p className="text-2xl font-semibold text-[#16382c]"><LiveLine text={String(role === "staff" ? (lang === "hi" ? "मेडिकल डेस्क" : "Medical desk") : role === "parent" ? (lang === "hi" ? "अभिभावक प्रवेश" : "Parent sign in") : (lang === "hi" ? "पुनः स्वागत है" : "Welcome back"))} /></p>
         <p className="mt-1 text-sm text-slate-500">
           {role === "staff"
@@ -855,6 +877,14 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
 
   return (
     <div className={`lg-app flex h-full min-h-0 ${theme === "dark" ? "lg-app-dark" : "text-[#16382c]"}`}>
+      <ParentEmergency
+        notices={records}
+        childName={child?.name || say(lang, "yourChild")}
+        schoolPhone={care?.schoolPhone || ""}
+        lang={lang}
+        onAck={(id) => onAck(id, "coming")}
+        onWake={refreshNow}
+      />
       <aside className="shis-rail lg-glass m-2 flex shrink-0 flex-col overflow-y-auto overflow-x-hidden rounded-[1.4rem]">
         <div className="shis-rail-brand flex-col gap-1 border-b border-white/40 px-3 py-3">
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
@@ -1000,6 +1030,23 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <span className="block text-xs font-semibold text-amber-700">{say(lang, "known")}</span>
                 {child.medicalHistory || say(lang, "noneRecorded")}
               </p>
+              {studentId ? <AlertsToggle studentId={studentId} code={code} lang={lang} /> : null}
+              {care ? (
+                <>
+                  <section className="dm-card care-box">
+                    <h3 className="care-title">{lang === "hi" ? "टीकाकरण" : "Vaccinations"}</h3>
+                    <VaccineList data={care.vaccines} lang={lang} />
+                  </section>
+                  <section className="dm-card care-box">
+                    <h3 className="care-title">{lang === "hi" ? "विकास (WHO चार्ट)" : "Growth (WHO chart)"}</h3>
+                    <GrowthChart growth={care.growth} lang={lang} />
+                  </section>
+                </>
+              ) : null}
+              <section className="dm-card care-box">
+                <h3 className="care-title">{lang === "hi" ? "स्वास्थ्य जानकारी (निदान नहीं)" : "Health information (not a diagnosis)"}</h3>
+                <HealthHelper lang={lang} />
+              </section>
             </div>
           ) : null}
 

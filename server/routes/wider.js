@@ -4,6 +4,7 @@ import { query } from "../db/pool.js";
 import { refreshClass } from "./risk.js";
 import { bunkingHint } from "./visits.js";
 import { showDob } from "./students.js";
+import { familyCare } from "./care.js";
 
 export const widerRouter = Router();
 
@@ -72,9 +73,14 @@ widerRouter.get("/notices", async (req, res, next) => {
       `select note from student_absences where student_id = $1 and absent_on = current_date`,
       [child.id],
     );
+    const care = await familyCare(child).catch((error) => {
+      console.error("[shis] family care", error.message);
+      return null;
+    });
     res.json({
       classKey,
       classroom,
+      care,
       child: {
         name: child.name,
         admissionNumber: child.student_school_id,
@@ -112,7 +118,7 @@ widerRouter.post("/notices/:id/ack", async (req, res, next) => {
     const ack = String(req.body?.ack || "");
     const code = String(req.body?.code || "");
     const reply = String(req.body?.reply || "").trim().slice(0, 500);
-    if (!["seen", "contacted_school", "call", "responded"].includes(ack)) {
+    if (!["seen", "contacted_school", "call", "coming", "responded"].includes(ack)) {
       res.status(400).json({ error: "Unknown reply" });
       return;
     }

@@ -7,6 +7,7 @@ import { riskRouter } from "./routes/risk.js";
 import { notifyRouter } from "./routes/notify.js";
 import { widerRouter } from "./routes/wider.js";
 import { staffRouter } from "./routes/staff.js";
+import { careRouter } from "./routes/care.js";
 
 const databaseUrl = process.env.DATABASE_URL || "";
 if (databaseUrl.includes("127.0.0.1") || databaseUrl.includes("localhost")) {
@@ -76,6 +77,47 @@ function ensureSchema() {
           created_at timestamptz not null default now()
         )`,
         `update health_visits set approved_at = coalesce(updated_at, visited_at) where alert_status = 'sent' and approved_at is null`,
+        `alter table health_visits add column if not exists emergency_at timestamptz`,
+        `alter table health_visits add column if not exists emergency_closed_at timestamptz`,
+        `alter table health_visits drop constraint if exists health_visits_parent_ack_check`,
+        `alter table health_visits add constraint health_visits_parent_ack_check
+          check (parent_ack in ('none', 'seen', 'contacted_school', 'call', 'coming', 'received', 'contacted', 'responded'))`,
+        `alter table students add column if not exists abha_id text not null default ''`,
+        `create table if not exists app_settings (
+          key text primary key,
+          value text not null default '',
+          updated_at timestamptz not null default now()
+        )`,
+        `create table if not exists push_subscriptions (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          endpoint text not null unique,
+          p256dh text not null,
+          auth text not null,
+          created_at timestamptz not null default now()
+        )`,
+        `create table if not exists vaccinations (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          vaccine text not null,
+          dose integer not null default 1,
+          given_on date not null,
+          created_at timestamptz not null default now(),
+          unique (student_id, vaccine, dose)
+        )`,
+        `create table if not exists growth_measures (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          measured_on date not null default current_date,
+          height_cm numeric(5,1),
+          weight_kg numeric(5,1),
+          created_at timestamptz not null default now(),
+          unique (student_id, measured_on)
+        )`,
+        `alter table app_settings enable row level security`,
+        `alter table push_subscriptions enable row level security`,
+        `alter table vaccinations enable row level security`,
+        `alter table growth_measures enable row level security`,
       ];
       for (const statement of statements) await query(statement);
     })().catch((error) => {
@@ -102,6 +144,7 @@ app.use("/students", requireDatabase, studentsRouter);
 app.use("/visits", requireDatabase, visitsRouter);
 app.use("/risk", requireDatabase, riskRouter);
 app.use("/notify", requireDatabase, notifyRouter);
+app.use("/care", requireDatabase, careRouter);
 app.use("/", requireDatabase, widerRouter);
 
 app.use((error, _req, res, _next) => {

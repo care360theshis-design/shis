@@ -40,7 +40,7 @@ where student_school_id = 'STU-10482' and parent_code is null;
 
 alter table health_visits drop constraint if exists health_visits_parent_ack_check;
 alter table health_visits add constraint health_visits_parent_ack_check
-  check (parent_ack in ('none', 'seen', 'contacted_school', 'call', 'received', 'contacted', 'responded'));
+  check (parent_ack in ('none', 'seen', 'contacted_school', 'call', 'coming', 'received', 'contacted', 'responded'));
 alter table health_visits add column if not exists parent_reply text not null default '';
 
 alter table students add column if not exists phone text;

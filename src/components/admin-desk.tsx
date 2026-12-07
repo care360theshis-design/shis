@@ -17,7 +17,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { GlassTitle } from "@/components/live-line";
 import { DemoBanner } from "@/components/demo-desk";
+import { EmergencyBoard } from "@/components/emergency";
+import { ACK_LABEL } from "@/lib/shis/model";
+import { CarePanel } from "@/components/care-panel";
 import {
+  raiseEmergency,
+  loadSchoolPhone,
+  setSchoolPhone,
   approveVisit,
   dismissVisit,
   loadClassReports,
@@ -169,6 +175,19 @@ const INJURIES = ["Cut", "Bruise", "Sprain", "Burn", "Nosebleed", "Scratch", "Sw
 const NOTES = ["Must see a doctor", "Healthy", "Bunking", "Provided medicine and in school"] as const;
 
 const HI: Record<string, string> = {
+  "What next?": "आगे क्या?",
+  "Visit saved for": "विज़िट सहेजी गई:",
+  "The parent was already told about this visit. Raise an emergency if it is serious.": "अभिभावक को इस विज़िट की सूचना जा चुकी है। गंभीर हो तो आपातकाल घोषित करें।",
+  "What should happen with this log?": "इस लॉग के साथ क्या करना है?",
+  "Decide later": "बाद में तय करें",
+  "Later": "बाद में",
+  "No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.": "संदेश की ज़रूरत नहीं। अभिभावक के पोर्टल पर सायरन बजेगा, फ़ोन पर अलर्ट जाएगा, और आपको कॉल करने का बटन मिलेगा।",
+  "Open the student in Student file first.": "पहले छात्र फ़ाइल में छात्र खोलें।",
+  "Raise emergency": "आपातकाल घोषित करें",
+  "Medical room phone shown to parents in an emergency": "आपातकाल में अभिभावकों को दिखने वाला मेडिकल रूम फ़ोन",
+  "Saved. Parents see this number in an emergency.": "सहेजा गया। आपातकाल में अभिभावक यह नंबर देखेंगे।",
+  "Save": "सहेजें",
+  "coming": "आ रहे हैं",
   "New medical visit": "नई मेडिकल विज़िट",
   "Choose the student from Students, or search here.": "छात्र फ़ाइल से छात्र चुनें, या यहाँ खोजें।",
   "Search student": "छात्र खोजें",
@@ -637,7 +656,11 @@ export function AdminDesk() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
-  const [noteKind, setNoteKind] = useState<"advisory" | "emergency">("advisory");
+  const [noteKind] = useState<"advisory" | "emergency">("advisory");
+  const [emergencyBump, setEmergencyBump] = useState(0);
+  const [lastVisit, setLastVisit] = useState<{ id: string; name: string; studentSchoolId: string; sent: boolean } | null>(null);
+  const [schoolPhone, setSchoolPhoneDraft] = useState("");
+  const [phoneSaved, setPhoneSaved] = useState("");
   const [ease, setEase] = useState<number | null>(null);
   const [easeNote, setEaseNote] = useState("");
   const [draftNote, setDraftNote] = useState("");
@@ -922,6 +945,68 @@ export function AdminDesk() {
     }
   }
 
+  useEffect(() => {
+    void loadSchoolPhone()
+      .then((body) => setSchoolPhoneDraft(body.phone || ""))
+      .catch(() => undefined);
+  }, []);
+
+  /** One place for the three choices on a medical room log: approve, disapprove, or emergency. */
+  async function decide(visit: { id: string; name?: string | null; student_school_id: string }, kind: "approve" | "disapprove" | "emergency", note = "") {
+    const who = visit.name || visit.student_school_id;
+    const by = sessionStorage.getItem("shis-staff-name") || "Medical room";
+    setSaved("");
+    setError("");
+    setApprovingId(visit.id);
+    try {
+      if (kind === "approve") {
+        await approveVisit({ data: { id: visit.id, note, approvedBy: by } });
+        setSaved(note ? `${who} approved. The parent gets an alert and the note.` : `${who} approved. The parent gets an alert.`);
+      } else if (kind === "disapprove") {
+        await dismissVisit({ data: { id: visit.id, note } });
+        setSaved(note ? `${who} disapproved. The parent sees the note, with no alert.` : `${who} disapproved. No note and no alert.`);
+      } else {
+        const result = await raiseEmergency({ data: { visitId: visit.id, by } });
+        setSaved(
+          result.phones > 0
+            ? `EMERGENCY raised for ${who}. The parent's portal is sounding a siren and ${result.phones} phone${result.phones === 1 ? "" : "s"} got an alert. Call the parent now.`
+            : `EMERGENCY raised for ${who}. The parent's portal sounds a siren when it is open. They have no phone alerts on, so call the parent now.`,
+        );
+        setEmergencyBump((value) => value + 1);
+      }
+      setLastVisit((current) => (current?.id === visit.id ? null : current));
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That choice was not saved.");
+    } finally {
+      setApprovingId("");
+    }
+  }
+
+  async function raiseForSelected() {
+    if (!selected) {
+      setError("Choose the student in Student file first.");
+      return;
+    }
+    setSaved("");
+    setError("");
+    setBusy(true);
+    try {
+      const result = await raiseEmergency({ data: { studentSchoolId: selected.student_school_id, by: sessionStorage.getItem("shis-staff-name") || "Medical room" } });
+      setSaved(
+        result.phones > 0
+          ? `EMERGENCY raised for ${selected.name}. Siren on the parent's portal and an alert on ${result.phones} phone${result.phones === 1 ? "" : "s"}. Call the parent now.`
+          : `EMERGENCY raised for ${selected.name}. The parent has no phone alerts on, so call the parent now.`,
+      );
+      setEmergencyBump((value) => value + 1);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The emergency was not raised.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendNote(event: React.FormEvent) {
     event.preventDefault();
     if (!selected) {
@@ -986,7 +1071,8 @@ export function AdminDesk() {
           action,
           followUp: checkAgain || notes === "Must see a doctor",
         },
-      })) as { parentNotified?: boolean; classKey?: string; risk?: { label?: string } };
+      })) as { id?: string; parentNotified?: boolean; classKey?: string; risk?: { label?: string } };
+      if (result.id) setLastVisit({ id: result.id, name: selected.name, studentSchoolId: selected.student_school_id, sent: Boolean(result.parentNotified) });
       setSymptoms([]);
       setOtherSymptom("");
       setInjuries([]);
@@ -1211,6 +1297,25 @@ export function AdminDesk() {
                 <button type="button" aria-label="Close" onClick={() => setSaved("")} className="shrink-0 text-lg leading-none text-teal-900">×</button>
               </p>
             ) : null}
+            <EmergencyBoard lang={lang} bump={emergencyBump} onError={setError} />
+            {lastVisit ? (
+              <div className="decision-card" role="group" aria-label={say("What next?")}>
+                <div className="min-w-0">
+                  <p className="font-semibold">{say("Visit saved for")} {lastVisit.name} · {lastVisit.studentSchoolId}</p>
+                  <p className="text-sm opacity-80">{lastVisit.sent ? say("The parent was already told about this visit. Raise an emergency if it is serious.") : say("What should happen with this log?")}</p>
+                </div>
+                <div className="decision-buttons">
+                  {!lastVisit.sent ? (
+                    <>
+                      <button type="button" disabled={approvingId === lastVisit.id} className="decision-approve" onClick={() => void decide({ id: lastVisit.id, name: lastVisit.name, student_school_id: lastVisit.studentSchoolId }, "approve")}>{say("Approve")}</button>
+                      <button type="button" disabled={approvingId === lastVisit.id} className="decision-disapprove" onClick={() => void decide({ id: lastVisit.id, name: lastVisit.name, student_school_id: lastVisit.studentSchoolId }, "disapprove")}>{say("Disapprove")}</button>
+                    </>
+                  ) : null}
+                  <button type="button" disabled={approvingId === lastVisit.id} className="decision-emergency" onClick={() => void decide({ id: lastVisit.id, name: lastVisit.name, student_school_id: lastVisit.studentSchoolId }, "emergency")}>🚨 {say("Emergency")}</button>
+                  <button type="button" aria-label={say("Decide later")} className="decision-later" onClick={() => setLastVisit(null)}>{say("Later")}</button>
+                </div>
+              </div>
+            ) : null}
             <DemoBanner />
             {disclaimer ? <p className={`text-sm ${dark ? "text-white/80" : "text-[#3d6a54]"}`}>{lang === "hi" ? copy.disclaimer : disclaimer}</p> : null}
 
@@ -1393,6 +1498,7 @@ export function AdminDesk() {
                   ) : null}
                   {pattern ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{pattern}</p> : null}
                 </Panel>
+                {selected ? <CarePanel key={selected.student_school_id} studentSchoolId={selected.student_school_id} lang={lang} /> : null}
               </section>
             ) : null}
 
@@ -1552,13 +1658,34 @@ export function AdminDesk() {
             {section === "alerts" ? (
               <section className="grid gap-4">
                 <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Approve")} className="text-2xl font-semibold" /><Live /></div>
+                <section className="emergency-panel">
+                  <GlassTitle bare text={say("Emergency")} className="text-lg font-semibold" />
+                  <p className="text-sm">{say("No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.")}</p>
+                  <p className="text-sm font-semibold">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file first.")}</p>
+                  <button type="button" disabled={busy || !selected} onClick={() => void raiseForSelected()} className="emergency-raise">🚨 {say("Raise emergency")}</button>
+                  <form
+                    className="emergency-phone"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      setPhoneSaved("");
+                      void setSchoolPhone({ data: { phone: schoolPhone } })
+                        .then((body) => { setSchoolPhoneDraft(body.phone); setPhoneSaved(say("Saved. Parents see this number in an emergency.")); })
+                        .catch((err: Error) => setError(err.message || "Not saved."));
+                    }}
+                  >
+                    <label className="grid gap-1 text-sm">
+                      {say("Medical room phone shown to parents in an emergency")}
+                      <span className="flex gap-2">
+                        <input value={schoolPhone} onChange={(event) => setSchoolPhoneDraft(event.target.value)} inputMode="tel" placeholder="011-2345 6789" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
+                        <button type="submit" className="rounded-lg bg-[#1e4d3a] px-3 py-2 text-sm font-semibold text-white">{say("Save")}</button>
+                      </span>
+                    </label>
+                    {phoneSaved ? <p className="text-xs font-semibold">✓ {phoneSaved}</p> : null}
+                  </form>
+                </section>
                 <Panel title={say("Send a note to a parent")}>
                   <form onSubmit={sendNote} className="grid gap-3">
                     <p className="text-sm text-slate-600">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file, then write the note here.")}</p>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => setNoteKind("advisory")} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${noteKind === "advisory" ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}>{say("Note")}</button>
-                      <button type="button" onClick={() => setNoteKind("emergency")} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${noteKind === "emergency" ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}>{say("Emergency")}</button>
-                    </div>
                     <textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} rows={3} placeholder={say("For example: please collect your child, or a change the parent should know.")} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
                     {saved ? <p role="status" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">✓ {saved}</p> : null}
                     {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
@@ -1580,48 +1707,17 @@ export function AdminDesk() {
                             placeholder={say("For example: please collect your child, or a change the parent should know.")}
                             className="min-h-11 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
                           />
-                          <button
-                            type="button"
-                            disabled={approvingId === visit.id}
-                            className="min-h-11 rounded-lg bg-[#1e4d3a] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-32"
-                            onClick={() => {
-                              const note = (decisionNotes[visit.id] || "").trim();
-                              setSaved("");
-                              setError("");
-                              setApprovingId(visit.id);
-                              void approveVisit({ data: { id: visit.id, note, approvedBy: sessionStorage.getItem("shis-staff-name") || "Medical room" } })
-                                .then(async () => {
-                                  setVisits((current) => current.map((item) => (item.id === visit.id ? { ...item, alert_status: "sent", alert_text: note } : item)));
-                                  setSaved(note ? `${visit.name || visit.student_school_id} approved. The parent gets an alert and the note.` : `${visit.name || visit.student_school_id} approved. The parent gets an alert.`);
-                                  await refresh();
-                                })
-                                .catch((err: Error) => setError(err.message || "That notice was not approved."))
-                                .finally(() => setApprovingId(""));
-                            }}
-                          >
-                            {approvingId === visit.id ? say("Working") : say("Approve")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={approvingId === visit.id}
-                            className="min-h-11 rounded-lg bg-[#1e4d3a] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-32"
-                            onClick={() => {
-                              const note = (decisionNotes[visit.id] || "").trim();
-                              setSaved("");
-                              setError("");
-                              setApprovingId(visit.id);
-                              void dismissVisit({ data: { id: visit.id, note } })
-                                .then(async () => {
-                                  setVisits((current) => current.map((item) => (item.id === visit.id ? { ...item, alert_status: "dismissed", alert_text: note } : item)));
-                                  setSaved(note ? `${visit.name || visit.student_school_id} disapproved. The parent sees the note, with no alert.` : `${visit.name || visit.student_school_id} disapproved. No note and no alert.`);
-                                  await refresh();
-                                })
-                                .catch((err: Error) => setError(err.message || "That notice was not disapproved."))
-                                .finally(() => setApprovingId(""));
-                            }}
-                          >
-                            {say("Disapprove")}
-                          </button>
+                          <div className="decision-buttons sm:flex-col">
+                            <button type="button" disabled={approvingId === visit.id} className="decision-approve" onClick={() => void decide(visit, "approve", (decisionNotes[visit.id] || "").trim())}>
+                              {approvingId === visit.id ? say("Working") : say("Approve")}
+                            </button>
+                            <button type="button" disabled={approvingId === visit.id} className="decision-disapprove" onClick={() => void decide(visit, "disapprove", (decisionNotes[visit.id] || "").trim())}>
+                              {say("Disapprove")}
+                            </button>
+                            <button type="button" disabled={approvingId === visit.id} className="decision-emergency" onClick={() => void decide(visit, "emergency")}>
+                              🚨 {say("Emergency")}
+                            </button>
+                          </div>
                         </div>
                       </li>
                     ))}
@@ -1855,7 +1951,7 @@ type VisitDraft = {
 
 function VisitTable({ visits, showParent = false, lang = "en", onFollow }: { visits: VisitRow[]; showParent?: boolean; lang?: "en" | "hi"; onFollow?: (visit: VisitRow) => void }) {
   if (visits.length === 0) return <p className="empty-state">{tr(lang, "No visits in this view.")} {tr(lang, "When the medical room saves a visit in Log visit, it appears here.")}</p>;
-  const reply = (visit: VisitRow) => (visit.alert_status === "sent" ? `${tr(lang, "Sent")} · ${visit.parent_reply || tr(lang, visit.parent_ack || "") || tr(lang, "no reply yet")}` : tr(lang, "Not sent"));
+  const reply = (visit: VisitRow) => (visit.alert_status === "sent" ? `${tr(lang, "Sent")} · ${visit.parent_reply || (lang === "hi" ? tr(lang, visit.parent_ack || "") : ACK_LABEL[visit.parent_ack as keyof typeof ACK_LABEL] || "") || tr(lang, "no reply yet")}` : tr(lang, "Not sent"));
   const record = (visit: VisitRow) => {
     const parts = [...(visit.symptoms || []), ...(visit.injuries || [])].map((item) => tr(lang, item));
     const base = parts.join(", ") || tr(lang, visit.notes || "") || tr(lang, "None");

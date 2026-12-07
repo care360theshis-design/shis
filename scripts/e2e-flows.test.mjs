@@ -96,3 +96,65 @@ test("a parent with the wrong code is turned away", async () => {
   const wrong = await call("/notices?student=900001&code=not-it");
   assert.equal(wrong.status, 404);
 });
+
+test("emergency: a log becomes an emergency, the parent is alerted and answers On my way", async () => {
+  const saved = await call("/visits", { method: "POST", body: { studentSchoolId: "900001", symptoms: ["Fever"], injuries: [], action: "Recorded in the medical room", notes: "Must see a doctor" } });
+  assert.equal(saved.status, 201);
+  // No message is needed.
+  const raised = await call("/care/emergency", { method: "POST", body: { visitId: saved.body.id, by: "Nurse" } });
+  assert.equal(raised.status, 200);
+  assert.equal(raised.body.phones, 0);
+
+  const board = await call("/care/emergencies");
+  const row = board.body.emergencies.find((item) => item.id === saved.body.id);
+  assert.ok(row, "staff board lists the emergency");
+  assert.equal(row.parent_ack, "none");
+
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  const notice = parent.body.notices.find((item) => item.id === saved.body.id);
+  assert.equal(notice.notice_kind, "emergency");
+  assert.equal(notice.alert_status, "sent");
+
+  const ack = await call(`/notices/${saved.body.id}/ack`, { method: "POST", body: { code: "e2e-code", ack: "coming" } });
+  assert.equal(ack.status, 200);
+  const after = await call("/care/emergencies");
+  assert.equal(after.body.emergencies.find((item) => item.id === saved.body.id).parent_ack, "coming");
+
+  const closed = await call(`/care/emergency/${saved.body.id}/close`, { method: "POST", body: {} });
+  assert.equal(closed.status, 200);
+  const gone = await call("/care/emergencies");
+  assert.ok(!gone.body.emergencies.some((item) => item.id === saved.body.id));
+});
+
+test("emergency can be raised for a student with no visit, and a parent phone can sign up for alerts", async () => {
+  const raised = await call("/care/emergency", { method: "POST", body: { studentSchoolId: "900001" } });
+  assert.equal(raised.status, 200);
+  const key = await call("/care/push-key");
+  assert.match(key.body.publicKey, /^[A-Za-z0-9_-]{80,}$/);
+  const badCode = await call("/care/push-subscribe", { method: "POST", body: { student: "900001", code: "nope", subscription: {} } });
+  assert.equal(badCode.status, 404);
+  const ok = await call("/care/push-subscribe", {
+    method: "POST",
+    body: { student: "900001", code: "e2e-code", subscription: { endpoint: "https://push.invalid/abc", keys: { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" } } },
+  });
+  assert.equal(ok.status, 201);
+});
+
+test("vaccines and growth: recorded by staff, shown to the parent with a next due dose and a WHO check", async () => {
+  await query(`update students set date_of_birth = '2014-05-01', gender = 'Female' where student_school_id = '900001'`);
+  const dose = await call("/care/vaccine", { method: "POST", body: { studentSchoolId: "900001", vaccine: "HPV", dose: 1, givenOn: "2024-01-10" } });
+  assert.equal(dose.status, 201);
+  const future = await call("/care/vaccine", { method: "POST", body: { studentSchoolId: "900001", vaccine: "HPV", dose: 2, givenOn: "2999-01-01" } });
+  assert.equal(future.status, 400);
+  const grew = await call("/care/growth", { method: "POST", body: { studentSchoolId: "900001", heightCm: 150, weightKg: 40, measuredOn: "2025-01-15" } });
+  assert.equal(grew.status, 201);
+  assert.equal(grew.body.check.band, "normal");
+
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  assert.ok(parent.body.care.vaccines.rows.some((row) => row.vaccine === "HPV" && row.dose === 1 && row.status === "given"));
+  assert.equal(parent.body.care.growth.points.length, 1);
+  assert.equal(parent.body.care.growth.sex, "girl");
+
+  const card = await call("/care/card?student=900001");
+  assert.equal(card.body.card.admissionNumber, "900001");
+});
