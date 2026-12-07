@@ -90,14 +90,14 @@ export const whatsNew: SchoolUpdate[] = [
 
 export const webinars: SchoolUpdate[] = [
   {
-    date: "",
+    date: "2026-10-23",
     title: "Gut Health: Key to a Healthy Life",
     note: "A talk for students in the school library on gut health and why it matters for a healthy life. Each student was given a probiotic drink afterwards.",
     image: "/gut-health-talk.jpg",
     imageAlt: "Students in the library watching a talk titled Gut Health: Key to a Healthy Life",
   },
   {
-    date: "",
+    date: "2026-10-09",
     title: "Menstrual Health and Hygiene Management",
     note: "A session for girls in the school library, a CSR initiative of Unicharm India. Each student received a sanitary pad kit, a booklet and a poster on the use and disposal of sanitary napkins.",
     image: "/menstrual-health-posters.jpg",

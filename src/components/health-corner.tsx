@@ -13,7 +13,7 @@ import { loadPublicCamps } from "@/lib/shis/desk";
 type Lang = "en" | "hi";
 type Topic = { id: string; icon: string; title: string; lead: string; groups: [string, string[]][]; signIn?: string };
 
-const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helperTitle: string; helperLead: string; councilTitle: string; councilLead: string; signIn: string; more: string }> = {
+const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helperTitle: string; helperLead: string; councilTitle: string; councilLead: string; councilContact: string; signIn: string; more: string }> = {
   en: {
     title: "Health corner",
     intro: "Open to everyone. General guidance from the school's medical room, not a diagnosis. For your own child, sign in.",
@@ -70,6 +70,7 @@ const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helper
     helperLead: "First steps for fever, vomiting, nosebleeds, injuries and more. Information only.",
     councilTitle: "Health regulatory council",
     councilLead: "SHIS and the school's health guidance are reviewed by the council.",
+    councilContact: "To reach the council, call or write to the school office. Your message is passed on to the members.",
   },
   hi: {
     title: "स्वास्थ्य कोना",
@@ -127,6 +128,7 @@ const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helper
     helperLead: "बुखार, उल्टी, नकसीर, चोट आदि के पहले क़दम। केवल जानकारी।",
     councilTitle: "स्वास्थ्य नियामक परिषद",
     councilLead: "SHIS और स्कूल की स्वास्थ्य सलाह की समीक्षा परिषद करती है।",
+    councilContact: "परिषद से संपर्क के लिए स्कूल कार्यालय को फ़ोन करें या लिखें। आपका संदेश सदस्यों तक पहुँचाया जाएगा।",
   },
 };
 
@@ -224,7 +226,7 @@ const BLOOD_DRIVE = {
 
 const GUT_TALK = {
   kicker: { en: "At our school", hi: "हमारे स्कूल में" },
-  title: { en: "Gut Health: Key to a Healthy Life", hi: "पेट की सेहत: स्वस्थ जीवन की कुंजी" },
+  title: { en: "Gut Health: Key to a Healthy Life · 23 October 2026", hi: "पेट की सेहत: स्वस्थ जीवन की कुंजी · 23 अक्टूबर 2026" },
   lead: {
     en: "A talk for students in the school library on gut health and why it matters for a healthy life. Each student was given a probiotic drink afterwards.",
     hi: "स्कूल पुस्तकालय में छात्रों के लिए पेट की सेहत और स्वस्थ जीवन में उसकी भूमिका पर एक वार्ता। बाद में हर छात्र को प्रोबायोटिक पेय दिया गया।",
@@ -247,7 +249,7 @@ const CANCER_BUS = {
 
 const CHECKUP_DAY = {
   kicker: { en: "In our medical room", hi: "हमारे मेडिकल रूम में" },
-  title: { en: "Student health check-up", hi: "छात्रों की स्वास्थ्य जाँच" },
+  title: { en: "Student health check-up · 14 July 2026", hi: "छात्रों की स्वास्थ्य जाँच · 14 जुलाई 2026" },
   lead: {
     en: "Class by class, students line up for height, weight, eyes, ears and blood pressure. The readings go on each child's card, and parents see them under Check-ups.",
     hi: "कक्षा दर कक्षा, छात्र लंबाई, वज़न, आँख, कान और ब्लड प्रेशर की जाँच के लिए आते हैं। नतीजे हर बच्चे के कार्ड पर दर्ज होते हैं, और अभिभावक उन्हें 'जाँच' में देखते हैं।",
@@ -262,7 +264,7 @@ const CHECKUP_DAY = {
 
 const DEWORMING_DAY = {
   kicker: { en: "At our school", hi: "हमारे स्कूल में" },
-  title: { en: "National Deworming Day in class", hi: "कक्षा में राष्ट्रीय कृमि मुक्ति दिवस" },
+  title: { en: "National Deworming Day in class · 10 August 2026", hi: "कक्षा में राष्ट्रीय कृमि मुक्ति दिवस · 10 अगस्त 2026" },
   lead: {
     en: "Each child is given the deworming tablet in class, after a short talk on the 9 ways to prevent worm infection.",
     hi: "कृमि संक्रमण से बचने के 9 तरीकों पर छोटी बातचीत के बाद, हर बच्चे को कक्षा में कृमि मुक्ति की गोली दी जाती है।",
@@ -354,6 +356,7 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
             </li>
           ))}
         </ul>
+        <p className="mt-4 text-sm text-[#3d5c4a]">{text.councilContact}</p>
       </article>
     )
     : null;
