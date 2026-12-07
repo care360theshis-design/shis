@@ -126,7 +126,7 @@ const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helper
   },
 };
 
-export const COUNCIL = ["Kajol Sachdeva", "Priti Khanna", "R. Raman"];
+export const COUNCIL = ["Kajol Sachdeva", "Preeti Khanna", "R. Raman", "Saurabh Sardana", "Upasna Dembla"];
 
 const CAMP_ICON: Record<string, string> = { eye: "👁️", dental: "🦷", vaccination: "💉", checkup: "🩺", counsellor: "💬", other: "📋" };
 
