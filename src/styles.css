@@ -448,6 +448,12 @@ html.lg-site-dark .demo-banner{background:#3a2a0a;color:#fcd34d;border-color:#fc
 .decision-disapprove { background: #f6f3ea; color: #1e4d3a; border: 1px solid #1e4d3a; }
 .decision-emergency { background: #dc2626; color: #fff; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3); }
 .decision-emergency:hover { background: #b91c1c; }
+.decision-buttons-slim { gap: 0.35rem; }
+.decision-buttons-slim button { min-height: 2.1rem; padding: 0.3rem 0.85rem; border-radius: 0.7rem; font-size: 0.82rem; }
+.lg-app-dark .notice-card { border-color: rgba(255, 255, 255, 0.15); }
+.lg-app-dark .notice-card-when { color: #cbd5e1; }
+.lg-app-dark .notice-card-note { background: #1d2733; border-color: rgba(255, 255, 255, 0.15); color: #eef2f6; }
+.lg-app-dark .notice-card-note::placeholder { color: #94a3b8; }
 .decision-later { background: transparent; color: inherit; text-decoration: underline; font-weight: 600 !important; }
 .emergency-panel { display: grid; gap: 0.6rem; padding: 1rem 1.1rem; border-radius: 1.25rem; background: #fef2f2; color: #450a0a; border: 2px solid #fca5a5; }
 .emergency-raise { min-height: 3.6rem; border-radius: 1rem; background: #dc2626; color: #fff; font-size: 1.15rem; font-weight: 900; letter-spacing: 0.04em; box-shadow: 0 10px 24px rgba(220, 38, 38, 0.35); }

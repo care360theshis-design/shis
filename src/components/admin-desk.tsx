@@ -295,6 +295,7 @@ const HI: Record<string, string> = {
   Note: "नोट",
   Emergency: "आपात",
   "For example: please collect your child, or a change the parent should know.": "उदाहरण: बच्चे को लेने आएँ, या कोई बदलाव जो अभिभावक को पता होना चाहिए।",
+  "Note for the parent": "अभिभावक के लिए नोट",
   "Remove from roll": "नामांकन से हटाएँ",
   "Add student": "छात्र जोड़ें",
   "Save details": "विवरण सहेजें",
@@ -1727,18 +1728,13 @@ export function AdminDesk() {
                   {pending.length === 0 ? <p className="text-sm text-slate-500">{say("None waiting in this class view.")}</p> : null}
                   <ul className="grid gap-3">
                     {pending.map((visit) => (
-                      <li key={visit.id} className="rounded-lg border border-slate-200 px-3 py-3 text-sm">
-                        <p className="font-semibold">{visit.name || "Student"} · {visit.student_school_id}</p>
-                        <p className="mt-1 text-slate-600">{new Date(visit.visited_at).toLocaleString()} · {(visit.symptoms || []).map((item) => say(item)).join(", ") || say(visit.notes || "") || "Visit"}</p>
-                        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                          <textarea
-                            value={decisionNotes[visit.id] || ""}
-                            onChange={(event) => setDecisionNotes((current) => ({ ...current, [visit.id]: event.target.value }))}
-                            rows={2}
-                            placeholder={say("For example: please collect your child, or a change the parent should know.")}
-                            className="min-h-11 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                          />
-                          <div className="decision-buttons sm:flex-col">
+                      <li key={visit.id} className="notice-card rounded-lg border border-slate-200 px-3 py-2.5 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold">{visit.name || "Student"} · {visit.student_school_id}</p>
+                            <p className="text-xs text-slate-600 notice-card-when">{new Date(visit.visited_at).toLocaleString()} · {(visit.symptoms || []).map((item) => say(item)).join(", ") || say(visit.notes || "") || "Visit"}</p>
+                          </div>
+                          <div className="decision-buttons decision-buttons-slim">
                             <button type="button" disabled={approvingId === visit.id} className="decision-approve" onClick={() => void decide(visit, "approve", (decisionNotes[visit.id] || "").trim())}>
                               {approvingId === visit.id ? say("Working") : say("Approve")}
                             </button>
@@ -1750,6 +1746,13 @@ export function AdminDesk() {
                             </button>
                           </div>
                         </div>
+                        <input
+                          value={decisionNotes[visit.id] || ""}
+                          onChange={(event) => setDecisionNotes((current) => ({ ...current, [visit.id]: event.target.value }))}
+                          aria-label={say("Note for the parent")}
+                          placeholder={say("For example: please collect your child, or a change the parent should know.")}
+                          className="notice-card-note mt-2 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                        />
                       </li>
                     ))}
                   </ul>
