@@ -453,6 +453,11 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   useEffect(() => {
     const id = sessionStorage.getItem("shis-parent-id");
     const pin = sessionStorage.getItem("shis-parent-code");
+    const prefill = sessionStorage.getItem("shis-prefill-id");
+    if (prefill) {
+      sessionStorage.removeItem("shis-prefill-id");
+      setQuery(prefill);
+    }
     if (!id || !pin) {
       setRestoring(false);
       return;

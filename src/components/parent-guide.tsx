@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { bandColor, say, TabGlyph, term } from "@/components/parent-panel";
 import { LiveLine } from "@/components/live-line";
+import { openNotices } from "@/lib/shis/desk";
 
 /*
  * The portal preview. It is built from the same pieces, colours and wording as the
@@ -40,7 +41,7 @@ const CLASSES = [
 ];
 
 const NOTES: Record<Step, string> = {
-  login: "Preview • login. There is one login for a parent and for the medical desk. The first box is the ID. Capital letters are accepted. The second box is the password, and that one must match exactly. A red line appears if either is wrong, and the record stays closed. For this sample type abc and abc.",
+  login: "Preview • login. There is one login for a parent and for the medical desk. The first box is the ID. Capital letters are accepted. The second box is the password, and that one must match exactly. A red line appears if either is wrong, and the record stays closed. Your child’s real ID and password open your real portal. For the sample, type abc and abc.",
   child: "Preview • my child. This is your child’s page. The green bar shows the name, class, and ID. You can note an allergy, say whether medicine may be given, tell the medical room how your child feels, or mark that your child is away today. Below are the photo and the details the school holds. abc is a sample, not a student.",
   logs: "Preview • logs. The heading of each visit is the ID and the date. The arrow opens the rest. An Alert means the medical room approved a notice for you. You may reply Seen, Contacted school, or Call, and you may write your own reply. A visit without an alert is still listed. This is not a diagnosis.",
   class: "Preview • class. This ring is your child’s class over the last 3 days. The percent is how many students logged a symptom, not a mark for your child. Green means usual. Amber means the medical room may look again. Red means more students were seen than usual. All classes compares every class. This is a pattern only, not a diagnosis.",
@@ -69,6 +70,8 @@ export function ParentGuide() {
   const [loginPw, setLoginPw] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const navigate = useNavigate();
 
   const [ack, setAck] = useState<string>("none");
   const [replyDraft, setReplyDraft] = useState("");
@@ -104,13 +107,42 @@ export function ParentGuide() {
   const stepLabel = (id: Step) =>
     id === "child" ? say(lang, "myChild") : id === "logs" ? say(lang, "logs") : id === "class" ? say(lang, "classTab") : id === "feedback" ? say(lang, "feedback") : id === "login" ? (hi ? "लॉग इन" : "Login") : hi ? "सेटिंग" : "Customise";
 
-  const onLogin = (event: FormEvent) => {
+  const wrong = hi ? "पहचान या पासवर्ड सही नहीं है।" : "That ID or password is not correct.";
+  const onLogin = async (event: FormEvent) => {
     event.preventDefault();
-    if (loginId.trim().toLowerCase() === "abc" && loginPw === "abc") {
+    const id = loginId.trim();
+    const pin = loginPw.trim();
+    // The sample keeps working.
+    if (id.toLowerCase() === "abc" && loginPw === "abc") {
       setLoginError("");
       setStep("logs");
-    } else {
-      setLoginError(hi ? "पहचान या पासवर्ड सही नहीं है।" : "That ID or password is not correct.");
+      return;
+    }
+    // A real parent ID and password open the real parent portal.
+    if (!/^\d{6}$/.test(id) || !/^\d{4}$/.test(pin)) {
+      setLoginError(wrong);
+      return;
+    }
+    setLoginBusy(true);
+    setLoginError("");
+    try {
+      const opened = (await openNotices({ data: { studentSchoolId: id, code: pin, at: Date.now() } })) as { child?: { name?: string }; needCheck?: boolean };
+      if (opened.needCheck) {
+        // Too many wrong tries: the real sign-in page asks the quick question.
+        sessionStorage.setItem("shis-prefill-id", id);
+        void navigate({ to: "/login", search: { role: "parent" } as never });
+        return;
+      }
+      if (!opened.child?.name) throw new Error("no");
+      sessionStorage.setItem("shis-parent-id", id);
+      sessionStorage.setItem("shis-parent-code", pin);
+      sessionStorage.removeItem("shis-staff");
+      void navigate({ to: "/login" });
+    } catch (err) {
+      const text = err instanceof Error ? err.message : "";
+      setLoginError(/wait/i.test(text) ? text : wrong);
+    } finally {
+      setLoginBusy(false);
     }
   };
 
@@ -177,7 +209,7 @@ export function ParentGuide() {
 
         {step === "login" ? (
           <section className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-y-auto p-4">
-            <form onSubmit={onLogin} className="lg-glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
+            <form onSubmit={(event) => void onLogin(event)} className="lg-glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
               <p className="text-2xl font-semibold text-[#16382c]">
                 <LiveLine text={hi ? "अभिभावक प्रवेश" : "Parent sign in"} />
               </p>
@@ -192,8 +224,9 @@ export function ParentGuide() {
                     setLoginId(event.target.value);
                     setLoginError("");
                   }}
-                  placeholder="abc"
-                  autoComplete="off"
+                  placeholder={hi ? "6 अंकों की प्रवेश संख्या, या abc" : "6-digit admission number, or abc"}
+                  autoComplete="username"
+                  inputMode="text"
                   aria-label="ID"
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none ring-[#1e4d3a] focus:ring-2"
                 />
@@ -208,8 +241,8 @@ export function ParentGuide() {
                       setLoginError("");
                     }}
                     type={showPass ? "text" : "password"}
-                    placeholder="abc"
-                    autoComplete="off"
+                    placeholder={hi ? "पासवर्ड" : "Password"}
+                    autoComplete="current-password"
                     aria-label="Password"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-14 text-base outline-none ring-[#1e4d3a] focus:ring-2"
                   />
@@ -243,9 +276,11 @@ export function ParentGuide() {
                   <p className="mt-2 text-sm font-semibold text-red-600">{loginError}</p>
                 </div>
               ) : null}
-              <button type="submit" className="lg-pill mt-6 w-full py-3.5 text-base font-semibold">Login</button>
+              <button type="submit" disabled={loginBusy} className="lg-pill mt-6 w-full py-3.5 text-base font-semibold">{loginBusy ? (hi ? "खुल रहा है…" : "Opening…") : "Login"}</button>
               <p className="mt-4 text-center text-xs text-slate-500">
-                {hi ? "नमूने के लिए abc और abc लिखें। यह निदान नहीं है।" : "For this sample, type abc and abc. Not a diagnosis."}
+                {hi
+                  ? "अपने बच्चे की प्रवेश संख्या और पासवर्ड से असली पोर्टल खुलता है। केवल देखने के लिए abc और abc लिखें। यह निदान नहीं है।"
+                  : "Your child’s admission number and password open your real portal. To look around with a sample, type abc and abc. Not a diagnosis."}
               </p>
             </form>
           </section>
