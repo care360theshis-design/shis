@@ -228,7 +228,7 @@ function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; 
               <p className="text-sm font-semibold leading-snug">{item.title}</p>
               {item.date ? <p className="mt-1 text-xs text-[#3d5c4a]">{shownDate(item.date)}</p> : null}
               {item.note ? <p className="mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
-              {item.href ? <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-[#1e4d3a] underline">{view}</a> : null}
+              {item.href ? <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" onClick={(event) => { if (item.href?.startsWith("http") && window.matchMedia("(max-width: 639px)").matches) { event.preventDefault(); window.location.assign(item.href); } }} className="mt-1 inline-block text-sm font-semibold text-[#1e4d3a] underline">{view}</a> : null}
             </li>
           ))}
         </ul>
