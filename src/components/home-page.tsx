@@ -197,6 +197,24 @@ function shownDate(value: string) {
   return `${day}/${month}/${year}`;
 }
 
+function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  target.classList.remove("section-flash");
+  void target.offsetWidth;
+  target.classList.add("section-flash");
+  window.setTimeout(() => target.classList.remove("section-flash"), 2200);
+}
+
+function jumpLink(id: string) {
+  return (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    history.replaceState(null, "", `#${id}`);
+    jumpTo(id);
+  };
+}
+
 function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
   return (
@@ -309,8 +327,8 @@ export function HomePage() {
             <Link to="/login"><NavIcon name="login" />{text.navLogin}</Link>
           )}
           <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
-          <a href="#whats-new"><NavIcon name="preview" />{text.navNews}</a>
-          <a href="#webinars"><NavIcon name="preview" />{text.navWebinars}</a>
+          <a href="#whats-new" onClick={jumpLink("whats-new")}><NavIcon name="preview" />{text.navNews}</a>
+          <a href="#webinars" onClick={jumpLink("webinars")}><NavIcon name="preview" />{text.navWebinars}</a>
           <Link to="/login" search={{ role: "parent" }}><NavIcon name="parent" />{text.navParent}</Link>
           <Link to="/login" search={{ role: "staff" }}><NavIcon name="staff" />{text.navStaff}</Link>
           <PrefsMenu />
