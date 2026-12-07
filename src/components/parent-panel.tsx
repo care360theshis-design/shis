@@ -1,5 +1,5 @@
 import { PrefsMenu } from "@/components/prefs-corner";
-import { GlassHeading, LiveLine } from "@/components/live-line";
+import { GlassHeading, GlassTitle, LiveLine } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
 import { EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
 import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
@@ -1015,21 +1015,31 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
           </button>
         </div>
       </aside>
-      <section className="lg-glass my-2 mr-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[1.75rem]">
-        <header className="bg-[#1e4d3a] px-4 py-3 text-white">
-          <p className="text-lg font-semibold">{child?.name || say(lang, "yourChild")}</p>
-          <p className="text-sm text-white/90">
-            {say(lang, "class")} {child?.class}
-            {child?.section} · {child?.admissionNumber}
-          </p>
+      <section className="parent-main my-2 mr-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[1.75rem]">
+        <header className="child-hero" data-tone="health">
+          <span className="warm-dot warm-dot-a" aria-hidden="true" />
+          <span className="warm-dot warm-dot-b" aria-hidden="true" />
+          <span className="child-avatar" aria-hidden="true">
+            {child?.photo ? <img src={child.photo} alt="" /> : (child?.name || "?").slice(0, 1)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="warm-label tone-kicker">{lang === "hi" ? "अभिभावक पोर्टल" : "Parent portal"}</p>
+            <div className="mt-1"><GlassTitle as="h1" text={child?.name || say(lang, "yourChild")} className="font-display text-2xl leading-tight sm:text-3xl" /></div>
+            <div className="child-chips">
+              <span>{say(lang, "class")} {child?.class}{child?.section}</span>
+              <span>#{child?.admissionNumber}</span>
+              {child?.bloodGroup ? <span>🩸 {child.bloodGroup}</span> : null}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTab("logs")}
+            className={`child-notice${alerts.length ? " is-new" : ""}`}
+          >
+            <span aria-hidden="true">{alerts.length ? "🔔" : "✓"}</span>
+            {alerts.length ? `${alerts.length} ${say(lang, "newNotice")}` : say(lang, "noNew")}
+          </button>
         </header>
-        <button
-          type="button"
-          onClick={() => setTab("logs")}
-          className={`px-4 py-2 text-left text-sm font-semibold ${alerts.length ? "bg-rose-100 text-rose-900" : "bg-[#e7f0ea] text-[#1e4d3a]"}`}
-        >
-          {alerts.length ? `${alerts.length} ${say(lang, "newNotice")}` : say(lang, "noNew")}
-        </button>
         {siblings.length > 1 ? (
           <div className="flex gap-2 overflow-x-auto px-3 py-2">
             <span className="self-center text-xs font-semibold">{say(lang, "whichChild")}</span>
@@ -1047,48 +1057,44 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
         ) : null}
         <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3">
           {tab === "child" && child ? (
-            <div className="grid gap-3">
-              <div className="dm-card grid gap-2 rounded-2xl bg-amber-50 px-3 py-3 text-sm">
-                <p><span className="font-semibold">{say(lang, "allergy")}: </span>{child.allergy || say(lang, "noneRecorded")}</p>
-                <p><span className="font-semibold">{say(lang, "known")}: </span>{child.medicalHistory || say(lang, "noneRecorded")}</p>
-                <p><span className="font-semibold">{say(lang, "phone")}: </span>{child.phone || say(lang, "notRecorded")}</p>
-                <p><span className="font-semibold">{say(lang, "medicine")}: </span>{child.medicinePermission === "allow" ? say(lang, "mayGive") : child.medicinePermission === "do_not_give" ? say(lang, "doNotGive") : say(lang, "notSet")}</p>
-                <button type="button" onClick={() => setTab("family")} className="rounded-xl bg-[#1e4d3a] px-3 py-2 text-xs font-bold text-white">{say(lang, "changeInfo")}</button>
-              </div>
-              <button type="button" onClick={downloadRecord} className="rounded-xl border border-[#1e4d3a] px-3 py-2 text-sm font-semibold text-[#1e4d3a]">{say(lang, "download")}</button>
-              <button type="button" onClick={() => void setAway(Boolean(child.awayToday))} className="rounded-xl bg-[#f6f3ea] px-3 py-2 text-sm font-semibold text-[#1e4d3a]">
-                {child.awayToday ? say(lang, "awayUndo") : say(lang, "away")}
-              </button>
-              {reportNote ? <p role="status" className="text-xs">{reportNote}</p> : null}
-              {child.photo ? (
-                <img src={child.photo} alt="" className="mx-auto max-h-72 w-auto max-w-full rounded-2xl bg-[#f6f3ea] object-contain" />
-              ) : (
-                <div className="grid h-28 place-items-center rounded-2xl bg-fuchsia-100 text-4xl font-bold text-fuchsia-700">
-                  {child.name.slice(0, 1)}
+            <div className="grid gap-4">
+              <section className="child-essentials">
+                <h2 className="child-card-title">{lang === "hi" ? "ज़रूरी जानकारी" : "Health essentials"}</h2>
+                <ul>
+                  <li><span aria-hidden="true">⚠️</span><span><b>{say(lang, "allergy")}</b>{child.allergy || say(lang, "noneRecorded")}</span></li>
+                  <li><span aria-hidden="true">🩺</span><span><b>{say(lang, "known")}</b>{child.medicalHistory || say(lang, "noneRecorded")}</span></li>
+                  <li><span aria-hidden="true">💊</span><span><b>{say(lang, "medicine")}</b>{child.medicinePermission === "allow" ? say(lang, "mayGive") : child.medicinePermission === "do_not_give" ? say(lang, "doNotGive") : say(lang, "notSet")}</span></li>
+                  <li><span aria-hidden="true">📞</span><span><b>{say(lang, "phone")}</b>{child.phone || say(lang, "notRecorded")}</span></li>
+                </ul>
+                <div className="child-actions">
+                  <button type="button" onClick={() => setTab("family")} className="cb-primary cb-pop justify-center">{say(lang, "changeInfo")}</button>
+                  <button type="button" onClick={downloadRecord} className="cb-secondary cb-pop justify-center">⬇ {say(lang, "download")}</button>
+                  <button type="button" onClick={() => void setAway(Boolean(child.awayToday))} className={`cb-secondary cb-pop justify-center${child.awayToday ? " is-away" : ""}`}>
+                    {child.awayToday ? say(lang, "awayUndo") : `🏠 ${say(lang, "away")}`}
+                  </button>
                 </div>
-              )}
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                {[
-                  [say(lang, "class"), child.class || say(lang, "notRecorded")],
-                  [say(lang, "section"), child.section || say(lang, "notRecorded")],
-                  [say(lang, "phone"), child.phone || say(lang, "notRecorded")],
-                  [say(lang, "gender"), child.gender ? term(lang, child.gender) : say(lang, "notRecorded")],
-                  [say(lang, "born"), child.dateOfBirth ? child.dateOfBirth.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, "$3-$2-$1") : say(lang, "notRecorded")],
-                  [say(lang, "blood"), child.bloodGroup || say(lang, "notRecorded")],
-                  [say(lang, "height"), child.heightCm ? `${child.heightCm} cm` : say(lang, "notRecorded")],
-                  [say(lang, "weight"), child.weightKg ? `${child.weightKg} kg` : say(lang, "notRecorded")],
-                  ["BMI", child.bmi || say(lang, "notRecorded")],
-                ].map(([label, value]) => (
-                  <p key={label} className="dm-card rounded-2xl bg-sky-100 px-3 py-2">
-                    <span className="block text-xs font-bold text-sky-700">{label}</span>
-                    {value}
-                  </p>
-                ))}
-              </div>
-              <p className="dm-card rounded-2xl bg-amber-50 px-3 py-2 text-sm">
-                <span className="block text-xs font-semibold text-amber-700">{say(lang, "known")}</span>
-                {child.medicalHistory || say(lang, "noneRecorded")}
-              </p>
+                {reportNote ? <p role="status" className="text-xs">{reportNote}</p> : null}
+              </section>
+              <section className="child-facts-card">
+                <h2 className="child-card-title">{lang === "hi" ? "प्रोफ़ाइल" : "Profile"}</h2>
+                <div className="child-facts">
+                  {[
+                    [say(lang, "class"), child.class || say(lang, "notRecorded"), "updates"],
+                    [say(lang, "section"), child.section || say(lang, "notRecorded"), "updates"],
+                    [say(lang, "gender"), child.gender ? term(lang, child.gender) : say(lang, "notRecorded"), "about"],
+                    [say(lang, "born"), child.dateOfBirth ? child.dateOfBirth.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, "$3-$2-$1") : say(lang, "notRecorded"), "about"],
+                    [say(lang, "blood"), child.bloodGroup || say(lang, "notRecorded"), "health"],
+                    [say(lang, "height"), child.heightCm ? `${child.heightCm} cm` : say(lang, "notRecorded"), "signin"],
+                    [say(lang, "weight"), child.weightKg ? `${child.weightKg} kg` : say(lang, "notRecorded"), "signin"],
+                    ["BMI", child.bmi || say(lang, "notRecorded"), "signin"],
+                  ].map(([label, value, tone]) => (
+                    <p key={label} className="child-fact" data-tone={tone}>
+                      <span>{label}</span>
+                      {value}
+                    </p>
+                  ))}
+                </div>
+              </section>
               {care ? (
                 <>
                   <section className="dm-card care-box">

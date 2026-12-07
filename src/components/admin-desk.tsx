@@ -1213,6 +1213,11 @@ export function AdminDesk() {
   const todayLabel = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const dark = theme === "dark";
+  const hour = new Date().getHours();
+  const greeting = lang === "hi"
+    ? hour < 12 ? "सुप्रभात" : hour < 17 ? "नमस्कार" : "शुभ संध्या"
+    : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const heroTone = (["signin", "updates", "health", "about"] as const)[Math.max(0, NAV.indexOf(current)) % 4];
   return (
     <div className={`lg-app flex h-full min-h-0 w-full max-w-full overflow-hidden ${dark ? "lg-app-dark" : "text-[#16382c]"}`}>
       <aside className="shis-rail lg-glass m-2 flex shrink-0 flex-col overflow-y-auto overflow-x-hidden rounded-[1.4rem]">
@@ -1289,7 +1294,7 @@ export function AdminDesk() {
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header className={`lg-glass mx-2 mt-2 flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-2 rounded-[1.4rem] px-3 py-2 lg:flex-nowrap lg:px-5 ${dark ? "text-white" : "text-[#16382c]"}`}>
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="hidden min-w-0 items-center gap-3 sm:flex">
             <img src="/care360-logo.png" alt="Care360" className="hidden sm:block" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">SHIS · {copy.shis}</p>
@@ -1306,6 +1311,16 @@ export function AdminDesk() {
         </header>
         <main className={`desk-main min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden ${dark ? "text-white" : "text-[#16382c]"}`}>
           <div className="grid min-w-0 gap-4 p-3 lg:p-6">
+            <section className="desk-hero" data-tone={heroTone}>
+              <span className="warm-dot warm-dot-a" aria-hidden="true" />
+              <span className="warm-dot warm-dot-b" aria-hidden="true" />
+              <span className="tone-blob tone-blob-lg" aria-hidden="true"><current.icon className="size-6" /></span>
+              <div className="min-w-0">
+                <p className="warm-label tone-kicker">{greeting} · {lang === "hi" ? "मेडिकल रूम" : "Medical room"}</p>
+                <div className="mt-1"><GlassTitle as="h1" text={copy[current.label]} className="font-display text-3xl leading-tight" /></div>
+                <p className="desk-hero-date">{todayLabel}{classFilter ? ` · ${lang === "hi" ? "कक्षा" : "Class"} ${classFilter}` : ""}</p>
+              </div>
+            </section>
             {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{friendlyError(error)}</p> : null}
             {saved ? (
               <p className="flex items-start justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-800">
@@ -1864,18 +1879,16 @@ function classSentence(classKey: string, band: string | undefined, lang: "en" | 
 }
 
 function Stat({ label, value, note, tone, icon: Icon, selected = false, onSelect }: { label: string; value: string; note: string; tone: "teal" | "blue" | "amber" | "rose"; icon: typeof Users; selected?: boolean; onSelect?: () => void }) {
-  const line = { teal: "bg-teal-500", blue: "bg-sky-500", amber: "bg-amber-500", rose: "bg-rose-500" }[tone];
-  const chip = { teal: "bg-teal-50 text-teal-700", blue: "bg-sky-50 text-sky-700", amber: "bg-amber-50 text-amber-700", rose: "bg-rose-50 text-rose-700" }[tone];
+  const look = { teal: "signin", blue: "updates", amber: "about", rose: "health" }[tone];
   return (
-    <button type="button" onClick={onSelect} aria-pressed={selected} className={`stat-card lg-glass flex min-h-28 w-full flex-col justify-between overflow-hidden rounded-[1.4rem] text-left ${selected ? "ring-2 ring-[#1e4d3a]" : ""}`}>
-      <div className={`h-1.5 w-full ${line}`} />
+    <button type="button" onClick={onSelect} aria-pressed={selected} data-tone={look} className={`stat-card desk-stat flex min-h-28 w-full flex-col justify-between overflow-hidden text-left${selected ? " is-picked" : ""}`}>
       <div className="flex flex-1 flex-col justify-between px-5 py-4">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-slate-600">{label}</p>
-          <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${chip}`}><Icon className="size-5" /></span>
+          <p className="desk-stat-label text-sm font-semibold">{label}</p>
+          <span className="tone-blob grid size-10 shrink-0 place-items-center"><Icon className="size-5" /></span>
         </div>
-        <p className="mt-3 text-4xl font-semibold tracking-tight text-[#16382c]">{value}</p>
-        <p className="mt-2 text-xs text-slate-500">{note}</p>
+        <p className="desk-stat-value font-display mt-3 text-4xl">{value}</p>
+        <p className="desk-stat-note mt-2 text-xs">{note}</p>
       </div>
     </button>
   );
@@ -1883,8 +1896,8 @@ function Stat({ label, value, note, tone, icon: Icon, selected = false, onSelect
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="lg-glass rounded-[1.4rem] p-4">
-      <div className="mb-3"><GlassTitle bare text={title} className="text-base font-semibold text-[#16382c]" /></div>
+    <div className="desk-panel">
+      <div className="desk-panel-head"><GlassTitle bare text={title} className="text-lg font-semibold" /></div>
       {children}
     </div>
   );
