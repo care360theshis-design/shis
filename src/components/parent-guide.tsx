@@ -387,12 +387,13 @@ export function ParentGuide() {
                       {say(lang, "asked")} {say(lang, "oneVisit")}.
                     </p>
                   ) : null}
-                  <details open className={`dm-card group rounded-2xl border bg-white ${alerts ? "border-rose-300" : "border-slate-200"}`}>
-                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-                      <span className="text-lg text-sky-600 transition group-open:rotate-90">▸</span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-semibold text-sky-950">{SAMPLE.admissionNumber}</span>
-                        <span className="block text-sm text-slate-500">12/11/2026, 10:30:00 am</span>
+                  <div className="shis-log-list">
+                  <details open className={`shis-log group ${alerts ? "is-unread" : ""}`}>
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5">
+                      <span className="text-sm text-sky-600 transition group-open:rotate-90">▸</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-sky-950">{hi ? "गुरु, 12 नव॰, 10:30 am" : "Thu, 12 Nov, 10:30 am"}</span>
+                        <span className="block truncate text-xs text-slate-500">{term(lang, "Headache")}</span>
                       </span>
                       <span className="ml-auto shrink-0 rounded-full bg-rose-100 px-2 py-1 text-xs font-bold text-rose-700">{say(lang, "alert")}</span>
                     </summary>
@@ -426,12 +427,12 @@ export function ParentGuide() {
                       </div>
                     </div>
                   </details>
-                  <details className="dm-card group rounded-2xl border border-slate-200 bg-white">
-                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-                      <span className="text-lg text-sky-600 transition group-open:rotate-90">▸</span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-semibold text-sky-950">{SAMPLE.admissionNumber}</span>
-                        <span className="block text-sm text-slate-500">10/11/2026, 9:15:00 am</span>
+                  <details className="shis-log group">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5">
+                      <span className="text-sm text-sky-600 transition group-open:rotate-90">▸</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-sky-950">{hi ? "मंगल, 10 नव॰, 9:15 am" : "Tue, 10 Nov, 9:15 am"}</span>
+                        <span className="block truncate text-xs text-slate-500">{term(lang, "Cough")}</span>
                       </span>
                     </summary>
                     <div className="grid gap-1 border-t border-slate-100 px-4 py-3 text-sm">
@@ -442,6 +443,7 @@ export function ParentGuide() {
                       <p className="mt-2 text-xs text-slate-500">{say(lang, "noNotice")}</p>
                     </div>
                   </details>
+                  </div>
                 </div>
               ) : null}
 

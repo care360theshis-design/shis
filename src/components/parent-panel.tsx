@@ -1109,6 +1109,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                     {say(lang, "asked")} {alerts.length === 1 ? say(lang, "oneVisit") : `${alerts.length} ${say(lang, "manyVisits")}`}.
                   </p>
                 ) : null}
+                <div className="shis-log-list">
                 {ordered.map((visit) => {
                   const alerted = visit.alert_status === "sent";
                   const unread = alerted && visit.parent_ack === "none";
@@ -1122,13 +1123,13 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                         node.dataset.opened = "1";
                       }
                     }}
-                    className={`dm-card group rounded-2xl border bg-white ${unread ? "border-rose-300" : "border-slate-200"}`}
+                    className={`shis-log group ${unread ? "is-unread" : ""}`}
                   >
-                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-                      <span className="text-lg text-sky-600 transition group-open:rotate-90">▸</span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-semibold text-sky-950">{child?.admissionNumber}</span>
-                        <span className="block text-sm text-slate-500">{new Date(visit.visited_at).toLocaleString()}</span>
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5">
+                      <span className="text-sm text-sky-600 transition group-open:rotate-90">▸</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-sky-950">{new Date(visit.visited_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                        <span className="block truncate text-xs text-slate-500">{[...(visit.symptoms || []), ...(visit.injuries || [])].map((item) => term(lang, item)).join(", ") || (visit.notes ? term(lang, visit.notes) : say(lang, "none"))}</span>
                       </span>
                       {alerted ? <span className="ml-auto shrink-0 rounded-full bg-rose-100 px-2 py-1 text-xs font-bold text-rose-700">{say(lang, "alert")}</span> : null}
                     </summary>
@@ -1177,6 +1178,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                   </details>
                   );
                 })}
+                </div>
               </div>
             )
           ) : null}

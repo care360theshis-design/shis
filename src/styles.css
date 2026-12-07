@@ -661,3 +661,17 @@ html.lg-site-dark .page-tab.is-current { background: #f6f3ea; color: #10261d !im
 .hub-link { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.65rem; border-radius: 0.8rem; background: #f6f3ea; color: #1e4d3a; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .hub-link:hover { background: #e7efe8; }
 html.lg-site-dark .hub-link { background: #16382c; color: #f6f3ea; }
+
+/* Parent logs: one tidy list instead of stacked cards */
+.shis-log-list{overflow:hidden;border:1px solid #e2e8f0;border-radius:1rem;background:#fff}
+.shis-log-list>.shis-log{border-left:3px solid transparent;box-shadow:none;animation:none}
+.shis-log-list>.shis-log+.shis-log{border-top:1px solid #eef2f6}
+.shis-log-list>.shis-log.is-unread{border-left-color:#f43f5e;background:#fff7f8}
+.shis-log-list>.shis-log>summary:hover{background:#f8fafc}
+.shis-log-list>.shis-log[open]>summary{background:#f8fafc}
+.lg-app-dark .shis-log-list{background:#0f2a20;border-color:#ffffff1f}
+.lg-app-dark .shis-log-list>.shis-log+.shis-log{border-top-color:#ffffff14}
+.lg-app-dark .shis-log-list>.shis-log.is-unread{background:#3b0d1a55}
+.lg-app-dark .shis-log-list>.shis-log>summary:hover,.lg-app-dark .shis-log-list>.shis-log[open]>summary{background:#16382c}
+.lg-app-dark .shis-log-list :is(.text-sky-950,.text-slate-500){color:#f6f3ea!important}
+html.lg-site-dark .shis-log-list{background:#1b2431;border-color:var(--d-line)}
