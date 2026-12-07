@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useState, type PointerEvent } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
-import { LiveLine as LiveWords } from "@/components/live-line";
+import { GlassTitle, LiveLine as LiveWords } from "@/components/live-line";
 import { webinarGallery, webinars, whatsNew, type SchoolUpdate } from "@/data/school-updates";
 
 const COPY = {
@@ -215,7 +215,7 @@ function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; 
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
   return (
     <section id={id} className="cb-panel p-5">
-      <h2 className="font-display text-2xl">{title}</h2>
+      <GlassTitle bare text={title} className="font-display text-2xl" />
       {listed.length === 0 ? <p className="mt-3 text-sm text-[#3d5c4a]">{empty}</p> : (
         <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
           {listed.map((item) => (
@@ -249,7 +249,7 @@ function ClassBoard({ text }: { text: { mostTitle: string; mostBody: string; mos
   }, []);
   return (
     <section className="cb-panel p-5">
-      <h2 className="font-display text-2xl">{text.mostTitle}</h2>
+      <GlassTitle bare text={text.mostTitle} className="font-display text-2xl" />
       <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{text.mostBody}</p>
       {!top ? <p className="mt-3 text-sm">{text.mostNone}</p> : (
         <ul className="mt-3 grid gap-2">
@@ -408,10 +408,16 @@ export function HomePage() {
             <GlassPhoto />
           </section>
 
-          <section>
+          <section className="cb-panel p-6 sm:p-8">
             <p className="text-xs font-semibold tracking-[0.16em] text-[#1e4d3a]">{text.aboutKicker}</p>
-            <h2 className="font-display mt-2 max-w-3xl text-3xl leading-tight">{text.aboutTitle}</h2>
-            <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#24332d]">{text.aboutBody}</p>
+            <div className="cb-live mt-2" onPointerMove={lean} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--tilt-x", "0deg"); event.currentTarget.style.setProperty("--tilt-y", "0deg"); }}>
+              <h2 className="font-display max-w-3xl text-3xl leading-tight">
+                <LiveLine text={text.aboutTitle} />
+              </h2>
+              <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#24332d]">
+                <LiveLine text={text.aboutBody} />
+              </p>
+            </div>
           </section>
 
           <section className="grid gap-3 lg:grid-cols-2">
@@ -420,11 +426,11 @@ export function HomePage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl">{text.blocksTitle}</h2>
+            <GlassTitle text={text.blocksTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {text.blocks.map(([title, line]) => (
                 <article key={title} className="cb-panel p-5">
-                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <GlassTitle bare as="h3" text={title} className="text-lg font-semibold" />
                   <p className="mt-2 text-sm leading-relaxed text-[#3d5c4a]">{line}</p>
                 </article>
               ))}
@@ -432,7 +438,7 @@ export function HomePage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl">{text.stepsTitle}</h2>
+            <GlassTitle text={text.stepsTitle} className="font-display text-2xl" />
             <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {text.steps.map(([title, line], index) => (
                 <li key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
@@ -446,13 +452,13 @@ export function HomePage() {
 
           <section className="grid gap-3 lg:grid-cols-2">
             <article className="cb-panel p-5">
-              <h2 className="text-lg font-semibold">{text.openTitle}</h2>
+              <GlassTitle bare text={text.openTitle} className="text-lg font-semibold" />
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
                 {text.openItems.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </article>
             <article className="cb-panel p-5">
-              <h2 className="text-lg font-semibold">{text.closedTitle}</h2>
+              <GlassTitle bare text={text.closedTitle} className="text-lg font-semibold" />
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed">
                 {text.closedItems.map((item) => <li key={item}>{item}</li>)}
               </ul>
@@ -462,7 +468,7 @@ export function HomePage() {
           <ClassBoard text={text} />
 
           <section>
-            <h2 className="font-display text-2xl">{text.principlesTitle}</h2>
+            <GlassTitle text={text.principlesTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {text.principles.map(([title, line]) => (
                 <article key={title} className="rounded-2xl bg-[#f6f3ea] p-4 ring-1 ring-[#1e4d3a]/10">
@@ -483,7 +489,7 @@ export function HomePage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl">{text.faqTitle}</h2>
+            <GlassTitle text={text.faqTitle} className="font-display text-2xl" />
             <div className="mt-4 grid gap-2">
               {text.faqs.map(([q, a]) => (
                 <details key={q} className="faq-item cb-panel">

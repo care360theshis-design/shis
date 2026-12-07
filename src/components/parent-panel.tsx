@@ -313,7 +313,7 @@ const PARENT_TEXT = {
   },
 } as const;
 
-function say(lang: "en" | "hi", key: keyof typeof PARENT_TEXT.en) {
+export function say(lang: "en" | "hi", key: keyof typeof PARENT_TEXT.en) {
   return PARENT_TEXT[lang][key];
 }
 
@@ -337,7 +337,7 @@ const TERMS: Record<string, string> = {
   female: "स्त्री",
 };
 
-function term(lang: "en" | "hi", value: string) {
+export function term(lang: "en" | "hi", value: string) {
   if (lang !== "hi" || !value) return value;
   const phrases: Record<string, string> = {
     ...TERMS,
@@ -351,7 +351,7 @@ function term(lang: "en" | "hi", value: string) {
   return phrases[value] || phrases[value.trim()] || value;
 }
 
-function bandColor(band?: string) {
+export function bandColor(band?: string) {
   if (band === "high") return "#e11d48";
   if (band === "medium") return "#f59e0b";
   return "#10b981";
