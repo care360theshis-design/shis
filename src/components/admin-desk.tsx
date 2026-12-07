@@ -227,6 +227,10 @@ const HI: Record<string, string> = {
   "Save visit": "विज़िट सहेजें",
   "Today and follow-up": "आज और फ़ॉलो-अप",
   Done: "हो गया",
+  "Medical room phone": "मेडिकल रूम का फ़ोन",
+  "Now showing": "अभी दिख रहा है",
+  "It is in the site's top bar, on emergency cards and on a parent's emergency alert.": "यह साइट की ऊपरी पट्टी, आपात कार्ड और अभिभावक के आपात अलर्ट पर दिखता है।",
+  "Not added yet. Until it is, the site's Call button says the number is not on file.": "अभी नहीं जोड़ा गया। तब तक साइट का कॉल बटन बताता है कि नंबर दर्ज नहीं है।",
   "Mark this follow-up as done": "इस फ़ॉलो-अप को पूरा चिह्नित करें",
   "Asked to return": "वापस बुलाया गया",
   "Sent home early": "जल्दी घर भेजा गया",
@@ -677,6 +681,7 @@ export function AdminDesk() {
   const [lastVisit, setLastVisit] = useState<{ id: string; name: string; studentSchoolId: string; sent: boolean } | null>(null);
   const [schoolPhone, setSchoolPhoneDraft] = useState("");
   const [phoneSaved, setPhoneSaved] = useState("");
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const [ease, setEase] = useState<number | null>(null);
   const [easeNote, setEaseNote] = useState("");
   const [draftNote, setDraftNote] = useState("");
@@ -973,9 +978,34 @@ export function AdminDesk() {
 
   useEffect(() => {
     void loadSchoolPhone()
-      .then((body) => setSchoolPhoneDraft(body.phone || ""))
+      .then((body) => { setSchoolPhoneDraft(body.phone || ""); setSavedPhone(body.phone || ""); })
       .catch(() => undefined);
   }, []);
+
+  /** The medical room number: shown in the site's top bar, on emergency cards and on a parent's emergency alert. */
+  function phoneForm() {
+    return (
+      <form
+        className="emergency-phone"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPhoneSaved("");
+          void setSchoolPhone({ data: { phone: schoolPhone } })
+            .then((body) => { setSchoolPhoneDraft(body.phone); setSavedPhone(body.phone); setPhoneSaved(say("Saved. Parents see this number in an emergency.")); })
+            .catch((err: Error) => setError(err.message || "Not saved."));
+        }}
+      >
+        <label className="grid gap-1 text-sm">
+          {say("Medical room phone shown to parents in an emergency")}
+          <span className="flex gap-2">
+            <input value={schoolPhone} onChange={(event) => setSchoolPhoneDraft(event.target.value)} inputMode="tel" placeholder="011-2345 6789" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
+            <button type="submit" className="rounded-lg bg-[#1e4d3a] px-3 py-2 text-sm font-semibold text-white">{say("Save")}</button>
+          </span>
+        </label>
+        {phoneSaved ? <p className="text-xs font-semibold">✓ {phoneSaved}</p> : null}
+      </form>
+    );
+  }
 
   /** One place for the three choices on a medical room log: approve, disapprove, or emergency. */
   async function decide(visit: { id: string; name?: string | null; student_school_id: string }, kind: "approve" | "disapprove" | "emergency", note = "") {
@@ -1372,6 +1402,16 @@ export function AdminDesk() {
                   <Stat label={copy.notices} value={String(pending.length)} note={copy.noteNotices} tone="amber" icon={Bell} selected={dashFocus === "notices"} onSelect={() => setDashFocus((current) => current === "notices" ? null : "notices")} />
                   <Stat label={copy.review} value={String(reviewClasses.length)} note={copy.noteReview} tone="rose" icon={Activity} selected={dashFocus === "review"} onSelect={() => setDashFocus((current) => current === "review" ? null : "review")} />
                 </div>
+                {loaded && savedPhone !== null ? (
+                  <Panel title={say("Medical room phone")}>
+                    <p className={`mb-3 text-sm ${savedPhone ? "text-slate-600" : "font-semibold text-amber-800"}`}>
+                      {savedPhone
+                        ? `${say("Now showing")}: ${savedPhone}. ${say("It is in the site's top bar, on emergency cards and on a parent's emergency alert.")}`
+                        : say("Not added yet. Until it is, the site's Call button says the number is not on file.")}
+                    </p>
+                    {phoneForm()}
+                  </Panel>
+                ) : null}
                 {dashFocus === "students" ? (
                   <Panel title={copy.students}>
                     {visibleStudents.length === 0 ? <p className="text-sm text-slate-500">{say("No visits in this view.")}</p> : (
@@ -1715,25 +1755,7 @@ export function AdminDesk() {
                   <p className="text-sm">{say("No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.")}</p>
                   <p className="text-sm font-semibold">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file first.")}</p>
                   <button type="button" disabled={busy || !selected} onClick={() => void raiseForSelected()} className="emergency-raise">🚨 {say("Raise emergency")}</button>
-                  <form
-                    className="emergency-phone"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      setPhoneSaved("");
-                      void setSchoolPhone({ data: { phone: schoolPhone } })
-                        .then((body) => { setSchoolPhoneDraft(body.phone); setPhoneSaved(say("Saved. Parents see this number in an emergency.")); })
-                        .catch((err: Error) => setError(err.message || "Not saved."));
-                    }}
-                  >
-                    <label className="grid gap-1 text-sm">
-                      {say("Medical room phone shown to parents in an emergency")}
-                      <span className="flex gap-2">
-                        <input value={schoolPhone} onChange={(event) => setSchoolPhoneDraft(event.target.value)} inputMode="tel" placeholder="011-2345 6789" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
-                        <button type="submit" className="rounded-lg bg-[#1e4d3a] px-3 py-2 text-sm font-semibold text-white">{say("Save")}</button>
-                      </span>
-                    </label>
-                    {phoneSaved ? <p className="text-xs font-semibold">✓ {phoneSaved}</p> : null}
-                  </form>
+                  {phoneForm()}
                 </section>
                 <Panel title={say("Send a note to a parent")}>
                   <form onSubmit={sendNote} className="grid gap-3">
