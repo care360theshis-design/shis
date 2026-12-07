@@ -697,13 +697,17 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
                   <span className="tone-blob tone-blob-lg" aria-hidden="true"><NavIcon name={login.role === "staff" ? "staff" : login.role === "parent" ? "parent" : "login"} /></span>
                   <div className="min-w-0">
                     <p className="warm-label tone-kicker">{lang === "hi" ? "प्रवेश" : "Sign in"}</p>
-                    <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">
-                      {login.role === "staff"
-                        ? lang === "hi" ? "मेडिकल रूम स्टाफ़" : "Medical room staff"
-                        : login.role === "parent"
-                          ? lang === "hi" ? "अभिभावक पोर्टल" : "Parent portal"
-                          : lang === "hi" ? "SHIS में प्रवेश करें" : "Log in to SHIS"}
-                    </h1>
+                    <div className="mt-1">
+                      <GlassTitle
+                        as="h1"
+                        className="font-display text-3xl leading-tight text-[#1c3b2e]"
+                        text={login.role === "staff"
+                          ? lang === "hi" ? "मेडिकल रूम स्टाफ़" : "Medical room staff"
+                          : login.role === "parent"
+                            ? lang === "hi" ? "अभिभावक पोर्टल" : "Parent portal"
+                            : lang === "hi" ? "SHIS में प्रवेश करें" : "Log in to SHIS"}
+                      />
+                    </div>
                     <p className="mt-2 text-sm text-[#3d5c4a]">
                       {login.role === "staff"
                         ? lang === "hi" ? "स्कूल नर्स और व्यवस्थापक के लिए।" : "For the school nurses and admins."
@@ -732,7 +736,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
                     <span className="tone-blob tone-blob-lg" aria-hidden="true"><NavIcon name={item.icon} /></span>
                     <div className="min-w-0">
                       <p className="warm-label tone-kicker">{page[lang]}</p>
-                      <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">{item[lang]}</h1>
+                      <div className="mt-1"><GlassTitle as="h1" text={item[lang]} className="font-display text-3xl leading-tight text-[#1c3b2e]" /></div>
                     </div>
                   </div>
                   {section(item.id)}
@@ -796,7 +800,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           <section id="about" className="warm-steps">
             <div>
               <p className="warm-label">{text.aboutKicker}</p>
-              <h2 className="font-display mt-1 text-3xl leading-tight">{text.flowTitle}</h2>
+              <div className="mt-1"><GlassTitle text={text.flowTitle} className="font-display text-3xl leading-tight" /></div>
               <p className="mt-2 max-w-3xl text-[0.95rem] leading-relaxed text-[#3d5c4a]">{text.aboutBody}</p>
             </div>
             <ol className="warm-step-row">
@@ -814,7 +818,7 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               { id: "explore", icon: "🧭", label: lang === "hi" ? "खोजें" : "Explore", body: (
           <section className="grid gap-4">
             <div className="flex items-end justify-between gap-3">
-              <h2 className="font-display text-3xl">{text.hubTitle}</h2>
+              <GlassTitle text={text.hubTitle} className="font-display text-3xl" />
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
               {GROUPS.map((entry) => (

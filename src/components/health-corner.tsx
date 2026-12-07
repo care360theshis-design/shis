@@ -4,6 +4,7 @@ import { BmiPie } from "@/components/bmi-pie";
 import { CounselBookingCard } from "@/components/counsel-booking";
 import { PhoneTabs, usePhone } from "@/components/phone-tabs";
 import { HealthHelper } from "@/components/care-panel";
+import { GlassTitle } from "@/components/live-line";
 import { HEALTH_FORMS, buildFormPdf } from "@/lib/shis/health-forms";
 import { loadPublicCamps } from "@/lib/shis/desk";
 
@@ -254,7 +255,7 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
         <span className="tone-blob tone-blob-lg" aria-hidden="true">{menu.icon}</span>
         <div className="min-w-0">
           <p className="warm-label tone-kicker">{text.title}</p>
-          <h1 className="font-display mt-1 text-3xl leading-tight text-[#1c3b2e]">{topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]}</h1>
+          <div className="mt-1"><GlassTitle as="h1" text={topic ? topic.title : menu.id === "before-the-doctor" ? text.helperTitle : menu.id === "council" ? text.councilTitle : menu[lang]} className="font-display text-3xl leading-tight text-[#1c3b2e]" /></div>
           <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
         </div>
       </div>
