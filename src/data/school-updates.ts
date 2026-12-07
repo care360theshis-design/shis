@@ -5,6 +5,8 @@ export type SchoolUpdate = {
   href?: string;
   image?: string;
   imageAlt?: string;
+  /** "tall" for a poster: shown whole instead of cropped to a wide strip. */
+  imageShape?: "wide" | "tall";
 };
 
 export type GalleryImage = { src: string; alt: string };
@@ -24,6 +26,15 @@ export const whatsNew: SchoolUpdate[] = [
     href: "https://dailypioneer.com/delhi/delhi-schools-to-get-one-mental-health-counsellor-for-every-500-students",
   },
   {
+    date: "2026-09-19",
+    title: "Bal Bharati Public School, Pitampura hosts Cancer Awareness on Wheels",
+    note: "The Rajiv Gandhi Cancer Institute and Research Centre brought its preventive oncology bus to the school, with the BBPS Pitampura Alumni Association. Screening for breast and cervical cancer, oral and ENT checks for tobacco-related cancers, and blood pressure and blood sugar checks, done privately inside the bus. Anyone with a positive screening is treated free of cost at RGCIRC, Rohini.",
+    href: "https://alumni.balbharatipp.org",
+    image: "/cancer-awareness-on-wheels.jpg",
+    imageAlt: "Poster: Cancer Awareness on Wheels, 19 September 2026, 10 AM to 1 PM, BBPS Pitampura, with Rajiv Gandhi Cancer Institute and Research Centre",
+    imageShape: "tall",
+  },
+  {
     date: "2026-10-17",
     title: "Bal Bharati Public School, Noida hosts Pragyan – The STEAM Confluence",
     note: "Students of Classes VI to VIII presented a morning of science, technology, engineering, arts and maths to their parents. The Guest of Honour was a scientist from the Technology Development Board, Department of Science and Technology.",
@@ -40,6 +51,13 @@ export const whatsNew: SchoolUpdate[] = [
     title: "Delhi plans medical rooms in 100 government schools",
     note: "A pilot is announced for first aid, rest and basic health support, with a later plan to cover all 1,086 Delhi government schools.",
     href: "https://news.careers360.com/delhi-schools-to-have-medical-rooms-on-pilot-basis/amp",
+  },
+  {
+    date: "2026-08-01",
+    title: "Bal Bharati Public School, Pitampura holds a blood donation drive",
+    note: "A Rotary mobile blood donation van came to the school. Student volunteers welcomed the donors and helped run the day, and the school received a certificate of appreciation.",
+    image: "/blood-drive-van.jpg",
+    imageAlt: "Student volunteers with red sashes beside the Rotary mobile blood donation van",
   },
   {
     date: "2026-05-21",
@@ -69,6 +87,15 @@ export const whatsNew: SchoolUpdate[] = [
 
 export const webinars: SchoolUpdate[] = [
   {
+    date: "2026-09-19",
+    title: "Cancer Awareness on Wheels — screening at school",
+    note: "Saturday, 10 AM to 1 PM at BBPS Pitampura. Rajiv Gandhi Cancer Institute and Research Centre with the BBPS Pitampura Alumni Association: mammography, Pap smear, oral and ENT checks, blood pressure and blood sugar.",
+    href: "https://alumni.balbharatipp.org",
+    image: "/cancer-awareness-on-wheels.jpg",
+    imageAlt: "Poster: Cancer Awareness on Wheels at BBPS Pitampura",
+    imageShape: "tall",
+  },
+  {
     date: "2026-09-29",
     title: "Mental Health: Stronger Minds, Brighter Futures",
     note: "Class 9E assembly, 7:30 AM at the Skating Rink. All sections of Classes 9 and 10.",
@@ -86,7 +113,7 @@ export const webinars: SchoolUpdate[] = [
 
 /** Photos shown under Webinars. Only real school photos; add new ones here as events happen. */
 export const webinarGallery: GalleryImage[] = [
-  { src: "/hero-campus.jpg", alt: "School campus" },
-  { src: "/login-room.jpg", alt: "Medical room" },
-  { src: "/login-class.jpg", alt: "Students in a classroom" },
+  { src: "/blood-drive-van.jpg", alt: "Student volunteers beside the Rotary mobile blood donation van, 1 August 2026" },
+  { src: "/blood-drive-certificate.jpg", alt: "The school receives a certificate of appreciation at the blood donation drive" },
+  { src: "/blood-drive-donor.jpg", alt: "A donor giving blood inside the mobile blood donation van" },
 ];

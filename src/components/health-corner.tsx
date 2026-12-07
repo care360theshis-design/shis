@@ -178,11 +178,54 @@ function Camps({ lang }: { lang: Lang }) {
   );
 }
 
+/** Real photos and posters from events at school, shown on the topic they belong to. */
+function SchoolPhotos({ lang, kicker, title, lead, photos, tall = false }: { lang: Lang; kicker: { en: string; hi: string }; title: { en: string; hi: string }; lead: { en: string; hi: string }; photos: { src: string; alt: string }[]; tall?: boolean }) {
+  return (
+    <article className="cb-panel school-photos p-6" data-tone="health">
+      <p className="warm-label tone-kicker">{kicker[lang]}</p>
+      <h2 className="mt-1 text-lg font-semibold">{title[lang]}</h2>
+      <p className="mt-1 text-sm text-[#3d5c4a]">{lead[lang]}</p>
+      <div className={`school-photos-grid${tall ? " is-tall" : ""}`}>
+        {photos.map((photo) => (
+          <a key={photo.src} href={photo.src} target="_blank" rel="noopener noreferrer">
+            <img src={photo.src} alt={photo.alt} loading="lazy" />
+          </a>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+const BLOOD_DRIVE = {
+  kicker: { en: "At our school", hi: "हमारे स्कूल में" },
+  title: { en: "Blood donation drive · 1 August 2026", hi: "रक्तदान शिविर · 1 अगस्त 2026" },
+  lead: {
+    en: "A Rotary mobile blood donation van came to school. Student volunteers welcomed the donors, and the school received a certificate of appreciation.",
+    hi: "रोटरी की मोबाइल रक्तदान वैन स्कूल आई। छात्र स्वयंसेवकों ने दाताओं का स्वागत किया और स्कूल को प्रशंसा पत्र मिला।",
+  },
+  photos: [
+    { src: "/blood-drive-van.jpg", alt: "Student volunteers beside the Rotary mobile blood donation van" },
+    { src: "/blood-drive-donor.jpg", alt: "A donor giving blood inside the van" },
+    { src: "/blood-drive-certificate.jpg", alt: "The school receives a certificate of appreciation" },
+  ],
+};
+
+const CANCER_BUS = {
+  kicker: { en: "Screening at school", hi: "स्कूल में जाँच" },
+  title: { en: "Cancer Awareness on Wheels · 19 September 2026", hi: "कैंसर जागरूकता ऑन व्हील्स · 19 सितंबर 2026" },
+  lead: {
+    en: "Rajiv Gandhi Cancer Institute and Research Centre's preventive oncology bus at BBPS Pitampura, with the Alumni Association. Anyone with a positive screening is treated free at RGCIRC, Rohini.",
+    hi: "राजीव गांधी कैंसर संस्थान एवं अनुसंधान केंद्र की जाँच बस, BBPS पीतमपुरा में, पूर्व छात्र संघ के साथ। जाँच में कुछ मिलने पर RGCIRC, रोहिणी में मुफ़्त इलाज।",
+  },
+  photos: [{ src: "/cancer-awareness-on-wheels.jpg", alt: "Poster: Cancer Awareness on Wheels, 19 September 2026, 10 AM to 1 PM, BBPS Pitampura" }],
+};
+
 /** The tab name for the part of a page that does something (chart, booking, list). */
 const TOOL: Record<string, { icon: string; en: string; hi: string }> = {
   nutrition: { icon: "📊", en: "BMI chart", hi: "BMI चार्ट" },
   mind: { icon: "🗓", en: "Book", hi: "समय लें" },
   camps: { icon: "🏕", en: "Camps", hi: "शिविर" },
+  "blood-bank": { icon: "📷", en: "Photos", hi: "तस्वीरें" },
   "before-the-doctor": { icon: "🩺", en: "Helper", hi: "सहायक" },
   council: { icon: "👥", en: "Members", hi: "सदस्य" },
 };
@@ -227,7 +270,14 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
   const tool =
     menu.id === "nutrition" ? <BmiPie lang={lang} />
     : menu.id === "mind" ? <CounselBookingCard lang={lang} />
-    : menu.id === "camps" ? <Camps lang={lang} />
+    : menu.id === "camps" ? (
+      <>
+        <Camps lang={lang} />
+        <SchoolPhotos lang={lang} {...CANCER_BUS} tall />
+        <SchoolPhotos lang={lang} {...BLOOD_DRIVE} />
+      </>
+    )
+    : menu.id === "blood-bank" ? <SchoolPhotos lang={lang} {...BLOOD_DRIVE} />
     : menu.id === "before-the-doctor" ? (
       <article className="cb-panel p-6">
         <p className="mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>

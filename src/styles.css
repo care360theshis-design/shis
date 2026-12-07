@@ -1059,3 +1059,13 @@ html.lg-site-dark .phone-fold>summary{color:#f2a08f}
 }
 .phone-fold>summary,html.lg-site-dark .phone-fold>summary{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
 @media (min-width:640px){.home-topbar-actions .home-topbar-menu{display:none!important}}
+
+/* Real photos from school events on Health corner pages */
+.school-photos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.6rem;margin-top:.9rem}
+.school-photos-grid a{display:block;border-radius:1rem;overflow:hidden;box-shadow:0 10px 24px #1c3b2e1f}
+.school-photos-grid img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;transition:transform .35s ease}
+.school-photos-grid a:hover img{transform:scale(1.04)}
+.school-photos-grid.is-tall{grid-template-columns:minmax(0,18rem)}
+.school-photos-grid.is-tall img{aspect-ratio:auto;object-fit:contain}
+html.lg-site-dark .school-photos h2{color:#eef2f6}
+@media (prefers-reduced-motion:reduce){.school-photos-grid img{transition:none}}

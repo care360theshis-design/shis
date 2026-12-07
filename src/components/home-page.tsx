@@ -305,7 +305,11 @@ function UpdateColumn({ id, title, empty, view, items, gallery, hi = false }: { 
         <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
           {listed.slice(0, cut).map((item) => (
             <li key={`${item.date}-${item.title}`} className="py-3">
-              {item.image ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[16/9] w-full rounded-xl object-cover" /> : null}
+              {item.image ? (
+                item.imageShape === "tall"
+                  ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 w-full max-w-[16rem] rounded-xl" />
+                  : <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[16/9] w-full rounded-xl object-cover" />
+              ) : null}
               <p className="text-sm font-semibold leading-snug">{item.title}</p>
               {item.date ? <p className="mt-1 text-xs text-[#3d5c4a]">{shownDate(item.date)}</p> : null}
               {item.note ? <p className="update-note mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
