@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BmiPie } from "@/components/bmi-pie";
 import { CounselBookingCard } from "@/components/counsel-booking";
+import { PhoneTabs, usePhone } from "@/components/phone-tabs";
 import { HealthHelper } from "@/components/care-panel";
 import { HEALTH_FORMS, buildFormPdf } from "@/lib/shis/health-forms";
 import { loadPublicCamps } from "@/lib/shis/desk";
@@ -176,11 +177,76 @@ function Camps({ lang }: { lang: Lang }) {
   );
 }
 
+/** The tab name for the part of a page that does something (chart, booking, list). */
+const TOOL: Record<string, { icon: string; en: string; hi: string }> = {
+  nutrition: { icon: "📊", en: "BMI chart", hi: "BMI चार्ट" },
+  mind: { icon: "🗓", en: "Book", hi: "समय लें" },
+  camps: { icon: "🏕", en: "Camps", hi: "शिविर" },
+  "before-the-doctor": { icon: "🩺", en: "Helper", hi: "सहायक" },
+  council: { icon: "👥", en: "Members", hi: "सदस्य" },
+};
+
 /** One Health corner page. Public guidance only; no child's data is shown here. */
 export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
   const text = COPY[lang];
   const menu = HEALTH_TOPICS.find((item) => item.id === id) ?? HEALTH_TOPICS[0];
   const topic = text.topics.find((item) => item.id === menu.id);
+
+  const hi = lang === "hi";
+  const phone = usePhone();
+  const article = topic ? (
+    <article className="cb-panel corner-card tone-article p-6" data-tone="health">
+      <p className="text-base leading-relaxed text-[#24332d]">{topic.lead}</p>
+      {topic.groups.map(([heading, lines], groupIndex) => {
+        const list = <ul className="corner-first">{lines.map((line) => <li key={line}>{line}</li>)}</ul>;
+        if (groupIndex === 0) return <div key={heading}>{list}</div>;
+        if (phone) {
+          return (
+            <details key={heading} className="phone-fold">
+              <summary>{heading}</summary>
+              {list}
+            </details>
+          );
+        }
+        return (
+          <div key={heading}>
+            <p className="corner-h">{heading}</p>
+            {list}
+          </div>
+        );
+      })}
+      {topic.signIn ? (
+        <Link to="/login" search={{ role: "parent" } as never} className="corner-signin">
+          🔒 {topic.signIn}
+        </Link>
+      ) : null}
+    </article>
+  ) : null;
+
+  const tool =
+    menu.id === "nutrition" ? <BmiPie lang={lang} />
+    : menu.id === "mind" ? <CounselBookingCard lang={lang} />
+    : menu.id === "camps" ? <Camps lang={lang} />
+    : menu.id === "before-the-doctor" ? (
+      <article className="cb-panel p-6">
+        <p className="mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
+        <HealthHelper lang={lang} />
+      </article>
+    )
+    : menu.id === "council" ? (
+      <article className="cb-panel council p-6">
+        <p className="text-sm text-[#3d5c4a]">{text.councilLead}</p>
+        <ul className="council-list">
+          {COUNCIL.map((name) => (
+            <li key={name}>
+              <span className="council-initials" aria-hidden="true">{name.replace(/\./g, "").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+              <span className="font-semibold">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+    )
+    : null;
 
   return (
     <section className="grid gap-4">
@@ -193,51 +259,14 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
         </div>
       </div>
 
-      {topic ? (
-        <article className="cb-panel corner-card tone-article p-6" data-tone="health">
-          <p className="text-base leading-relaxed text-[#24332d]">{topic.lead}</p>
-          {topic.groups.map(([heading, lines], groupIndex) => (
-            <div key={heading}>
-              {groupIndex > 0 ? <p className="corner-h">{heading}</p> : null}
-              <ul className="corner-first">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-            </div>
-          ))}
-          {topic.signIn ? (
-            <Link to="/login" search={{ role: "parent" } as never} className="corner-signin">
-              🔒 {topic.signIn}
-            </Link>
-          ) : null}
-        </article>
-      ) : null}
-
-      {menu.id === "nutrition" ? <BmiPie lang={lang} /> : null}
-
-      {menu.id === "mind" ? <CounselBookingCard lang={lang} /> : null}
-
-      {menu.id === "camps" ? <Camps lang={lang} /> : null}
-
-      {menu.id === "before-the-doctor" ? (
-        <article className="cb-panel p-6">
-          <p className="mb-3 text-sm text-[#3d5c4a]">{text.helperLead}</p>
-          <HealthHelper lang={lang} />
-        </article>
-      ) : null}
-
-      {menu.id === "council" ? (
-        <article className="cb-panel council p-6">
-          <p className="text-sm text-[#3d5c4a]">{text.councilLead}</p>
-          <ul className="council-list">
-            {COUNCIL.map((name) => (
-              <li key={name}>
-                <span className="council-initials" aria-hidden="true">{name.replace(/\./g, "").split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
-                <span className="font-semibold">{name}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ) : null}
-
-      {HEALTH_FORMS[menu.id] ? <FormCard lang={lang} id={menu.id} /> : null}
+      <PhoneTabs
+        label={hi ? "इस पेज के भाग" : "Parts of this page"}
+        panes={[
+          { id: "read", icon: "📖", label: hi ? "पढ़ें" : "Read", body: article },
+          { id: "tool", icon: TOOL[menu.id]?.icon ?? "", label: TOOL[menu.id]?.[lang] ?? "", body: tool },
+          { id: "form", icon: "📄", label: hi ? "फ़ॉर्म" : "Form", body: HEALTH_FORMS[menu.id] ? <FormCard lang={lang} id={menu.id} /> : null },
+        ]}
+      />
     </section>
   );
 }

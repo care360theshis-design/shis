@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PhoneTabs, usePhone } from "@/components/phone-tabs";
 import { memo, useEffect, useState, type PointerEvent, type ReactNode } from "react";
 import { loadTopClass } from "@/lib/shis/desk";
 import { PrefsMenu } from "@/components/prefs-corner";
@@ -291,24 +292,33 @@ export const GROUP_ITEMS: Record<Group, string[]> = {
 };
 
 
-function UpdateColumn({ id, title, empty, view, items, gallery }: { id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
+function UpdateColumn({ id, title, empty, view, items, gallery, hi = false }: { hi?: boolean; id: string; title: string; empty: string; view: string; items: SchoolUpdate[]; gallery?: { src: string; alt: string }[] }) {
   const listed = [...items].sort((left, right) => right.date.localeCompare(left.date));
+  // On a phone the list starts with the newest four; the rest open on a tap.
+  const phone = usePhone();
+  const [all, setAll] = useState(false);
+  const cut = phone && !all && listed.length > 5 ? 4 : listed.length;
   return (
     <section id={id} className="cb-panel p-5">
       {title ? <GlassTitle bare text={title} className="font-display text-2xl" /> : null}
       {listed.length === 0 ? <p className="mt-3 text-sm text-[#3d5c4a]">{empty}</p> : (
         <ul className="mt-3 divide-y divide-[#1e4d3a]/15">
-          {listed.map((item) => (
+          {listed.slice(0, cut).map((item) => (
             <li key={`${item.date}-${item.title}`} className="py-3">
               {item.image ? <img src={item.image} alt={item.imageAlt || ""} loading="lazy" className="cb-thumb mb-2 aspect-[16/9] w-full rounded-xl object-cover" /> : null}
               <p className="text-sm font-semibold leading-snug">{item.title}</p>
               {item.date ? <p className="mt-1 text-xs text-[#3d5c4a]">{shownDate(item.date)}</p> : null}
-              {item.note ? <p className="mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
+              {item.note ? <p className="update-note mt-1 text-sm leading-snug text-[#3d5c4a]">{item.note}</p> : null}
               {item.href ? <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" onClick={(event) => { if (item.href?.startsWith("http") && window.matchMedia("(max-width: 639px)").matches) { event.preventDefault(); window.location.assign(item.href); } }} className="mt-1 inline-block text-sm font-semibold text-[#1e4d3a] underline">{view}</a> : null}
             </li>
           ))}
         </ul>
       )}
+      {cut < listed.length ? (
+        <button type="button" className="cb-secondary cb-pop mt-2 w-full justify-center" onClick={() => setAll(true)}>
+          {hi ? `${listed.length - cut} और देखें` : `Show ${listed.length - cut} more`}
+        </button>
+      ) : null}
       {gallery && gallery.length > 0 ? (
         <div className="cb-gallery mt-4 grid grid-cols-3 gap-2">
           {gallery.map((photo, index) => (
@@ -389,12 +399,26 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
   const text = COPY[lang];
   const [openGroup, setOpenGroup] = useState<Group | null>(null);
   const [shownGroup, setShownGroup] = useState<Group>("health");
+  const [navOpen, setNavOpen] = useState(false);
   useEffect(() => {
     // A new page starts at the top, and the side menu slides shut.
     const main = document.querySelector(".cb-home main");
     if (main) main.scrollTop = 0;
+    // On a phone the page tabs scroll sideways: bring this page's tab into view.
+    const row = document.querySelector<HTMLElement>(".page-tabs-row");
+    const tab = row?.querySelector<HTMLElement>(".is-current");
+    if (row && tab) row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - tab.offsetWidth) / 2;
     setOpenGroup(null);
-  }, [group, topic]);
+    setNavOpen(false);
+  }, [group, topic, login?.role]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
   useEffect(() => {
     if (openGroup) setShownGroup(openGroup);
     if (!openGroup) return;
@@ -412,9 +436,9 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
   const section = (id: string): ReactNode => {
     switch (id) {
       case "whats-new":
-        return <UpdateColumn id="whats-new" title="" empty={text.newsEmpty} view={text.viewItem} items={whatsNew} />;
+        return <UpdateColumn id="whats-new" title="" empty={text.newsEmpty} view={text.viewItem} items={whatsNew} hi={lang === "hi"} />;
       case "webinars":
-        return <UpdateColumn id="webinars" title="" empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} />;
+        return <UpdateColumn id="webinars" title="" empty={text.newsEmpty} view={text.viewItem} items={webinars} gallery={webinarGallery} hi={lang === "hi"} />;
       case "built-from":
         return (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -515,9 +539,10 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
 
   return (
     <div className="cb-home flex h-full min-h-0 flex-row overflow-hidden text-[#1c3b2e]">
-      <header className="site-nav-bar">
+      <header id="site-menu" className={`site-nav-bar${navOpen ? " is-open" : ""}`}>
         <div className="site-nav-brand">
           <img src="/bbps-logo.png" alt="Bal Bharati Public School" />
+          <button type="button" className="site-nav-close" aria-label={lang === "hi" ? "मेन्यू बंद करें" : "Close menu"} onClick={() => setNavOpen(false)}>✕</button>
         </div>
         <nav className="site-nav" aria-label="Site">
           <Link to="/" className={group || login ? undefined : "is-current"}><NavIcon name="home" />{text.navHome}</Link>
@@ -537,7 +562,10 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               data-tone={entry.id}
               aria-expanded={openGroup === entry.id}
               aria-controls="side-flyout"
-              onClick={() => setOpenGroup((now) => (now === entry.id ? null : entry.id))}
+              onClick={() => {
+                setNavOpen(false);
+                setOpenGroup((now) => (now === entry.id ? null : entry.id));
+              }}
             >
               <NavIcon name={entry.icon} />
               <span>{entry[lang]}</span>
@@ -557,6 +585,30 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           </span>
         </button>
       </header>
+      <div className={`site-nav-backdrop${navOpen ? " is-open" : ""}`} aria-hidden="true" onClick={() => setNavOpen(false)} />
+      <nav className="phone-dock" aria-label={lang === "hi" ? "मुख्य भाग" : "Main sections"}>
+        <Link to="/" className={group || login ? undefined : "is-current"}><NavIcon name="home" /><span>{text.navHome}</span></Link>
+        {GROUPS.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            data-tone={entry.id}
+            className={`${group === entry.id ? "is-current" : ""}${openGroup === entry.id ? " is-open" : ""}`}
+            aria-expanded={openGroup === entry.id}
+            aria-controls="side-flyout"
+            onClick={() => {
+              setNavOpen(false);
+              setOpenGroup((now) => (now === entry.id ? null : entry.id));
+            }}
+          >
+            <NavIcon name={entry.icon} />
+            <span>{entry[lang]}</span>
+          </button>
+        ))}
+        <button type="button" className="phone-dock-call" onClick={() => { setCallBlocked(false); setCallOpen(true); }}>
+          <NavIcon name="phone" /><span>{lang === "hi" ? "कॉल" : "Call"}</span>
+        </button>
+      </nav>
       <div className={`side-flyout-backdrop${openGroup ? " is-open" : ""}`} aria-hidden="true" onClick={() => setOpenGroup(null)} />
       <aside id="side-flyout" className={`side-flyout${openGroup ? " is-open" : ""}`} data-tone={flyout.id} aria-label={flyout[lang]}>
         <div className="side-flyout-head">
@@ -610,8 +662,8 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           <span><strong>SHIS</strong><small>School Health Intelligence System</small></span>
         </Link>
         <nav className="home-topbar-actions" aria-label="Quick links">
-          <Link to="/guide"><NavIcon name="preview" />{text.navGuide}</Link>
-          <Link to="/updates/$topic" params={{ topic: "whats-new" }}><NavIcon name="news" />{text.navNews}</Link>
+          <Link to="/guide" className="topbar-wide"><NavIcon name="preview" />{text.navGuide}</Link>
+          <Link to="/updates/$topic" params={{ topic: "whats-new" }} className="topbar-wide"><NavIcon name="news" />{text.navNews}</Link>
           {checked && (parentIn || staffIn) ? (
             <button type="button" className="home-topbar-out" onClick={() => window.dispatchEvent(new Event("shis-ask-signout"))}>
               <NavIcon name="out" />{text.navOut}
@@ -619,6 +671,16 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
           ) : (
             <Link to="/login" className="home-topbar-login"><NavIcon name="login" />{text.navLogin}</Link>
           )}
+          <button
+            type="button"
+            className="home-topbar-menu"
+            aria-expanded={navOpen}
+            aria-controls="site-menu"
+            onClick={() => { setOpenGroup(null); setNavOpen(true); }}
+          >
+            <svg viewBox="0 0 24 24" className="nav-ico" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <span>{lang === "hi" ? "मेन्यू" : "Menu"}</span>
+          </button>
         </nav>
       </header>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
@@ -683,6 +745,10 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
             </>
           ) : (
             <>
+          <PhoneTabs
+            label={lang === "hi" ? "होम के भाग" : "Home sections"}
+            panes={[
+              { id: "welcome", icon: "🏫", label: lang === "hi" ? "स्वागत" : "Welcome", body: (
           <section id="welcome" className="warm-hero">
             <span className="warm-dot warm-dot-a" aria-hidden="true" />
             <span className="warm-dot warm-dot-b" aria-hidden="true" />
@@ -725,7 +791,8 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               </figcaption>
             </figure>
           </section>
-
+              ) },
+              { id: "how", icon: "🔁", label: lang === "hi" ? "कैसे काम करता है" : "How it works", body: (
           <section id="about" className="warm-steps">
             <div>
               <p className="warm-label">{text.aboutKicker}</p>
@@ -743,7 +810,8 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               ))}
             </ol>
           </section>
-
+              ) },
+              { id: "explore", icon: "🧭", label: lang === "hi" ? "खोजें" : "Explore", body: (
           <section className="grid gap-4">
             <div className="flex items-end justify-between gap-3">
               <h2 className="font-display text-3xl">{text.hubTitle}</h2>
@@ -764,6 +832,9 @@ export function HomePage({ group, topic, login }: { group?: Group; topic?: strin
               ))}
             </div>
           </section>
+              ) },
+            ]}
+          />
 
           <p className="text-sm text-[#3d5c4a]">{text.full}. {text.privacy}</p>
             </>
