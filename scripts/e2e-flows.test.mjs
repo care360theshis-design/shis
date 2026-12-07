@@ -212,3 +212,73 @@ test("deworming: one tablet or a whole class, shown to the parent with the next 
   const bad = await call("/care/deworm-class", { method: "POST", body: { classKey: "nine", givenOn: "2025-02-10" } });
   assert.equal(bad.status, 400);
 });
+
+test("camps and consent: staff post a camp, the right parents see it and answer, staff see the count", async () => {
+  await query(`update students set "class" = '9', section = 'A' where student_school_id = '900001'`);
+  const later = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const past = await call("/family/camps", { method: "POST", body: { title: "Old", kind: "eye", campOn: "2020-01-01" } });
+  assert.equal(past.status, 400);
+  const mine = await call("/family/camps", { method: "POST", body: { title: "Eye camp", kind: "eye", campOn: later, classes: "9a, 10", details: "Bring glasses", needsConsent: true } });
+  assert.equal(mine.status, 201);
+  const other = await call("/family/camps", { method: "POST", body: { title: "Dental camp", kind: "dental", campOn: later, classes: "8B" } });
+  assert.equal(other.status, 201);
+
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  const titles = parent.body.family.camps.map((camp) => camp.title);
+  assert.ok(titles.includes("Eye camp"), "9A sees a camp for 9A");
+  assert.ok(!titles.includes("Dental camp"), "9A does not see a camp for 8B");
+
+  const wrongClass = await call("/family/parent/consent", { method: "POST", body: { student: "900001", code: "e2e-code", campId: other.body.id, answer: "yes" } });
+  assert.equal(wrongClass.status, 404);
+  const yes = await call("/family/parent/consent", { method: "POST", body: { student: "900001", code: "e2e-code", campId: mine.body.id, answer: "yes", note: "Wears glasses" } });
+  assert.equal(yes.status, 200);
+  const changed = await call("/family/parent/consent", { method: "POST", body: { student: "900001", code: "e2e-code", campId: mine.body.id, answer: "no" } });
+  assert.equal(changed.status, 200);
+
+  const staff = await call("/family/camps");
+  const camp = staff.body.camps.find((item) => item.id === mine.body.id);
+  assert.equal(camp.no, 1);
+  assert.equal(camp.yes, 0);
+  assert.equal(camp.classes, "9A, 10");
+  const pub = await call("/family/camps/public");
+  assert.ok(pub.body.camps.some((item) => item.title === "Eye camp"));
+  assert.ok(pub.body.camps.every((item) => !("answers" in item)));
+
+  await call(`/family/camps/${mine.body.id}/cancel`, { method: "POST", body: {} });
+  const closed = await call("/family/parent/consent", { method: "POST", body: { student: "900001", code: "e2e-code", campId: mine.body.id, answer: "yes" } });
+  assert.equal(closed.status, 404);
+});
+
+test("a parent raises a concern and updates health info; the nurse sees it, replies and adds it to the file", async () => {
+  const bad = await call("/family/parent/concern", { method: "POST", body: { student: "900001", code: "e2e-code", kind: "fever", details: "", temperature: "250" } });
+  assert.equal(bad.status, 400);
+  const fever = await call("/family/parent/concern", { method: "POST", body: { student: "900001", code: "e2e-code", kind: "fever", details: "Gave paracetamol at 7", temperature: "100.4" } });
+  assert.equal(fever.status, 201);
+  const nothing = await call("/family/parent/update", { method: "POST", body: { student: "900001", code: "e2e-code", diagnosis: "", medicine: "" } });
+  assert.equal(nothing.status, 400);
+  const update = await call("/family/parent/update", { method: "POST", body: { student: "900001", code: "e2e-code", allergy: "Peanuts", diagnosis: "Asthma", medicine: "Inhaler before games" } });
+  assert.equal(update.status, 201);
+  assert.equal(update.body.allergySaved, true);
+
+  const inbox = await call("/family/inbox");
+  assert.ok(inbox.body.open >= 2);
+  const row = inbox.body.messages.find((item) => item.id === fever.body.id);
+  assert.equal(row.temperature, 100.4);
+  assert.equal(row.studentSchoolId, "900001");
+
+  const seen = await call(`/family/message/${fever.body.id}/seen`, { method: "POST", body: { reply: "We will check at 10", by: "Nurse" } });
+  assert.equal(seen.status, 200);
+  const added = await call(`/family/message/${update.body.id}/add-to-file`, { method: "POST", body: { by: "Nurse" } });
+  assert.equal(added.status, 200);
+
+  const file = await query(`select allergy, medical_history from students where student_school_id = '900001'`);
+  assert.equal(file.rows[0].allergy, "Peanuts");
+  assert.match(file.rows[0].medical_history, /Asthma/);
+  assert.match(file.rows[0].medical_history, /Inhaler before games/);
+
+  const parent = await call("/notices?student=900001&code=e2e-code");
+  const mine = parent.body.family.messages.find((item) => item.id === fever.body.id);
+  assert.equal(mine.status, "seen");
+  assert.equal(mine.reply, "We will check at 10");
+  assert.equal(parent.body.family.messages.find((item) => item.id === update.body.id).status, "added");
+});

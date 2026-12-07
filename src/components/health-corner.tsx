@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { GlassTitle } from "@/components/live-line";
+import { useEffect, useState } from "react";
 import { HealthHelper } from "@/components/care-panel";
+import { loadPublicCamps } from "@/lib/shis/desk";
 
 type Lang = "en" | "hi";
 type Topic = { id: string; icon: string; title: string; lead: string; groups: [string, string[]][]; signIn?: string };
@@ -125,14 +127,43 @@ const COPY: Record<Lang, { title: string; intro: string; topics: Topic[]; helper
 export const COUNCIL = ["Kajol Sachdeva", "Priti Khanna", "R. Raman"];
 
 /** Public health guidance on the home page. No child's data is shown here. */
+const CAMP_ICON: Record<string, string> = { eye: "👁️", dental: "🦷", vaccination: "💉", checkup: "🩺", counsellor: "💬", other: "📋" };
+
 export function HealthCorner({ lang }: { lang: Lang }) {
   const text = COPY[lang];
+  const [camps, setCamps] = useState<{ title: string; kind: string; campOn: string; classes: string }[]>([]);
+  useEffect(() => {
+    void loadPublicCamps()
+      .then((body) => setCamps(body.camps ?? []))
+      .catch(() => setCamps([]));
+  }, []);
   return (
     <section id="health-corner" className="grid gap-4">
       <div>
         <GlassTitle text={text.title} className="font-display text-2xl" />
         <p className="mt-2 text-sm text-[#3d5c4a]">{text.intro}</p>
       </div>
+      {camps.length ? (
+        <article className="cb-panel p-5">
+          <GlassTitle bare as="h3" text={lang === "hi" ? "आने वाले स्वास्थ्य शिविर" : "Upcoming health camps"} className="text-lg font-semibold" />
+          <p className="mt-1 text-sm text-[#3d5c4a]">
+            {lang === "hi" ? "अभिभावक पोर्टल के सहमति टैब में हाँ या ना कहें।" : "Parents give or refuse consent in the Consent tab of the parent portal."}
+          </p>
+          <ul className="council-list">
+            {camps.map((camp) => (
+              <li key={`${camp.title}-${camp.campOn}`}>
+                <span className="corner-icon" aria-hidden="true">{CAMP_ICON[camp.kind] || "📋"}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{camp.title}</span>
+                  <span className="block text-xs">
+                    {new Date(camp.campOn).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })} · {camp.classes || (lang === "hi" ? "पूरा स्कूल" : "Whole school")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ) : null}
       <div className="grid gap-3 md:grid-cols-2">
         {text.topics.map((topic) => (
           <article key={topic.id} id={topic.id} className="cb-panel corner-card p-5">

@@ -5,6 +5,7 @@ import {
   Bell,
   ClipboardPlus,
   FileBarChart,
+  HeartHandshake,
   Home,
   LayoutDashboard,
   LogOut,
@@ -20,8 +21,10 @@ import { DemoBanner } from "@/components/demo-desk";
 import { EmergencyBoard } from "@/components/emergency";
 import { ACK_LABEL } from "@/lib/shis/model";
 import { CarePanel } from "@/components/care-panel";
+import { ParentsDesk } from "@/components/staff-family";
 import {
   raiseEmergency,
+  loadFamilyInbox,
   loadSchoolPhone,
   setSchoolPhone,
   approveVisit,
@@ -110,6 +113,7 @@ const COPY = {
     patterns: "Patterns",
     privacy: "Privacy",
     feedback: "Feedback",
+    parents: "Parents",
     home: "Home",
     signOut: "Sign out",
     all: "All classes",
@@ -138,6 +142,7 @@ const COPY = {
     patterns: "पैटर्न",
     privacy: "गोपनीयता",
     feedback: "प्रतिक्रिया",
+    parents: "अभिभावक",
     home: "होम",
     signOut: "साइन आउट",
     all: "सभी कक्षाएँ",
@@ -164,6 +169,7 @@ const NAV: { id: Section; label: keyof typeof COPY.en; icon: typeof LayoutDashbo
   { id: "students", label: "student", icon: Users },
   { id: "room", label: "visit", icon: ClipboardPlus },
   { id: "alerts", label: "approve", icon: Bell },
+  { id: "parents", label: "parents", icon: HeartHandshake },
   { id: "reports", label: "reports", icon: FileBarChart },
   { id: "intelligence", label: "patterns", icon: Activity },
   { id: "privacy", label: "privacy", icon: Shield },
@@ -614,6 +620,13 @@ export function AdminDesk() {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [section, setSection] = useState<Section>("dashboard");
+  const [familyOpen, setFamilyOpen] = useState(0);
+  useEffect(() => {
+    const count = () => void loadFamilyInbox({ data: { at: Date.now() } }).then((body) => setFamilyOpen(body.open)).catch(() => undefined);
+    count();
+    const timer = window.setInterval(count, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [dashFocus, setDashFocus] = useState<"students" | "today" | "notices" | "review" | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [lang, setLang] = useState<"en" | "hi">("en");
@@ -1224,6 +1237,9 @@ export function AdminDesk() {
             >
               <item.icon className="size-4 shrink-0" />
               <span className="shis-rail-label truncate">{copy[item.label]}</span>
+              {item.id === "parents" && familyOpen > 0 ? (
+                <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-amber-600 px-1 text-[10px] font-bold text-white lg:static">{familyOpen}</span>
+              ) : null}
               {item.id === "alerts" && pending.length > 0 ? (
                 <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white lg:static">{pending.length}</span>
               ) : null}
@@ -1792,6 +1808,7 @@ export function AdminDesk() {
             {section === "parents" ? (
               <section className="grid gap-4">
                 <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Parent connect")} className="text-2xl font-semibold" /><Live /></div>
+                <ParentsDesk lang={lang} onCount={setFamilyOpen} />
                 <Panel title="Notice history">
                   <p className="mb-3 text-sm text-slate-600">Parents reply from their own login. This list shows what was sent and how they replied.</p>
                   <VisitTable visits={visibleVisits} showParent lang={lang} onFollow={toggleFollow} />

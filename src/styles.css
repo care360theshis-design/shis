@@ -578,3 +578,28 @@ path.who-obese, path.who-over, path.who-median, path.who-thin { fill: none; }
 .report-viewer-bar .care-link { padding: 0.35rem 0.7rem; font-size: 0.82rem; }
 .report-frame { width: 100%; height: 100%; border: 0; }
 .report-image { width: 100%; height: 100%; object-fit: contain; background: #f1f5f9; }
+
+/* Consent and messages (parent tab) and the staff Parents section. */
+.family-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); min-width: 0; }
+.family-wide { grid-column: 1 / -1; }
+.family-latest { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border-radius: 0.9rem; background: rgba(246, 243, 234, 0.85); color: #16382c; }
+.family-label { display: grid; gap: 0.25rem; font-size: 0.82rem; font-weight: 600; }
+.family-input { width: 100%; min-width: 0; padding: 0.5rem 0.65rem; border-radius: 0.7rem; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 0.92rem; font-weight: 400; }
+textarea.family-input { resize: vertical; }
+.family-send { min-height: 2.6rem; border-radius: 0.8rem; background: #1e4d3a; color: #fff; font-weight: 700; }
+.family-send:disabled, .consent-yes:disabled, .consent-no:disabled { opacity: 0.6; }
+.helper-chips button.is-on { background: #1e4d3a; color: #fff; border-color: #1e4d3a; }
+.consent-yes, .consent-no, .consent-off { min-height: 2.5rem; border-radius: 0.8rem; font-weight: 700; font-size: 0.85rem; padding: 0 0.6rem; }
+.consent-yes { background: #1e4d3a; color: #fff; }
+.consent-no { background: #b91c1c; color: #fff; }
+.consent-off { background: #fff; color: #1e4d3a; border: 1px solid rgba(30, 77, 58, 0.35); }
+.consent-state { justify-self: start; display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.consent-state.is-yes { background: #dcfce7; color: #14532d; }
+.consent-state.is-no { background: #fee2e2; color: #7f1d1d; }
+.consent-state.is-waiting { background: #fef3c7; color: #78350f; }
+.camp-item, .family-message { display: grid; gap: 0.5rem; padding: 0.75rem 0.85rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(30, 77, 58, 0.14); color: #16382c; }
+.camp-item.is-cancelled { opacity: 0.6; }
+.family-message.is-open { border-left: 4px solid #d97706; }
+.family-message.is-seen, .family-message.is-added { border-left: 4px solid #16a34a; }
+.care-form label.consent-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; }
+.lg-app-dark .camp-item, .lg-app-dark .family-message, .lg-app-dark .family-latest { background: rgba(255, 255, 255, 0.08); color: #f6f3ea; }

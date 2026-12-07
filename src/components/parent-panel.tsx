@@ -1,15 +1,16 @@
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassHeading, LiveLine } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
-import { AlertsToggle, EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
+import { EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
 import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
 import { CheckupsPanel } from "@/components/checkups";
-import type { CareRecord } from "@/lib/shis/desk";
+import { FamilyTab } from "@/components/family-tab";
+import type { CareRecord, FamilyInbox } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { applyPrefs, CursorChoice } from "@/components/prefs-corner";
 import { type ParentAck } from "@/lib/shis/model";
-import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, parentAddCheckup, parentCheckupFile, parentRemoveCheckup, recordMeasure, reportUnwell, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
+import { ackNotice, loadPublicSchoolPhone, loadClassCompare, markAway, openNotices, openStaff, parentAddCheckup, parentCheckupFile, parentRemoveCheckup, recordMeasure, saveCare, STAFF_TOKEN_KEY } from "@/lib/shis/desk";
 
 const REPLIES = [
   ["seen", "Seen"],
@@ -17,7 +18,7 @@ const REPLIES = [
   ["call", "Call"],
 ] as const;
 
-type Tab = "child" | "reports" | "logs" | "class" | "feedback";
+type Tab = "child" | "reports" | "family" | "logs" | "class" | "feedback";
 
 function HelpMark({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -94,7 +95,7 @@ type Room = {
   disclaimer?: string;
 };
 
-export function TabGlyph({ name }: { name: "child" | "reports" | "logs" | "class" | "feedback" | "home" | "out" }) {
+export function TabGlyph({ name }: { name: "child" | "reports" | "family" | "logs" | "class" | "feedback" | "home" | "out" }) {
   // Outline icons, the same style as the staff console.
   const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
   if (name === "child") {
@@ -111,6 +112,14 @@ export function TabGlyph({ name }: { name: "child" | "reports" | "logs" | "class
         <path d="M8 4.5h8M9 3v3M15 3v3" />
         <rect x="5" y="4.5" width="14" height="16" rx="2" />
         <path d="M12 10v6M9 13h6" />
+      </svg>
+    );
+  }
+  if (name === "family") {
+    return (
+      <svg {...common}>
+        <path d="M12 20.5s-7.5-4.4-7.5-10A4.2 4.2 0 0112 7.8a4.2 4.2 0 017.5 2.7c0 5.6-7.5 10-7.5 10z" />
+        <path d="M9 12.5l2 2 4-4" />
       </svg>
     );
   }
@@ -153,9 +162,10 @@ export function TabGlyph({ name }: { name: "child" | "reports" | "logs" | "class
   );
 }
 
-const TABS: { id: Tab; label: "myChild" | "reportsTab" | "logs" | "classTab" }[] = [
+const TABS: { id: Tab; label: "myChild" | "reportsTab" | "familyTab" | "logs" | "classTab" }[] = [
   { id: "child", label: "myChild" },
   { id: "reports", label: "reportsTab" },
+  { id: "family", label: "familyTab" },
   { id: "logs", label: "logs" },
   { id: "class", label: "classTab" },
 ];
@@ -164,6 +174,8 @@ const PARENT_TEXT = {
   en: {
     myChild: "My child",
     reportsTab: "Check-ups",
+    familyTab: "Consent",
+    changeInfo: "Change health info, consent or raise a concern",
     logs: "Logs",
     classTab: "Class",
     feedback: "Feedback",
@@ -249,6 +261,8 @@ const PARENT_TEXT = {
   hi: {
     myChild: "मेरा बच्चा",
     reportsTab: "जाँच",
+    familyTab: "सहमति",
+    changeInfo: "स्वास्थ्य जानकारी बदलें, सहमति दें या चिंता बताएँ",
     logs: "लॉग",
     classTab: "कक्षा",
     feedback: "प्रतिक्रिया",
@@ -407,6 +421,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   const [classes, setClasses] = useState<{ classKey: string; classSize: number; distinct3d: number; band: string; label: string }[]>([]);
   const [classesLoaded, setClassesLoaded] = useState(false);
   const [care, setCare] = useState<CareRecord | null>(null);
+  const [family, setFamily] = useState<FamilyInbox | null>(null);
   const [publicPhone, setPublicPhone] = useState("");
 
   useEffect(() => {
@@ -494,6 +509,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
     setRoom(opened.classroom ?? null);
     setSiblings(opened.siblings ?? []);
     setCare((opened as { care?: CareRecord | null }).care ?? null);
+    setFamily((opened as { family?: FamilyInbox | null }).family ?? null);
     return notices;
   }
 
@@ -636,7 +652,7 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
     if (!child) return;
     setError("");
     try {
-      await saveCare({ data: { admissionNumber: child.admissionNumber, code, allergy: allergyDraft, permission: permission || "" } });
+      await saveCare({ data: { admissionNumber: child.admissionNumber, code, allergy: child.allergy || "", permission: permission || "" } });
       const opened = (await openNotices({ data: { studentSchoolId: child.admissionNumber, code, at: Date.now() } })) as {
         notices?: Notice[];
         child?: Child;
@@ -647,18 +663,6 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
       setAllergyDraft(opened.child?.allergy || allergyDraft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That was not saved.");
-    }
-  }
-
-  async function sendFeeling(feeling: string) {
-    if (!studentId) return;
-    setError("");
-    setReportNote("");
-    try {
-      await reportUnwell({ data: { studentSchoolId: studentId, feeling } });
-      setReportNote(say(lang, "tellSent"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "The report was not sent.");
     }
   }
 
@@ -989,31 +993,13 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <p><span className="font-semibold">{say(lang, "known")}: </span>{child.medicalHistory || say(lang, "noneRecorded")}</p>
                 <p><span className="font-semibold">{say(lang, "phone")}: </span>{child.phone || say(lang, "notRecorded")}</p>
                 <p><span className="font-semibold">{say(lang, "medicine")}: </span>{child.medicinePermission === "allow" ? say(lang, "mayGive") : child.medicinePermission === "do_not_give" ? say(lang, "doNotGive") : say(lang, "notSet")}</p>
-                <label className="grid gap-1 text-xs font-semibold">
-                  {say(lang, "allergy")}
-                  <input value={allergyDraft} onChange={(event) => setAllergyDraft(event.target.value)} className="rounded-lg border border-[#1e4d3a]/20 bg-white px-2 py-1.5 text-sm text-[#12211c]" />
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => void saveChildCare("allow")} className={`rounded-xl py-2 text-xs font-bold ${child.medicinePermission === "allow" ? "bg-[#1e4d3a] text-white" : "bg-white text-[#1e4d3a]"}`}>{say(lang, "mayGive")}</button>
-                  <button type="button" onClick={() => void saveChildCare("do_not_give")} className={`rounded-xl py-2 text-xs font-bold ${child.medicinePermission === "do_not_give" ? "bg-[#1e4d3a] text-white" : "bg-white text-[#1e4d3a]"}`}>{say(lang, "doNotGive")}</button>
-                </div>
-                <button type="button" onClick={() => void saveChildCare()} className="rounded-xl bg-[#1e4d3a] py-2 text-xs font-bold text-white">{say(lang, "saveCare")}</button>
-              </div>
-              <div className="dm-card grid gap-2 rounded-2xl bg-white px-3 py-3">
-                <p className="text-sm font-semibold">{say(lang, "tellRoom")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {["Headache", "Cough", "Stomach ache", "Tired", "Other"].map((feeling) => (
-                    <button key={feeling} type="button" onClick={() => void sendFeeling(feeling)} className="rounded-full bg-[#f6f3ea] px-3 py-1.5 text-xs font-semibold text-[#1e4d3a]">
-                      {term(lang, feeling)}
-                    </button>
-                  ))}
-                </div>
-                {reportNote ? <p className="text-xs">{reportNote}</p> : null}
+                <button type="button" onClick={() => setTab("family")} className="rounded-xl bg-[#1e4d3a] px-3 py-2 text-xs font-bold text-white">{say(lang, "changeInfo")}</button>
               </div>
               <button type="button" onClick={downloadRecord} className="rounded-xl border border-[#1e4d3a] px-3 py-2 text-sm font-semibold text-[#1e4d3a]">{say(lang, "download")}</button>
               <button type="button" onClick={() => void setAway(Boolean(child.awayToday))} className="rounded-xl bg-[#f6f3ea] px-3 py-2 text-sm font-semibold text-[#1e4d3a]">
                 {child.awayToday ? say(lang, "awayUndo") : say(lang, "away")}
               </button>
+              {reportNote ? <p role="status" className="text-xs">{reportNote}</p> : null}
               {child.photo ? (
                 <img src={child.photo} alt="" className="mx-auto max-h-72 w-auto max-w-full rounded-2xl bg-[#f6f3ea] object-contain" />
               ) : (
@@ -1043,7 +1029,6 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <span className="block text-xs font-semibold text-amber-700">{say(lang, "known")}</span>
                 {child.medicalHistory || say(lang, "noneRecorded")}
               </p>
-              {studentId ? <AlertsToggle studentId={studentId} code={code} lang={lang} /> : null}
               {care ? (
                 <>
                   <section className="dm-card care-box">
@@ -1061,6 +1046,25 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
                 <HealthHelper lang={lang} />
               </section>
             </div>
+          ) : null}
+
+          {tab === "family" && studentId && child ? (
+            <FamilyTab
+              key={child.admissionNumber}
+              lang={lang}
+              studentId={studentId}
+              code={code}
+              family={family}
+              latest={(() => {
+                const row = records.find((item) => item.alert_status === "sent");
+                return row ? { visitedAt: row.visited_at, action: row.action, emergency: row.notice_kind === "emergency", seen: row.parent_ack !== "none" } : null;
+              })()}
+              allergy={child.allergy || ""}
+              medicinePermission={child.medicinePermission}
+              onMedicine={(permission) => saveChildCare(permission)}
+              onOpenLogs={() => setTab("logs")}
+              onChanged={refreshNow}
+            />
           ) : null}
 
           {tab === "reports" && studentId ? (

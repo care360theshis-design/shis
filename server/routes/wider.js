@@ -5,6 +5,7 @@ import { refreshClass } from "./risk.js";
 import { bunkingHint } from "./visits.js";
 import { showDob } from "./students.js";
 import { familyCare } from "./care.js";
+import { familyInbox } from "./family.js";
 
 export const widerRouter = Router();
 
@@ -77,10 +78,15 @@ widerRouter.get("/notices", async (req, res, next) => {
       console.error("[shis] family care", error.message);
       return null;
     });
+    const inbox = await familyInbox(child).catch((error) => {
+      console.error("[shis] family inbox", error.message);
+      return null;
+    });
     res.json({
       classKey,
       classroom,
       care,
+      family: inbox,
       child: {
         name: child.name,
         admissionNumber: child.student_school_id,

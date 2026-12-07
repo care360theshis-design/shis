@@ -660,3 +660,117 @@ export const parentCheckupFile = createServerFn({ method: "POST" })
 export const parentRemoveCheckup = createServerFn({ method: "POST" })
   .validator((input: { student: string; code: string; id: string }) => input)
   .handler(async ({ data }) => readJson("/care/parent/checkup-remove", post(data)));
+
+// ---------- Communication and consent ----------
+
+export type CampKind = "eye" | "dental" | "vaccination" | "checkup" | "counsellor" | "other";
+export type ParentCamp = {
+  id: string;
+  title: string;
+  kind: CampKind;
+  campOn: string;
+  details: string;
+  needsConsent: boolean;
+  cancelled: boolean;
+  answer: "yes" | "no" | null;
+  answerNote: string;
+  answeredAt: string | null;
+};
+export type ConcernKind = "fever" | "allergy" | "injury" | "treatment" | "other";
+export type ParentMessage = {
+  id: string;
+  kind: ConcernKind | "update";
+  details: string;
+  temperature: number | null;
+  allergy: string;
+  diagnosis: string;
+  medicine: string;
+  status: "open" | "seen" | "added";
+  reply: string;
+  seenBy: string;
+  seenAt: string | null;
+  createdAt: string;
+};
+export type FamilyInbox = { camps: ParentCamp[]; messages: ParentMessage[] };
+export type StaffMessage = ParentMessage & { name: string; studentSchoolId: string; classKey: string; phone: string };
+export type StaffCamp = {
+  id: string;
+  title: string;
+  kind: CampKind;
+  campOn: string;
+  details: string;
+  classes: string;
+  needsConsent: boolean;
+  cancelled: boolean;
+  createdBy: string;
+  covered: number;
+  yes: number;
+  no: number;
+  waiting: number;
+  answers: { name: string; studentSchoolId: string; classKey: string; answer: "yes" | "no"; note: string }[];
+};
+
+export const parentConcern = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; kind: ConcernKind; details: string; temperature?: string }) => input)
+  .handler(async ({ data }) => readJson("/family/parent/concern", post(data)));
+
+export const parentHealthUpdate = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; allergy?: string; diagnosis: string; medicine: string; details: string }) => input)
+  .handler(async ({ data }) => readJson("/family/parent/update", post(data)) as Promise<{ id: string; allergySaved: boolean }>);
+
+export const parentConsent = createServerFn({ method: "POST" })
+  .validator((input: { student: string; code: string; campId: string; answer: "yes" | "no"; note?: string }) => input)
+  .handler(async ({ data }) => readJson("/family/parent/consent", post(data)));
+
+export const loadPublicCamps = createServerFn({ method: "GET" }).handler(
+  async () => readJson("/family/camps/public") as Promise<{ camps: { title: string; kind: CampKind; campOn: string; classes: string }[] }>,
+);
+
+export const loadFamilyInbox = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async ({ context }) => {
+    const body = (await readJson("/family/inbox")) as { messages: StaffMessage[]; open: number };
+    if (!isDemo(context)) return body;
+    return {
+      open: body.open,
+      messages: body.messages.map((row, index) => ({
+        ...row,
+        name: `Sample student ${index + 1}`,
+        phone: "",
+        details: row.details ? "(hidden in the demo)" : "",
+        allergy: row.allergy ? "(hidden)" : "",
+        diagnosis: row.diagnosis ? "(hidden)" : "",
+        medicine: row.medicine ? "(hidden)" : "",
+      })),
+    };
+  });
+
+export const markMessageSeen = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string; reply: string; by?: string }) => input)
+  .handler(async ({ data }) => readJson(`/family/message/${encodeURIComponent(data.id)}/seen`, post(data)));
+
+export const addMessageToFile = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string; by?: string }) => input)
+  .handler(async ({ data }) => readJson(`/family/message/${encodeURIComponent(data.id)}/add-to-file`, post(data)));
+
+export const loadCamps = createServerFn({ method: "POST" })
+  .middleware([staffAuth])
+  .validator((input: { at: number }) => input)
+  .handler(async ({ context }) => {
+    const body = (await readJson("/family/camps")) as { camps: StaffCamp[] };
+    if (!isDemo(context)) return body;
+    return { camps: body.camps.map((camp) => ({ ...camp, answers: camp.answers.map((row, index) => ({ ...row, name: `Sample student ${index + 1}`, note: "" })) })) };
+  });
+
+export const postCamp = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { title: string; kind: CampKind; campOn: string; classes: string; details: string; needsConsent: boolean; by?: string }) => input)
+  .handler(async ({ data }) => readJson("/family/camps", post(data)) as Promise<{ id: string; phones: number }>);
+
+export const cancelCamp = createServerFn({ method: "POST" })
+  .middleware([staffWrite])
+  .validator((input: { id: string }) => input)
+  .handler(async ({ data }) => readJson(`/family/camps/${encodeURIComponent(data.id)}/cancel`, post({})));

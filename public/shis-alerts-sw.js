@@ -1,4 +1,4 @@
-// SHIS emergency alerts. Shows the school's emergency alert on a parent's phone,
+// SHIS alerts. Shows the school's emergency alerts and camp notices on a parent's phone,
 // even when the portal is closed. It caches nothing and reads no health records.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -24,6 +24,7 @@ self.addEventListener("push", (event) => {
         data: { url: data.url || "/login?role=parent" },
       });
       // An open portal starts its siren straight away.
+      if (!data.emergency) return;
       const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of open) client.postMessage({ type: "shis-emergency" });
     })(),

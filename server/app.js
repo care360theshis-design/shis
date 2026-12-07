@@ -8,6 +8,7 @@ import { notifyRouter } from "./routes/notify.js";
 import { widerRouter } from "./routes/wider.js";
 import { staffRouter } from "./routes/staff.js";
 import { careRouter } from "./routes/care.js";
+import { familyRouter } from "./routes/family.js";
 
 const databaseUrl = process.env.DATABASE_URL || "";
 if (databaseUrl.includes("127.0.0.1") || databaseUrl.includes("localhost")) {
@@ -136,6 +137,46 @@ function ensureSchema() {
           created_at timestamptz not null default now(),
           unique (student_id, given_on)
         )`,
+        `create table if not exists health_camps (
+          id uuid primary key default gen_random_uuid(),
+          title text not null,
+          kind text not null default 'other' check (kind in ('eye', 'dental', 'vaccination', 'checkup', 'counsellor', 'other')),
+          camp_on date not null,
+          details text not null default '',
+          classes text not null default '',
+          needs_consent boolean not null default true,
+          created_by text not null default '',
+          cancelled_at timestamptz,
+          created_at timestamptz not null default now()
+        )`,
+        `create table if not exists camp_consents (
+          id uuid primary key default gen_random_uuid(),
+          camp_id uuid not null references health_camps (id) on delete cascade,
+          student_id uuid not null references students (id) on delete cascade,
+          answer text not null check (answer in ('yes', 'no')),
+          note text not null default '',
+          answered_at timestamptz not null default now(),
+          unique (camp_id, student_id)
+        )`,
+        `create table if not exists parent_messages (
+          id uuid primary key default gen_random_uuid(),
+          student_id uuid not null references students (id) on delete cascade,
+          kind text not null check (kind in ('fever', 'allergy', 'injury', 'treatment', 'other', 'update')),
+          details text not null default '',
+          temperature numeric(4,1),
+          allergy text not null default '',
+          diagnosis text not null default '',
+          medicine text not null default '',
+          status text not null default 'open' check (status in ('open', 'seen', 'added')),
+          reply text not null default '',
+          seen_by text not null default '',
+          seen_at timestamptz,
+          created_at timestamptz not null default now()
+        )`,
+        `create index if not exists parent_messages_student_idx on parent_messages (student_id, created_at desc)`,
+        `alter table health_camps enable row level security`,
+        `alter table camp_consents enable row level security`,
+        `alter table parent_messages enable row level security`,
         `alter table health_checkups enable row level security`,
         `alter table deworming_doses enable row level security`,
         `alter table app_settings enable row level security`,
@@ -169,6 +210,7 @@ app.use("/visits", requireDatabase, visitsRouter);
 app.use("/risk", requireDatabase, riskRouter);
 app.use("/notify", requireDatabase, notifyRouter);
 app.use("/care", requireDatabase, careRouter);
+app.use("/family", requireDatabase, familyRouter);
 app.use("/", requireDatabase, widerRouter);
 
 app.use((error, _req, res, _next) => {
