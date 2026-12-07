@@ -496,7 +496,7 @@ export type Emergency = {
 /** Raises an emergency: the parent's portal sounds a siren and their phone gets an alert. No message needed. */
 export const raiseEmergency = createServerFn({ method: "POST" })
   .middleware([staffWrite])
-  .validator((input: { visitId?: string; studentSchoolId?: string; by?: string }) => input)
+  .validator((input: { visitId?: string; studentSchoolId?: string; by?: string; note?: string }) => input)
   .handler(async ({ data }) => readJson("/care/emergency", post(data)) as Promise<{ id: string; name: string; studentSchoolId: string; phone: string; phones: number }>);
 
 export const loadEmergencies = createServerFn({ method: "POST" })

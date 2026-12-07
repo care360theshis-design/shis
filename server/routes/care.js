@@ -121,6 +121,8 @@ careRouter.post("/emergency", async (req, res, next) => {
   try {
     const by = String(req.body?.by || "Medical room").trim().slice(0, 80) || "Medical room";
     const visitId = String(req.body?.visitId || "").trim();
+    const note = String(req.body?.note || "").trim().slice(0, 1000);
+    const text = note || EMERGENCY_TEXT;
     let row = null;
     if (visitId) {
       const updated = await query(
@@ -132,7 +134,7 @@ careRouter.post("/emergency", async (req, res, next) => {
          from students s
          where hv.id = $1 and hv.student_id = s.id and s.status = 'active'
          returning hv.id, hv.student_id, hv.symptoms, hv.injuries, s.name, s.student_school_id, s.phone`,
-        [visitId, EMERGENCY_TEXT, by],
+        [visitId, text, by],
       );
       row = updated.rows[0] || null;
     } else {
@@ -142,7 +144,7 @@ careRouter.post("/emergency", async (req, res, next) => {
           `insert into health_visits (student_id, symptoms, injuries, action, notes, notice_kind, alert_status, alert_text, emergency_at, approved_at, approved_by)
            values ($1, '{}', '{}', 'Emergency raised by the medical room', '', 'emergency', 'sent', $2, now(), now(), $3)
            returning id, student_id, symptoms, injuries`,
-          [student.id, EMERGENCY_TEXT, by],
+          [student.id, text, by],
         );
         row = { ...inserted.rows[0], name: student.name, student_school_id: student.student_school_id, phone: student.phone };
       }
@@ -159,7 +161,7 @@ careRouter.post("/emergency", async (req, res, next) => {
     const what = [...(row.symptoms || []), ...(row.injuries || [])].join(", ");
     const phones = await pushToParent(row.student_id, {
       title: "EMERGENCY · Bal Bharati medical room",
-      body: `${row.name}: ${EMERGENCY_TEXT}${what ? ` (${what})` : ""}`,
+      body: `${row.name}: ${EMERGENCY_TEXT}${note ? ` ${note.slice(0, 160)}` : what ? ` (${what})` : ""}`,
       tag: `shis-emergency-${row.id}`,
       url: "/login?role=parent&emergency=1",
       emergency: true,

@@ -191,6 +191,7 @@ const HI: Record<string, string> = {
   "No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.": "संदेश की ज़रूरत नहीं। अभिभावक के पोर्टल पर सायरन बजेगा, फ़ोन पर अलर्ट जाएगा, और आपको कॉल करने का बटन मिलेगा।",
   "Open the student in Student file first.": "पहले छात्र फ़ाइल में छात्र खोलें।",
   "Raise emergency": "आपातकाल घोषित करें",
+  "Send to parent gives a normal phone notification. Emergency sounds the siren and a loud alert.": "अभिभावक को भेजें से सामान्य फ़ोन सूचना जाती है। आपात से सायरन और तेज़ अलर्ट बजता है।",
   "Medical room phone shown to parents in an emergency": "आपातकाल में अभिभावकों को दिखने वाला मेडिकल रूम फ़ोन",
   "Saved. Parents see this number in an emergency.": "सहेजा गया। आपातकाल में अभिभावक यह नंबर देखेंगे।",
   "Save": "सहेजें",
@@ -1048,7 +1049,8 @@ export function AdminDesk() {
     setError("");
     setBusy(true);
     try {
-      const result = await raiseEmergency({ data: { studentSchoolId: selected.student_school_id, by: sessionStorage.getItem("shis-staff-name") || "Medical room" } });
+      const result = await raiseEmergency({ data: { studentSchoolId: selected.student_school_id, by: sessionStorage.getItem("shis-staff-name") || "Medical room", note: noteText.trim() } });
+      setNoteText("");
       setSaved(
         result.phones > 0
           ? `EMERGENCY raised for ${selected.name}. Siren on the parent's portal and an alert on ${result.phones} phone${result.phones === 1 ? "" : "s"}. Call the parent now.`
@@ -1750,20 +1752,17 @@ export function AdminDesk() {
             {section === "alerts" ? (
               <section className="grid gap-4">
                 <div className="flex items-center gap-2"><GlassTitle as="h1" text={say("Approve")} className="text-2xl font-semibold" /><Live /></div>
-                <section className="emergency-panel">
-                  <GlassTitle bare text={say("Emergency")} className="text-lg font-semibold" />
-                  <p className="text-sm">{say("No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.")}</p>
-                  <p className="text-sm font-semibold">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file first.")}</p>
-                  <button type="button" disabled={busy || !selected} onClick={() => void raiseForSelected()} className="emergency-raise">🚨 {say("Raise emergency")}</button>
-                  {phoneForm()}
-                </section>
                 <Panel title={say("Send a note to a parent")}>
                   <form onSubmit={sendNote} className="grid gap-3">
                     <p className="text-sm text-slate-600">{selected ? `${selected.name} · ${selected.student_school_id}` : say("Open the student in Student file, then write the note here.")}</p>
                     <textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} rows={3} placeholder={say("For example: please collect your child, or a change the parent should know.")} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
                     {saved ? <p role="status" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">✓ {saved}</p> : null}
                     {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
-                    <button type="submit" disabled={busy} className="rounded-lg bg-[#1e4d3a] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? say("Sending…") : say("Send to parent")}</button>
+                    <div className="decision-buttons">
+                      <button type="submit" disabled={busy} className="decision-approve">{busy ? say("Sending…") : say("Send to parent")}</button>
+                      <button type="button" disabled={busy || !selected} className="decision-emergency" title={say("No message needed. The parent's portal sounds a siren, their phone gets an alert, and you get a button to call them.")} onClick={() => void raiseForSelected()}>🚨 {say("Emergency")}</button>
+                    </div>
+                    <p className="text-xs text-slate-500">{say("Send to parent gives a normal phone notification. Emergency sounds the siren and a loud alert.")}</p>
                   </form>
                 </Panel>
                 <Panel title={say("Parent notices waiting for a person")}>

@@ -1,4 +1,5 @@
 import { parentNoticeOn } from "./notify.js";
+import { pushToParent } from "../push.js";
 import { Router } from "express";
 import { query } from "../db/pool.js";
 import { refreshClass } from "./risk.js";
@@ -50,6 +51,17 @@ visitsRouter.get("/", async (req, res, next) => {
   }
 });
 
+/** A plain phone notification for an approved notice: no siren, no alarm. Emergencies use their own push. */
+async function noticePush(studentId, name, visitId, note) {
+  const text = String(note || "").trim();
+  await pushToParent(studentId, {
+    title: "Bal Bharati medical room",
+    body: `${name}: ${text ? text.slice(0, 160) : "A new notice from the medical room. Open SHIS to see it."}`,
+    tag: `shis-notice-${visitId}`,
+    url: "/login?role=parent",
+  }).catch(() => 0);
+}
+
 visitsRouter.post("/note", async (req, res, next) => {
   try {
     const studentSchoolId = String(req.body?.studentSchoolId || "").trim();
@@ -74,6 +86,7 @@ visitsRouter.post("/note", async (req, res, next) => {
        returning id`,
       [student.rows[0].id, action, text, kind],
     );
+    await noticePush(student.rows[0].id, student.rows[0].name, inserted.rows[0].id, text);
     res.status(201).json({ id: inserted.rows[0].id, name: student.rows[0].name });
   } catch (error) {
     next(error);
@@ -116,7 +129,7 @@ visitsRouter.post("/:id/approve", async (req, res, next) => {
            updated_at = now()
        from students s
        where hv.id = $1 and hv.student_id = s.id and hv.alert_status = 'draft'
-       returning hv.id, s.student_school_id, s.name`,
+       returning hv.id, hv.student_id, s.student_school_id, s.name`,
       [req.params.id, note, by],
     );
     if (!updated.rows[0]) {
@@ -129,6 +142,7 @@ visitsRouter.post("/:id/approve", async (req, res, next) => {
        values ('medical', 'approve_notice', 'health_visits', $1, $2::jsonb)`,
       [row.id, JSON.stringify({ approvedBy: by, noted: Boolean(note) })],
     ).catch(() => undefined);
+    await noticePush(row.student_id, row.name, row.id, note);
     res.json({ id: row.id, studentSchoolId: row.student_school_id, name: row.name, noted: Boolean(note) });
   } catch (error) {
     next(error);
