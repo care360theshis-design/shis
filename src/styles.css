@@ -285,3 +285,8 @@ html.lg-site-dark .glass-heading:hover{box-shadow:0 20px 44px #00000080}
 .cb-word{transition:transform .28s cubic-bezier(.2,.75,.25,1),color .25s ease-in-out,text-shadow .25s ease-in-out}
 .cb-word:hover{color:var(--w,#0f766e)!important;transform:translateY(-6px);text-shadow:0 6px 18px color-mix(in srgb,var(--w,#0f766e) 35%,transparent)}
 html.lg-site-dark .cb-word:hover{color:var(--wd,#5eead4)!important;text-shadow:0 6px 18px color-mix(in srgb,var(--wd,#5eead4) 40%,transparent)}
+
+/* The home top bar and its SHIS title stay still under the pointer */
+.home-topbar,.home-topbar:hover{transform:none!important;box-shadow:0 10px 26px #1c3b2e1f!important;transition:none!important}
+html.lg-site-dark .home-topbar,html.lg-site-dark .home-topbar:hover{box-shadow:0 14px 34px #00000059!important}
+.home-topbar-brand,.home-topbar-brand:hover,.home-topbar-brand *,.home-topbar-brand:hover *{filter:none!important;transform:none!important;text-shadow:none!important}
