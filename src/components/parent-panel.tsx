@@ -479,6 +479,18 @@ export function ParentPanel({ embedded = false, role }: { embedded?: boolean; ro
   }, []);
 
   useEffect(() => {
+    if (embedded) return;
+    const hi = lang === "hi";
+    if (records) {
+      const first = child?.name ? child.name.split(" ")[0] + " · " : "";
+      document.title = `${first}${hi ? "अभिभावक पोर्टल" : "Parent portal"} · SHIS`;
+    } else {
+      const who = role === "staff" ? (hi ? "स्टाफ़ लॉगिन" : "Staff login") : role === "parent" ? (hi ? "अभिभावक लॉगिन" : "Parent login") : hi ? "लॉगिन" : "Login";
+      document.title = `${who} · SHIS`;
+    }
+  }, [records, child, lang, role, embedded]);
+
+  useEffect(() => {
     if (!studentId) return;
     const timer = window.setInterval(() => {
       void openNotices({ data: { studentSchoolId: studentId, code, at: Date.now() } })
