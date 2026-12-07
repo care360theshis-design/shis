@@ -1112,7 +1112,7 @@ export function AdminDesk() {
         </header>
         <main className={`desk-main min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden ${dark ? "text-white" : "text-[#16382c]"}`}>
           <div className="grid min-w-0 gap-4 p-3 lg:p-6">
-            {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+            {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{friendlyError(error)}</p> : null}
             {saved ? (
               <p className="flex items-start justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-800">
                 <span>{saved}</span>
@@ -1218,6 +1218,7 @@ export function AdminDesk() {
                       </div>
                       <input value={addForm.phone} onChange={(event) => setAddForm({ ...addForm, phone: event.target.value })} placeholder={say("Parent phone")} inputMode="numeric" className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
                       <input value={addForm.dateOfBirth} onChange={(event) => setAddForm({ ...addForm, dateOfBirth: event.target.value })} placeholder="DD-MM-YYYY" className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                      {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
                       <button type="submit" disabled={busy} className="rounded-lg bg-[#1e4d3a] py-2 text-sm font-semibold text-white">{busy ? say("Saving…") : say("Add student")}</button>
                     </form>
                   ) : null}
@@ -1284,6 +1285,7 @@ export function AdminDesk() {
                         <label className="grid min-w-0 gap-1">{say("Weight")}<input value={draft.weightKg} onChange={(event) => setDraft({ ...draft, weightKg: event.target.value })} placeholder="kg" className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5" /></label>
                         <label className="grid min-w-0 gap-1">BMI<input value={profile?.bmi || say("Not recorded")} readOnly className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5" /></label>
                         <div className="student-span flex flex-wrap gap-2">
+                          {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
                           <button type="submit" disabled={busy} className="rounded-lg bg-[#1e4d3a] px-3 py-2 text-sm font-semibold text-white">{busy ? say("Saving…") : say("Save details")}</button>
                           <button type="button" onClick={() => void removeStudent()} className="rounded-lg border border-rose-300 px-3 py-2 text-sm font-semibold text-rose-700">{say("Remove from roll")}</button>
                         </div>
@@ -1353,6 +1355,7 @@ export function AdminDesk() {
                         <button key={note} type="button" onClick={() => setNotes(note)} className={`rounded-lg border px-3 py-2 text-left text-sm ${notes === note ? "border-teal-700 bg-teal-50" : "border-slate-200"}`}>{say(note)}</button>
                       ))}
                     </div>
+                    {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
                     <button type="submit" disabled={busy} className="rounded-lg bg-[#0e3a5d] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? say("Saving") : say("Save visit")}</button>
                     <button type="button" onClick={() => setCheckAgain((on) => !on)} className={`rounded-lg border px-3 py-2 text-left text-sm ${checkAgain ? "border-amber-500 bg-amber-50" : "border-slate-200"}`}>{say("Check again")}</button>
                   </form>
@@ -1438,6 +1441,7 @@ export function AdminDesk() {
                       <button type="button" onClick={() => setNoteKind("emergency")} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${noteKind === "emergency" ? "bg-[#1e4d3a] text-white" : "bg-[#f6f3ea] text-[#1e4d3a]"}`}>{say("Emergency")}</button>
                     </div>
                     <textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} rows={3} placeholder={say("For example: please collect your child, or a change the parent should know.")} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                    {error ? <p role="alert" ref={(node) => { if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{friendlyError(error)}</p> : null}
                     <button type="submit" disabled={busy} className="rounded-lg bg-[#1e4d3a] py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? say("Sending…") : say("Send to parent")}</button>
                   </form>
                 </Panel>
@@ -1919,6 +1923,11 @@ function Privacy({ lang }: { lang: "en" | "hi" }) {
   );
 }
 
+
+function friendlyError(message: string) {
+  const text = /failed to fetch|networkerror|load failed/i.test(message) ? "Could not reach the server. Check the internet and try again." : message;
+  return text;
+}
 
 function ClassPicker({ value, onChange, keys, allLabel }: { value: string; onChange: (next: string) => void; keys: string[]; allLabel: string }) {
   const [open, setOpen] = useState(false);
