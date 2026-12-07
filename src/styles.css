@@ -834,3 +834,39 @@ html.lg-site-dark .form-card-icon{background:#ffffff14}
 html.lg-site-dark .ai-card{background:#161d26;border-color:#3a7fc155}
 html.lg-site-dark .ai-badge{background:#1d4f8055;color:#cfe3f7}
 html.lg-site-dark :is(.ai-foot,.ai-guide-label,.ai-thinking){color:var(--d-mute)}
+
+/* BMI pie (Food and nutrition). Chart palette slots validated for colour-blind safety, light and dark. */
+.bmi-card{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--ring:#ffffff;--ink:#191919;--mute:#5b6b63;--hair:#e7e7e7}
+html.lg-site-dark .bmi-card{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--ring:#161d26;--ink:#eef2f6;--mute:#9fb0c0;--hair:#ffffff1c}
+.bmi-head{display:flex;gap:1rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.bmi-title{font-size:1.15rem;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.bmi-tag{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.15rem .5rem;border-radius:999px;border:1px solid var(--hair);color:var(--mute)}
+.bmi-sub{margin-top:.25rem;font-size:.875rem;color:var(--mute);max-width:46rem}
+.bmi-toggle{font-size:.8rem;padding:.35rem .8rem;border-radius:999px;white-space:nowrap}
+.bmi-body{display:flex;align-items:center;gap:2rem;margin-top:1rem;flex-wrap:wrap}
+.bmi-svg{width:240px;max-width:100%;height:auto;flex:none;overflow:visible}
+.bmi-slice{stroke:var(--ring);stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:opacity .15s;outline:none}
+.bmi-slice:focus-visible{stroke:var(--ink)}
+.bmi-slice[data-dim],.bmi-legend li[data-dim]{opacity:.35}
+.bmi-slice[data-slot="1"],.bmi-swatch[data-slot="1"]{fill:var(--s1);background:var(--s1)}
+.bmi-slice[data-slot="2"],.bmi-swatch[data-slot="2"]{fill:var(--s2);background:var(--s2)}
+.bmi-slice[data-slot="3"],.bmi-swatch[data-slot="3"]{fill:var(--s3);background:var(--s3)}
+.bmi-slice[data-slot="4"],.bmi-swatch[data-slot="4"]{fill:var(--s4);background:var(--s4)}
+.bmi-in{font-size:13px;font-weight:700;fill:#fff;pointer-events:none}
+.bmi-in[data-slot="4"]{fill:#0b0b0b}
+html.lg-site-dark .bmi-in[data-slot="4"]{fill:#fff}
+.bmi-centre-big{font-size:28px;font-weight:700;fill:var(--ink)}
+.bmi-centre-small{font-size:12px;fill:var(--mute)}
+.bmi-legend{display:grid;gap:.6rem;min-width:14rem;max-width:22rem;flex:1}
+.bmi-legend li{display:grid;grid-template-columns:auto 1fr auto;column-gap:.6rem;align-items:center;transition:opacity .15s}
+.bmi-swatch{display:inline-block;width:12px;height:12px;border-radius:4px;flex:none}
+.bmi-name{font-weight:600;color:var(--ink)}
+.bmi-val{font-variant-numeric:tabular-nums;color:var(--ink)}
+.bmi-range{grid-column:2/4;font-size:.75rem;color:var(--mute)}
+.bmi-table{width:100%;margin-top:1rem;border-collapse:collapse;font-size:.9rem;color:var(--ink)}
+.bmi-table :is(th,td){text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--hair)}
+.bmi-table thead th{font-size:.75rem;color:var(--mute);font-weight:600}
+.bmi-table tbody th{font-weight:600;display:flex;align-items:center;gap:.5rem}
+.bmi-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.bmi-note{margin-top:1rem;font-size:.8rem;color:var(--mute)}
+@media (max-width:640px){.bmi-body{justify-content:center}.bmi-svg{width:210px}}

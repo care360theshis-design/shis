@@ -282,3 +282,27 @@ test("a parent raises a concern and updates health info; the nurse sees it, repl
   assert.equal(mine.reply, "We will check at 10");
   assert.equal(parent.body.family.messages.find((item) => item.id === update.body.id).status, "added");
 });
+
+test("BMI summary for Classes 9 and 10: counts only, held back until 10 children are measured", async () => {
+  const few = await call("/care/bmi-summary");
+  assert.equal(few.status, 200);
+  assert.equal(few.body.counts, null);
+  // Ten boys in class 10, about 14 and a half, 160 cm tall: 7 healthy, 2 obese, 1 thin.
+  const weights = [50, 50, 50, 50, 50, 50, 50, 77, 77, 37];
+  for (const [index, weight] of weights.entries()) {
+    const id = `91000${index}`;
+    await query(
+      `insert into students (student_school_id, name, "class", section, status, gender, date_of_birth, enrolled_from)
+       values ($1, $2, '10', 'B', 'active', 'Male', '2011-03-01', current_date) on conflict (student_school_id) do nothing`,
+      [id, `BMI Child ${index}`],
+    );
+    const saved = await call("/care/growth", { method: "POST", body: { studentSchoolId: id, heightCm: 160, weightKg: weight, measuredOn: "2025-09-01" } });
+    assert.equal(saved.status, 201, JSON.stringify(saved.body));
+  }
+  const summary = await call("/care/bmi-summary");
+  const { counts, measured } = summary.body;
+  assert.ok(measured >= 10);
+  assert.equal(counts.thin + counts.normal + counts.overweight + counts.obese, measured);
+  assert.ok(counts.normal >= 7 && counts.obese >= 2 && counts.thin >= 1);
+  assert.ok(!JSON.stringify(summary.body).includes("BMI Child"));
+});

@@ -583,7 +583,13 @@ export const loadEmergencyCard = createServerFn({ method: "POST" })
 /** The medical room number parents see in an emergency. Public: it is the school's own number. */
 export const loadPublicSchoolPhone = createServerFn({ method: "POST" }).handler(async () => readJson("/care/school-phone") as Promise<{ phone: string }>);
 
-export const loadPushKey = createServerFn({ method: "POST" }).handler(async () => readJson("/care/push-key") as Promise<{ publicKey: string }>);
+export type BmiCounts = { thin: number; normal: number; overweight: number; obese: number };
+export type BmiSummary = { counts: BmiCounts | null; measured: number };
+
+/** BMI groups for Classes 9 and 10. Public: counts only, no child can be picked out. */
+export const loadBmiSummary = createServerFn({ method: "POST" }).handler(async () => readJson("/care/bmi-summary") as Promise<BmiSummary>);
+
+export const loadPushKey =createServerFn({ method: "POST" }).handler(async () => readJson("/care/push-key") as Promise<{ publicKey: string }>);
 
 export const subscribeAlerts = createServerFn({ method: "POST" })
   .validator((input: { student: string; code: string; subscription: unknown }) => input)

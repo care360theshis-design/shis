@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { BmiPie } from "@/components/bmi-pie";
 import { HealthHelper } from "@/components/care-panel";
 import { HEALTH_FORMS, buildFormPdf } from "@/lib/shis/health-forms";
 import { loadPublicCamps } from "@/lib/shis/desk";
@@ -207,6 +208,8 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
           ) : null}
         </article>
       ) : null}
+
+      {menu.id === "nutrition" ? <BmiPie lang={lang} /> : null}
 
       {menu.id === "camps" ? <Camps lang={lang} /> : null}
 

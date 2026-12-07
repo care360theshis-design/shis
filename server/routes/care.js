@@ -212,6 +212,33 @@ careRouter.post("/emergency/:id/close", async (req, res, next) => {
   }
 });
 
+/**
+ * BMI-for-age groups for Classes 9 and 10, from each child's latest measurement.
+ * Counts only: no names, no ids. Public, for the Food and nutrition page.
+ */
+careRouter.get("/bmi-summary", async (_req, res, next) => {
+  try {
+    const rows = await query(
+      `select distinct on (s.id) s.gender, s.date_of_birth, g.measured_on, g.height_cm, g.weight_kg
+       from students s join growth_measures g on g.student_id = s.id
+       where s.status = 'active' and upper(trim(s."class")) in ('9', '09', 'IX', '10', 'X')
+       order by s.id, g.measured_on desc`,
+    );
+    const counts = { thin: 0, normal: 0, overweight: 0, obese: 0 };
+    for (const row of rows.rows) {
+      const sex = sexOf(row.gender);
+      const check = sex ? bmiForAge(sex, row.date_of_birth, row.measured_on, row.height_cm, row.weight_kg) : null;
+      if (!check || check.band === "outside") continue;
+      counts[check.band === "severe_thin" ? "thin" : check.band] += 1;
+    }
+    const measured = counts.thin + counts.normal + counts.overweight + counts.obese;
+    // Too few children and a group could point to one child, so hold the counts back.
+    res.json({ counts: measured >= 10 ? counts : null, measured });
+  } catch (error) {
+    next(error);
+  }
+});
+
 careRouter.get("/school-phone", async (_req, res, next) => {
   try {
     res.json({ phone: await setting("school_phone") });
