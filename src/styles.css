@@ -1069,3 +1069,28 @@ html.lg-site-dark .phone-fold>summary{color:#f2a08f}
 .school-photos-grid.is-tall img{aspect-ratio:auto;object-fit:contain}
 html.lg-site-dark .school-photos h2{color:#eef2f6}
 @media (prefers-reduced-motion:reduce){.school-photos-grid img{transition:none}}
+
+/* Sign-in: one card - the form on the left, a school photo on the right with the three notes over it */
+.login-card{display:grid;grid-template-columns:minmax(0,1fr);border-radius:2rem;overflow:hidden;background:#fffcf7;border:1px solid #ffffffb3;box-shadow:0 30px 60px #1c3b2e1f}
+.login-card-form{display:flex;align-items:center;padding:clamp(1.25rem,3vw,2.5rem)}
+.login-card-form>form{width:100%;max-width:none!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.login-card-form>form>p:first-of-type{font-size:1.6rem}
+.login-card-form>form button[type=submit]{margin-top:1.2rem}
+.login-card-photo{position:relative;margin:0;min-height:24rem;background:#1e4d3a}
+.login-card-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.login-card-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0f2a2000 25%,#0f2a20cc 62%,#0f2a20f2 100%)}
+.login-card-photo figcaption{position:absolute;inset:auto 0 0 0;z-index:1;padding:1.5rem 1.6rem 1.6rem;color:#fff}
+.login-card-kicker{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.login-card-facts{display:grid;gap:.7rem;margin-top:.8rem}
+.login-card-facts li{display:flex;gap:.75rem;align-items:flex-start}
+.login-card-facts .text-sm{opacity:.85}
+.login-card-num{flex:none;display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:999px;background:#ffffff26;border:1px solid #ffffff59;font-weight:700;font-size:.85rem;backdrop-filter:blur(6px)}
+@media (min-width:900px){.login-card{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}.login-card-photo{min-height:100%}}
+html.lg-site-dark .login-card{background:#161d26;border-color:var(--d-line)}
+html.lg-site-dark .login-card-form :is(p,label,span,.text-\[\#16382c\],.text-slate-500,.text-slate-700){color:#f6f3ea}
+@media (max-width:639px){
+  .login-card{border-radius:1.5rem}
+  .login-card-photo{min-height:0;background:#1e4d3a}
+  .login-card-photo img,.login-card-photo::after{display:none}
+  .login-card-photo figcaption{position:static;padding:1rem 1.1rem 1.1rem}
+}

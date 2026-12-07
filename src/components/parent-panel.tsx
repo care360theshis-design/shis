@@ -865,24 +865,25 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
       return (
         <>
           {shell(
-            <div className="login-stack">
-              <ol className="login-facts">
-                {facts.map(([title, line], at) => (
-                  <li key={title}>
-                    <span className="login-fact-num" aria-hidden="true">{at + 1}</span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{title}</span>
-                      <span className="block text-sm text-[#3d5c4a]">{line}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="login-grid">
-                <div className="login-grid-form">{form}</div>
-                <figure className="login-grid-photo">
-                  <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
-                </figure>
-              </div>
+            <div className="login-card">
+              <div className="login-card-form">{form}</div>
+              <figure className="login-card-photo">
+                <img src="/gut-health-snack.jpg" alt="Teachers and students in the school library after a health talk" />
+                <figcaption>
+                  <p className="login-card-kicker">{lang === "hi" ? "बाल भारती पब्लिक स्कूल · SHIS" : "Bal Bharati Public School · SHIS"}</p>
+                  <ol className="login-card-facts">
+                    {facts.map(([title, line], at) => (
+                      <li key={title}>
+                        <span className="login-card-num" aria-hidden="true">{at + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{title}</span>
+                          <span className="block text-sm">{line}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </figcaption>
+              </figure>
             </div>,
           )}
           <HelpMark text="The top box is the ID the school gave you. The lower box is the password. Tap Login. If either one is wrong, a red line appears and the record stays closed. You only open your own child." />
