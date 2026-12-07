@@ -1134,6 +1134,14 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
           ) : null}
 
           {tab === "reports" && studentId ? (
+            <figure className="checkup-strip">
+              <img src="/checkup-height.jpg" alt="A student's height being measured" loading="lazy" />
+              <img src="/checkup-bp-line.jpg" alt="A student's blood pressure being taken" loading="lazy" />
+              <img src="/checkup-ears.jpg" alt="The school doctor checks a student's ear" loading="lazy" />
+              <figcaption>{lang === "hi" ? "स्कूल की स्वास्थ्य जाँच: लंबाई, वज़न, आँख, कान और ब्लड प्रेशर। नतीजे नीचे हैं।" : "The school health check-up: height, weight, eyes, ears and blood pressure. Your child's results are below."}</figcaption>
+            </figure>
+          ) : null}
+          {tab === "reports" && studentId ? (
             <CheckupsPanel
               mode="parent"
               lang={lang}

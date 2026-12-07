@@ -1069,11 +1069,18 @@ html.lg-site-dark .phone-fold>summary{color:#f2a08f}
 /* Real photos from school events on Health corner pages */
 .school-photos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.6rem;margin-top:.9rem}
 .school-photos-grid a{display:block;border-radius:1rem;overflow:hidden;box-shadow:0 10px 24px #1c3b2e1f}
-.school-photos-grid img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;transition:transform .35s ease}
+.school-photos-grid img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:center 30%;transition:transform .35s ease}
 .school-photos-grid a:hover img{transform:scale(1.04)}
+@media (min-width:640px){.school-photos-grid:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .school-photos-grid.is-tall{grid-template-columns:minmax(0,18rem)}
 .school-photos-grid.is-tall img{aspect-ratio:auto;object-fit:contain}
 html.lg-site-dark .school-photos h2{color:#eef2f6}
+.checkup-strip{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:.5rem;margin:0 0 1rem;padding:.6rem;border-radius:1.6rem;background:#fff;border:1px solid #efe4cf;box-shadow:0 14px 30px #1c3b2e0d}
+.checkup-strip img{width:100%;height:9.5rem;object-fit:cover;object-position:center 30%;border-radius:1.1rem}
+.checkup-strip figcaption{grid-column:1/-1;padding:.1rem .4rem .2rem;font-size:.85rem;color:#3d5c4a}
+html.lg-site-dark .checkup-strip,.lg-app-dark .checkup-strip{background:#161d26;border-color:#ffffff1f}
+html.lg-site-dark .checkup-strip figcaption,.lg-app-dark .checkup-strip figcaption{color:#cbd5e1}
+@media (max-width:639px){.checkup-strip{grid-template-columns:1fr 1fr}.checkup-strip img:nth-child(3){display:none}.checkup-strip img{height:7.5rem}}
 @media (prefers-reduced-motion:reduce){.school-photos-grid img{transition:none}}
 
 /* Sign-in: one card - the form on the left, a school photo on the right with the three notes over it */

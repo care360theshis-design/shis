@@ -119,6 +119,9 @@ export const webinars: SchoolUpdate[] = [
 
 /** Photos shown under Webinars. Only real school photos; add new ones here as events happen. */
 export const webinarGallery: GalleryImage[] = [
+  { src: "/checkup-bp.jpg", alt: "A student's blood pressure being taken during the school health check-up" },
+  { src: "/checkup-eyes.jpg", alt: "A student covers one eye for the eye test at the health check-up" },
+  { src: "/staff-blood-test-2.jpg", alt: "A staff member gives a blood sample in the school medical room" },
   { src: "/blood-drive-van.jpg", alt: "Student volunteers beside the Rotary mobile blood donation van, 1 August 2026" },
   { src: "/blood-drive-certificate.jpg", alt: "The school receives a certificate of appreciation at the blood donation drive" },
   { src: "/gut-health-snack.jpg", alt: "Students collect a probiotic drink after the Gut Health talk" },

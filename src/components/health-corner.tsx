@@ -233,6 +233,39 @@ const CANCER_BUS = {
   photos: [{ src: "/cancer-awareness-on-wheels.jpg", alt: "Poster: Cancer Awareness on Wheels, 19 September 2026, 10 AM to 1 PM, BBPS Pitampura" }],
 };
 
+const CHECKUP_DAY = {
+  kicker: { en: "In our medical room", hi: "हमारे मेडिकल रूम में" },
+  title: { en: "Student health check-up", hi: "छात्रों की स्वास्थ्य जाँच" },
+  lead: {
+    en: "Class by class, students line up for height, weight, eyes, ears and blood pressure. The readings go on each child's card, and parents see them under Check-ups.",
+    hi: "कक्षा दर कक्षा, छात्र लंबाई, वज़न, आँख, कान और ब्लड प्रेशर की जाँच के लिए आते हैं। नतीजे हर बच्चे के कार्ड पर दर्ज होते हैं, और अभिभावक उन्हें 'जाँच' में देखते हैं।",
+  },
+  photos: [
+    { src: "/checkup-height.jpg", alt: "A student's height being measured against the wall" },
+    { src: "/checkup-weight.jpg", alt: "A student standing on the weighing scale" },
+    { src: "/checkup-eyes.jpg", alt: "A student covers one eye for the eye test" },
+    { src: "/checkup-ears.jpg", alt: "The school doctor looks into a student's ear with a torch" },
+    { src: "/checkup-bp.jpg", alt: "A student's blood pressure being taken while classmates wait" },
+    { src: "/checkup-queue.jpg", alt: "Students line up while the doctor checks a classmate" },
+  ],
+};
+
+const STAFF_TESTS = {
+  kicker: { en: "For our teachers and staff", hi: "शिक्षकों और कर्मचारियों के लिए" },
+  title: { en: "Blood tests for staff", hi: "कर्मचारियों के लिए रक्त जाँच" },
+  lead: {
+    en: "The medical room looks after the adults too. A lab team comes to school and takes blood samples from teachers and staff for their tests.",
+    hi: "मेडिकल रूम बड़ों का भी ध्यान रखता है। लैब की टीम स्कूल आकर शिक्षकों और कर्मचारियों की जाँच के लिए रक्त नमूना लेती है।",
+  },
+  photos: [
+    { src: "/staff-blood-test-1.jpg", alt: "A teacher waits as the lab technician gets ready to take a sample" },
+    { src: "/staff-blood-test-2.jpg", alt: "A staff member gives a blood sample while a colleague keeps the register" },
+    { src: "/staff-blood-test-4.jpg", alt: "A staff member gives a blood sample in the medical room" },
+    { src: "/staff-blood-test-3.jpg", alt: "A smiling teacher gives a blood sample" },
+    { src: "/staff-blood-test-5.jpg", alt: "A staff member gets ready for a blood test" },
+  ],
+};
+
 /** The tab name for the part of a page that does something (chart, booking, list). */
 const TOOL: Record<string, { icon: string; en: string; hi: string }> = {
   nutrition: { icon: "📊", en: "BMI chart", hi: "BMI चार्ट" },
@@ -291,8 +324,9 @@ export function HealthTopicPage({ lang, id }: { lang: Lang; id: string }) {
     : menu.id === "camps" ? (
       <>
         <Camps lang={lang} />
+        <SchoolPhotos lang={lang} {...CHECKUP_DAY} />
+        <SchoolPhotos lang={lang} {...STAFF_TESTS} />
         <SchoolPhotos lang={lang} {...CANCER_BUS} tall />
-        <SchoolPhotos lang={lang} {...BLOOD_DRIVE} />
       </>
     )
     : menu.id === "blood-bank" ? <SchoolPhotos lang={lang} {...BLOOD_DRIVE} />
