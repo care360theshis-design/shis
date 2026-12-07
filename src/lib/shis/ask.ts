@@ -53,11 +53,11 @@ export const askHealthAi = createServerFn({ method: "POST" })
     question: String(input?.question ?? "").slice(0, 400),
     lang: input?.lang === "hi" ? ("hi" as const) : ("en" as const),
   }))
-  .handler(async ({ data }): Promise<{ answer?: AiAnswer; unavailable?: boolean; busy?: boolean }> => {
+  .handler(async ({ data }): Promise<{ answer?: AiAnswer; unavailable?: boolean; busy?: boolean; reason?: string }> => {
     const question = data.question.trim();
     if (question.length < 3) return { unavailable: true };
     const token = process.env.AI_GATEWAY_API_KEY || getRequestHeader("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
-    if (!token) return { unavailable: true };
+    if (!token) return { unavailable: true, reason: "no-token" };
     const ip = String(getRequestHeader("x-forwarded-for") || "local").split(",")[0].trim();
     if (!allowed(ip)) return { busy: true };
 
@@ -76,7 +76,11 @@ export const askHealthAi = createServerFn({ method: "POST" })
           ],
         }),
       });
-      if (!response.ok) return { unavailable: true };
+      if (!response.ok) {
+        const detail = (await response.text().catch(() => "")).slice(0, 160).replace(/[A-Za-z0-9_-]{30,}/g, "…");
+        console.warn("[ask] gateway", response.status, detail);
+        return { unavailable: true, reason: `gateway-${response.status}: ${detail}` };
+      }
       const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
       const raw = body.choices?.[0]?.message?.content ?? "";
       const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
@@ -90,7 +94,8 @@ export const askHealthAi = createServerFn({ method: "POST" })
           offTopic: Boolean(parsed.offTopic),
         },
       };
-    } catch {
-      return { unavailable: true };
+    } catch (error) {
+      console.warn("[ask] failed", error instanceof Error ? error.message : error);
+      return { unavailable: true, reason: `error: ${error instanceof Error ? error.message.slice(0, 120) : "unknown"}` };
     }
   });
