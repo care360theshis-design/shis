@@ -23,7 +23,7 @@ export function PrefsApply() {
     const dark = localStorage.getItem("shis-theme") === "dark";
     document.documentElement.classList.toggle("lg-site-dark", dark);
     document.documentElement.lang = localStorage.getItem("shis-lang") === "hi" ? "hi" : "en";
-    document.documentElement.classList.toggle("plain-cursor", localStorage.getItem("shis-pointer") === "plain");
+    document.documentElement.classList.toggle("plain-cursor", localStorage.getItem("shis-pointer") !== "glass");
   }, []);
   return null;
 }
@@ -32,10 +32,10 @@ export function PrefsApply() {
 export function PrefsMenu({ className = "" }: { className?: string }) {
   const [theme, setTheme] = useState<ShisTheme>("light");
   const [lang, setLang] = useState<ShisLang>("en");
-  const [plain, setPlain] = useState(false);
+  const [plain, setPlain] = useState(true);
 
   useEffect(() => {
-    setPlain(localStorage.getItem("shis-pointer") === "plain");
+    setPlain(localStorage.getItem("shis-pointer") !== "glass");
     setTheme(localStorage.getItem("shis-theme") === "dark" ? "dark" : "light");
     setLang(localStorage.getItem("shis-lang") === "hi" ? "hi" : "en");
     const onPrefs = (event: Event) => {
@@ -91,8 +91,8 @@ export function PrefsMenu({ className = "" }: { className?: string }) {
         <label>
           {hi ? "माउस" : "Mouse pointer"}
           <select value={plain ? "plain" : "glass"} onChange={(event) => { const next = event.target.value === "plain"; setPlain(next); applyCursor(next); }}>
-            <option value="glass">{hi ? "ग्लास (नया)" : "Glass (new)"}</option>
-            <option value="plain">{hi ? "सामान्य (पुराना)" : "Classic (old)"}</option>
+            <option value="plain">{hi ? "सामान्य" : "Classic"}</option>
+            <option value="glass">{hi ? "ग्लास" : "Glass"}</option>
           </select>
         </label>
       </div>
@@ -102,15 +102,15 @@ export function PrefsMenu({ className = "" }: { className?: string }) {
 
 /** Mouse pointer choice for the staff and parent sidebars. */
 export function CursorChoice({ hindi = false }: { hindi?: boolean }) {
-  const [plain, setPlain] = useState(false);
-  useEffect(() => setPlain(localStorage.getItem("shis-pointer") === "plain"), []);
+  const [plain, setPlain] = useState(true);
+  useEffect(() => setPlain(localStorage.getItem("shis-pointer") !== "glass"), []);
   const pick = (next: boolean) => { setPlain(next); applyCursor(next); };
   return (
     <div className="cursor-choice grid gap-1 text-xs">
       <p className="font-semibold">{hindi ? "माउस" : "Mouse pointer"}</p>
       <div className="grid grid-cols-2 gap-1">
-        <button type="button" aria-pressed={!plain} onClick={() => pick(false)} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${!plain ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70 text-slate-600"}`}>{hindi ? "ग्लास" : "Glass"}</button>
         <button type="button" aria-pressed={plain} onClick={() => pick(true)} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${plain ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70 text-slate-600"}`}>{hindi ? "पुराना" : "Classic"}</button>
+        <button type="button" aria-pressed={!plain} onClick={() => pick(false)} className={`rounded-lg border-2 px-2 py-1.5 font-semibold ${!plain ? "border-amber-300 bg-white text-[#1e4d3a]" : "border-transparent bg-white/70 text-slate-600"}`}>{hindi ? "ग्लास" : "Glass"}</button>
       </div>
     </div>
   );

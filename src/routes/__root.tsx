@@ -38,7 +38,7 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="en" className="h-full antialiased plain-cursor" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
