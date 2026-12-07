@@ -7,6 +7,7 @@ import { CheckupsPanel } from "@/components/checkups";
 import { FadingPhotos, PhotoCarousel } from "@/components/photo-carousel";
 import { PHOTO_SETS, slides } from "@/data/school-photos";
 import { FamilyTab } from "@/components/family-tab";
+import { VisitDownloads } from "@/components/visit-downloads";
 import type { CareRecord, FamilyInbox } from "@/lib/shis/desk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -1148,6 +1149,8 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
               onRemove={(id) => parentRemoveCheckup({ data: { student: studentId, code, id } }).then(refreshNow)}
             />
           ) : null}
+
+          {tab === "logs" && child ? <VisitDownloads lang={lang} child={child} visits={records} /> : null}
 
           {tab === "logs" ? (
             records.length === 0 ? (

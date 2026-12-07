@@ -1114,6 +1114,24 @@ html.lg-site-dark .photo-carousel-frame,.lg-app-dark .photo-carousel-frame{backg
 html.lg-site-dark .checkup-banner,.lg-app-dark .checkup-banner{background:#161d26;border-color:#ffffff1f}
 html.lg-site-dark .checkup-banner p,.lg-app-dark .checkup-banner p{color:#cbd5e1}
 @media (max-width:639px){.checkup-banner .photo-carousel.is-wide .photo-carousel-frame{aspect-ratio:16/10}}
+/* Parent Logs: download visits as Excel or PDF */
+.visit-downloads{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;margin:0 0 .75rem;padding:.85rem 1rem;border-radius:1.25rem;background:#fff;border:1px solid #efe4cf;box-shadow:0 10px 24px #1c3b2e0a}
+.visit-downloads h3{margin:0;font-size:.98rem;font-weight:800;color:#1e4d3a}
+.visit-downloads p{margin:.1rem 0 0;font-size:.8rem;color:#5b6f64}
+.visit-downloads-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.visit-downloads-periods{display:inline-flex;padding:3px;border-radius:999px;background:#f6f3ea;border:1px solid #efe4cf}
+.visit-downloads-periods button{padding:.35rem .75rem;border-radius:999px;font-size:.78rem;font-weight:700;color:#1e4d3a;white-space:nowrap}
+.visit-downloads-periods button.is-on{background:#1e4d3a;color:#fff}
+.visit-downloads-count{font-size:.78rem;font-weight:700;color:#5b6f64;min-width:4.5rem}
+.visit-downloads-buttons{display:flex;gap:.45rem}
+.visit-downloads-buttons button{padding:.4rem .85rem;font-size:.82rem}
+html.lg-site-dark .visit-downloads,.lg-app-dark .visit-downloads{background:#161d26;border-color:#ffffff1f}
+html.lg-site-dark .visit-downloads h3,.lg-app-dark .visit-downloads h3{color:#a7f3d0}
+html.lg-site-dark .visit-downloads p,.lg-app-dark .visit-downloads p,html.lg-site-dark .visit-downloads-count,.lg-app-dark .visit-downloads-count{color:#cbd5e1}
+html.lg-site-dark .visit-downloads-periods,.lg-app-dark .visit-downloads-periods{background:#0f141b;border-color:#ffffff1f}
+html.lg-site-dark .visit-downloads-periods button,.lg-app-dark .visit-downloads-periods button{color:#d1fae5}
+html.lg-site-dark .visit-downloads-periods button.is-on,.lg-app-dark .visit-downloads-periods button.is-on{background:#34d399;color:#06281c}
+@media (max-width:639px){.visit-downloads-controls{width:100%}.visit-downloads-periods{flex:1 1 100%}.visit-downloads-periods button{flex:1}}
 .cb-panel .photo-carousel:not(.is-thumb):not(.is-wide) .photo-carousel-frame{aspect-ratio:21/9}
 @media (max-width:639px){.cb-panel .photo-carousel:not(.is-thumb):not(.is-wide) .photo-carousel-frame{aspect-ratio:4/3}}
 .photo-panel{padding:1rem!important}
