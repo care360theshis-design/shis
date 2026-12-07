@@ -884,8 +884,9 @@ export function AdminDesk() {
     }
     const symptomList = [...symptoms, otherSymptom.trim()].filter(Boolean);
     const injuryList = [...injuries, otherInjury.trim()].filter(Boolean);
-    if (symptomList.length === 0 && injuryList.length === 0) {
-      setError("Choose at least one symptom or injury.");
+    const noSymptomOk = notes === "Bunking" || notes === "Healthy";
+    if (symptomList.length === 0 && injuryList.length === 0 && !noSymptomOk) {
+      setError("Choose at least one symptom or injury, or choose the note Bunking or Healthy.");
       return;
     }
     if (!notes) {

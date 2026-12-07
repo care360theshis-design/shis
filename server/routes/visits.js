@@ -162,7 +162,8 @@ visitsRouter.post("/", async (req, res, next) => {
     const temperature = body.temperature ? String(body.temperature) : null;
     const noticeKind = KINDS.has(body.noticeKind) ? body.noticeKind : "visit";
 
-    if (!studentSchoolId || (symptoms.length === 0 && injuries.length === 0) || !action) {
+    const noSymptomOk = notes === "Bunking" || notes === "Healthy";
+    if (!studentSchoolId || (symptoms.length === 0 && injuries.length === 0 && !noSymptomOk) || !action) {
       res.status(400).json({
         error: "studentSchoolId, a symptom or injury, and action are required",
       });
