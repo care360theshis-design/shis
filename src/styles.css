@@ -1093,9 +1093,9 @@ html.lg-site-dark .school-photos h2{color:#eef2f6}
 .photo-carousel.is-wide .photo-carousel-frame{aspect-ratio:2.2/1}
 .photo-carousel.is-thumb .photo-carousel-frame{aspect-ratio:16/10;border-radius:1.2rem;box-shadow:0 12px 28px #1c3b2e26}
 .photo-carousel.is-thumb .photo-carousel-controls{right:.5rem;top:auto;bottom:.5rem;padding:.2rem .35rem}
-.photo-carousel.is-thumb .photo-carousel-pause{display:none}
+.photo-carousel.is-thumb .photo-carousel-pause{width:1rem;height:1rem;font-size:.45rem}
 html.lg-site-dark .photo-carousel-frame,.lg-app-dark .photo-carousel-frame{background:#1d2733}
-@media (prefers-reduced-motion:reduce){.photo-carousel-frame img{transition:opacity .2s linear;transform:none!important}}
+@media (prefers-reduced-motion:reduce){.photo-carousel-frame img{transition:opacity .6s linear;transform:none!important}}
 /* Page banners with a changing photo on the right */
 .tone-hero.has-photos{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,17rem);align-items:center}
 .tone-hero.has-photos .photo-carousel{grid-column:3}
@@ -1106,7 +1106,7 @@ html.lg-site-dark .photo-carousel-frame,.lg-app-dark .photo-carousel-frame{backg
 .warm-carousel .photo-carousel-frame{box-shadow:0 22px 44px #1c3b2e26}
 .fading-photo{opacity:0;transform:scale(1.05);transition:opacity 1.2s ease,transform 7s ease-out}
 .fading-photo.is-on{opacity:1;transform:scale(1)}
-@media (prefers-reduced-motion:reduce){.fading-photo{transition:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.fading-photo{transition:opacity .6s linear;transform:none}}
 .checkup-banner{margin:0 0 1rem;padding:.6rem;border-radius:1.6rem;background:#fff;border:1px solid #efe4cf;box-shadow:0 14px 30px #1c3b2e0d}
 .checkup-banner .photo-carousel-frame{box-shadow:none;border-radius:1.15rem}
 .checkup-banner .photo-carousel.is-wide .photo-carousel-frame{aspect-ratio:3.4/1}

@@ -6,7 +6,7 @@ export type Slide = { src: string; alt: string; caption?: string };
 export function FadingPhotos({ slides, interval = 5500 }: { slides: Slide[]; interval?: number }) {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (slides.length < 2) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setAt((now) => (now + 1) % slides.length);
     }, interval);
@@ -23,7 +23,8 @@ export function FadingPhotos({ slides, interval = 5500 }: { slides: Slide[]; int
 
 /**
  * A photo banner that changes by itself: one photo fades into the next every few seconds.
- * Stops while the mouse or keyboard is on it, when the tab is hidden, and for people who ask for less motion.
+ * Big banners with captions wait while the mouse or keyboard is on them, so a caption can be read.
+ * Every banner has a pause button. For people who ask for less motion, photos still change, without the zoom.
  */
 export function PhotoCarousel({
   slides,
@@ -41,24 +42,16 @@ export function PhotoCarousel({
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [calm, setCalm] = useState(false);
   const count = slides.length;
+  const waitOnHover = captions;
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setCalm(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    if (count < 2 || held || paused || calm) return;
+    if (count < 2 || paused || (held && waitOnHover)) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setAt((now) => (now + 1) % count);
     }, interval);
     return () => window.clearInterval(timer);
-  }, [count, held, paused, calm, interval]);
+  }, [count, held, paused, waitOnHover, interval]);
 
   if (count === 0) return null;
   const current = slides[at % count];
