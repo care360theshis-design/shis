@@ -23,7 +23,7 @@ export function Opening() {
   return (
     <div className={`shis-open ${phase === "out" ? "is-leaving" : ""} ${dark ? "is-dark" : ""}`} role="status" aria-label="SHIS">
       <div className="shis-open-mark" aria-hidden="true">
-        {/* Four quarters of the logo: top right from above, bottom right from the right, both left quarters from the left. */}
+        {/* Four quarters of the logo: top right from the top, bottom right from the right, bottom left from the bottom, top left from the left. */}
         {["tl", "tr", "bl", "br"].map((part) => (
           <span key={part} className={`shis-open-q shis-open-${part}`}>
             <img src="/care360-logo.png" alt="" width="140" height="160" />
