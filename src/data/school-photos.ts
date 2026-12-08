@@ -19,6 +19,7 @@ const PHOTOS = {
   menstrualPosters: { src: "/menstrual-health-posters.jpg", en: "Menstrual Health and Hygiene session, with Unicharm India", hi: "यूनिचार्म इंडिया के साथ मासिक धर्म स्वास्थ्य सत्र" },
   menstrualKits: { src: "/menstrual-health-kits.jpg", en: "Every girl went home with a kit and a booklet", hi: "हर छात्रा को किट और पुस्तिका मिली" },
   deworming: { src: "/deworming-day-1.jpg", en: "National Deworming Day: tablets given in class", hi: "राष्ट्रीय कृमि मुक्ति दिवस: कक्षा में गोली" },
+  mindFriends: { src: "/mental-health-friends-session.jpg", en: "Class session on friendship and the strengths you have, 22 September 2026", hi: "दोस्ती और अपनी खूबियों पर कक्षा सत्र, 22 सितंबर 2026" },
   medicalRoom: { src: "/medical-room-students.jpg", en: "Senior students with a teacher in the medical room", hi: "मेडिकल रूम में शिक्षिका के साथ वरिष्ठ छात्राएँ" },
 } as const;
 
@@ -40,7 +41,7 @@ export const PHOTO_SETS = {
     "blood-bank": ["bloodDonor", "bloodCert"],
     nutrition: ["checkupWeight", "checkupHeight"],
     deworming: ["deworming"],
-    mind: ["medicalRoom"],
+    mind: ["mindFriends", "medicalRoom"],
     camps: ["bloodVan", "menstrualPosters"],
     "before-the-doctor": ["checkupEars", "checkupEyes"],
     council: ["medicalRoom", "menstrualPosters"],
