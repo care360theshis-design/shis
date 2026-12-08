@@ -37,10 +37,10 @@ export const PHOTO_SETS = {
   parentCheckups: ["checkupHeight", "checkupBp", "checkupEyes", "checkupEars"],
   webinars: ["menstrualKits", "gutSnack", "bloodCert", "checkupEyes", "staffTest", "medicalRoom"],
   health: {
-    "blood-bank": ["checkupBp", "medicalRoom"],
+    "blood-bank": ["bloodDonor", "bloodCert"],
     nutrition: ["checkupWeight", "checkupHeight"],
-    deworming: ["checkupEars", "medicalRoom"],
-    mind: ["menstrualKits", "gutTalk"],
+    deworming: ["deworming"],
+    mind: ["medicalRoom"],
     camps: ["bloodVan", "menstrualPosters"],
     "before-the-doctor": ["checkupEars", "checkupEyes"],
     council: ["medicalRoom", "menstrualPosters"],
