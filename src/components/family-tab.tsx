@@ -1,20 +1,12 @@
 import { useState } from "react";
-import { AlertsToggle } from "@/components/emergency";
 import { parentConcern, parentConsent, parentHealthUpdate, type ConcernKind, type FamilyInbox, type ParentCamp, type ParentMessage } from "@/lib/shis/desk";
 
 type Lang = "en" | "hi";
-export type LatestNotice = { visitedAt: string; action: string; emergency: boolean; seen: boolean } | null;
 
 const CAMP_ICON: Record<string, string> = { eye: "👁️", dental: "🦷", vaccination: "💉", checkup: "🩺", counsellor: "💬", other: "📋" };
 
 const T = {
   en: {
-    alertsTitle: "Emergency alerts",
-    alertsLead: "If your child falls sick or is hurt in school, you get an alert at once, with what the medical room did. In an emergency the phone rings with a siren.",
-    latest: "Latest notice",
-    actionTaken: "Action taken",
-    openLogs: "See all logs",
-    none: "No notice yet.",
     campsTitle: "Health camps and consent",
     campsLead: "Eye, dental and vaccination camps, check-ups and counsellor sessions for your child's class. Say yes or no for each.",
     noCamps: "No camp has been announced for your child's class.",
@@ -58,12 +50,6 @@ const T = {
     update: "Health update",
   },
   hi: {
-    alertsTitle: "आपातकालीन सूचना",
-    alertsLead: "अगर स्कूल में आपका बच्चा बीमार हो या चोट लगे, तो आपको तुरंत सूचना मिलती है, साथ में मेडिकल रूम ने क्या किया। आपात स्थिति में फ़ोन पर सायरन बजता है।",
-    latest: "नवीनतम सूचना",
-    actionTaken: "की गई कार्रवाई",
-    openLogs: "सभी लॉग देखें",
-    none: "अभी कोई सूचना नहीं।",
     campsTitle: "स्वास्थ्य शिविर और सहमति",
     campsLead: "आपके बच्चे की कक्षा के लिए आँख, दाँत, टीकाकरण शिविर, जाँच और काउंसलर सत्र। हर एक के लिए हाँ या ना कहें।",
     noCamps: "आपके बच्चे की कक्षा के लिए कोई शिविर घोषित नहीं हुआ है।",
@@ -176,26 +162,24 @@ function MessageRow({ row, lang }: { row: ParentMessage; lang: Lang }) {
 }
 
 export function FamilyTab({
+  part,
   lang,
   studentId,
   code,
   family,
-  latest,
   allergy,
   medicinePermission,
   onMedicine,
-  onOpenLogs,
   onChanged,
 }: {
+  part: "consent" | "nurse";
   lang: Lang;
   studentId: string;
   code: string;
   family: FamilyInbox | null;
-  latest: LatestNotice;
   allergy: string;
   medicinePermission: string;
   onMedicine: (permission: "allow" | "do_not_give") => Promise<unknown>;
-  onOpenLogs: () => void;
   onChanged: () => void;
 }) {
   const t = T[lang];
@@ -225,25 +209,9 @@ export function FamilyTab({
 
   return (
     <div className="family-grid">
-      <section className="dm-card care-box">
-        <h3 className="care-title">🚨 {t.alertsTitle}</h3>
-        <p className="text-sm">{t.alertsLead}</p>
-        <AlertsToggle studentId={studentId} code={code} lang={lang} />
-        <div className="family-latest">
-          <p className="text-xs font-bold uppercase tracking-wide opacity-70">{t.latest}</p>
-          {latest ? (
-            <>
-              <p className="text-sm font-semibold">{latest.emergency ? "🚨 " : ""}{fmt(latest.visitedAt, lang, true)}</p>
-              <p className="text-sm"><strong>{t.actionTaken}:</strong> {latest.action || "—"}</p>
-            </>
-          ) : (
-            <p className="text-sm">{t.none}</p>
-          )}
-          <button type="button" onClick={onOpenLogs} className="text-sm font-semibold underline">{t.openLogs}</button>
-        </div>
-      </section>
-
-      <section className="dm-card care-box">
+      {part === "consent" ? (
+      <>
+      <section className="dm-card care-box family-wide">
         <h3 className="care-title">🗓️ {t.campsTitle}</h3>
         <p className="text-sm">{t.campsLead}</p>
         {camps.length ? (
@@ -255,8 +223,10 @@ export function FamilyTab({
         ) : (
           <p className="empty-state">{t.noCamps}</p>
         )}
-        <div className="family-latest">
-          <p className="font-semibold">💊 {t.medicineTitle}</p>
+      </section>
+
+      <section className="dm-card care-box family-wide">
+          <h3 className="care-title">💊 {t.medicineTitle}</h3>
           <p className="text-sm">{t.medicineLead}</p>
           <p className={`consent-state ${medicinePermission === "allow" ? "is-yes" : medicinePermission === "do_not_give" ? "is-no" : "is-waiting"}`}>
             {medicinePermission === "allow" ? `✓ ${t.mayGive}` : medicinePermission === "do_not_give" ? `✕ ${t.doNotGive}` : t.notSet}
@@ -265,8 +235,10 @@ export function FamilyTab({
             <button type="button" onClick={() => void onMedicine("allow").catch(fail)} className={medicinePermission === "allow" ? "consent-yes" : "consent-off"}>{t.mayGive}</button>
             <button type="button" onClick={() => void onMedicine("do_not_give").catch(fail)} className={medicinePermission === "do_not_give" ? "consent-no" : "consent-off"}>{t.doNotGive}</button>
           </div>
-        </div>
       </section>
+      </>
+      ) : (
+      <>
 
       <section className="dm-card care-box">
         <h3 className="care-title">🩹 {t.concernTitle}</h3>
@@ -355,8 +327,6 @@ export function FamilyTab({
         </form>
       </section>
 
-      {error ? <p role="alert" className="care-error family-wide">{error}</p> : null}
-
       <section className="dm-card care-box family-wide">
         <h3 className="care-title">✉️ {t.messagesTitle}</h3>
         {messages.length ? (
@@ -369,6 +339,10 @@ export function FamilyTab({
           <p className="empty-state">{t.noMessages}</p>
         )}
       </section>
+      </>
+      )}
+
+      {error ? <p role="alert" className="care-error family-wide">{error}</p> : null}
     </div>
   );
 }

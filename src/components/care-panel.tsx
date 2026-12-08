@@ -73,7 +73,7 @@ const W = {
 const fmt = (value: string | null, lang: Lang) =>
   value ? new Date(value).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
-export function VaccineList({ data, lang, onRemove, given }: { data: CareRecord["vaccines"]; lang: Lang; onRemove?: (id: string) => void; given?: CareRecord["given"] }) {
+export function VaccineList({ data, lang, onRemove, given, fold }: { data: CareRecord["vaccines"]; lang: Lang; onRemove?: (id: string) => void; given?: CareRecord["given"]; fold?: boolean }) {
   const t = W[lang];
   const idOf = (row: VaccineRow) => given?.find((g) => g.vaccine === row.vaccine && g.dose === row.dose)?.id;
   return (
@@ -87,6 +87,7 @@ export function VaccineList({ data, lang, onRemove, given }: { data: CareRecord[
           t.noneDue
         )}
       </p>
+      <VaccineRows fold={fold} count={data.rows.length} lang={lang}>
       <ul className="vaccine-list">
         {data.rows.map((row) => {
           const id = idOf(row);
@@ -106,8 +107,20 @@ export function VaccineList({ data, lang, onRemove, given }: { data: CareRecord[
           );
         })}
       </ul>
+      </VaccineRows>
       <p className="text-xs opacity-75">{data.note}</p>
     </div>
+  );
+}
+
+/** The full dose list, folded behind "Show all doses" where space is tight. */
+function VaccineRows({ fold, count, lang, children }: { fold?: boolean; count: number; lang: Lang; children: React.ReactNode }) {
+  if (!fold) return <>{children}</>;
+  return (
+    <details className="vaccine-fold">
+      <summary>{lang === "hi" ? `सभी ${count} खुराक देखें` : `Show all ${count} doses`}</summary>
+      {children}
+    </details>
   );
 }
 

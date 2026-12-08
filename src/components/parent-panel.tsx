@@ -1,7 +1,7 @@
 import { PrefsMenu } from "@/components/prefs-corner";
 import { GlassHeading, GlassTitle, LiveLine } from "@/components/live-line";
 import { DemoDeskButton } from "@/components/demo-desk";
-import { EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
+import { AlertsToggle, EmergencyLoginBanner, ParentEmergency } from "@/components/emergency";
 import { GrowthChart, HealthHelper, VaccineList } from "@/components/care-panel";
 import { CheckupsPanel } from "@/components/checkups";
 import { FadingPhotos, PhotoCarousel } from "@/components/photo-carousel";
@@ -21,7 +21,7 @@ const REPLIES = [
   ["call", "Call"],
 ] as const;
 
-type Tab = "child" | "reports" | "family" | "logs" | "class" | "feedback";
+type Tab = "child" | "reports" | "family" | "nurse" | "logs" | "class" | "feedback";
 
 function HelpMark({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -98,7 +98,7 @@ type Room = {
   disclaimer?: string;
 };
 
-export function TabGlyph({ name }: { name: "child" | "reports" | "family" | "logs" | "class" | "feedback" | "home" | "out" }) {
+export function TabGlyph({ name }: { name: "child" | "reports" | "family" | "nurse" | "logs" | "class" | "feedback" | "home" | "out" }) {
   // Outline icons, the same style as the staff console.
   const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
   if (name === "child") {
@@ -123,6 +123,14 @@ export function TabGlyph({ name }: { name: "child" | "reports" | "family" | "log
       <svg {...common}>
         <path d="M12 20.5s-7.5-4.4-7.5-10A4.2 4.2 0 0112 7.8a4.2 4.2 0 017.5 2.7c0 5.6-7.5 10-7.5 10z" />
         <path d="M9 12.5l2 2 4-4" />
+      </svg>
+    );
+  }
+  if (name === "nurse") {
+    return (
+      <svg {...common}>
+        <path d="M4.5 6.5a2 2 0 012-2h11a2 2 0 012 2v8a2 2 0 01-2 2H10l-4 3.5v-3.5h0a2 2 0 01-1.5-2z" />
+        <path d="M9 10.5h6" />
       </svg>
     );
   }
@@ -165,11 +173,12 @@ export function TabGlyph({ name }: { name: "child" | "reports" | "family" | "log
   );
 }
 
-const TABS: { id: Tab; label: "myChild" | "reportsTab" | "familyTab" | "logs" | "classTab" }[] = [
+const TABS: { id: Tab; label: "myChild" | "reportsTab" | "familyTab" | "nurseTab" | "logs" | "classTab" }[] = [
   { id: "child", label: "myChild" },
+  { id: "logs", label: "logs" },
   { id: "reports", label: "reportsTab" },
   { id: "family", label: "familyTab" },
-  { id: "logs", label: "logs" },
+  { id: "nurse", label: "nurseTab" },
   { id: "class", label: "classTab" },
 ];
 
@@ -178,7 +187,9 @@ const PARENT_TEXT = {
     myChild: "My child",
     reportsTab: "Check-ups",
     familyTab: "Consent",
-    changeInfo: "Change health info, consent or raise a concern",
+    nurseTab: "Talk to the nurse",
+    alertsTitle: "Phone alerts",
+    changeInfo: "Update health info or tell the nurse",
     logs: "Logs",
     classTab: "Class",
     feedback: "Feedback",
@@ -265,7 +276,9 @@ const PARENT_TEXT = {
     myChild: "मेरा बच्चा",
     reportsTab: "जाँच",
     familyTab: "सहमति",
-    changeInfo: "स्वास्थ्य जानकारी बदलें, सहमति दें या चिंता बताएँ",
+    nurseTab: "नर्स से बात करें",
+    alertsTitle: "फ़ोन अलर्ट",
+    changeInfo: "स्वास्थ्य जानकारी बदलें या नर्स को बताएँ",
     logs: "लॉग",
     classTab: "कक्षा",
     feedback: "प्रतिक्रिया",
@@ -1066,7 +1079,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
                   <li><span aria-hidden="true">📞</span><span><b>{say(lang, "phone")}</b>{child.phone || say(lang, "notRecorded")}</span></li>
                 </ul>
                 <div className="child-actions">
-                  <button type="button" onClick={() => setTab("family")} className="cb-primary cb-pop justify-center">{say(lang, "changeInfo")}</button>
+                  <button type="button" onClick={() => setTab("nurse")} className="cb-primary cb-pop justify-center">{say(lang, "changeInfo")}</button>
                   <button type="button" onClick={downloadRecord} className="cb-secondary cb-pop justify-center">⬇ {say(lang, "download")}</button>
                   <button type="button" onClick={() => void setAway(Boolean(child.awayToday))} className={`cb-secondary cb-pop justify-center${child.awayToday ? " is-away" : ""}`}>
                     {child.awayToday ? say(lang, "awayUndo") : `🏠 ${say(lang, "away")}`}
@@ -1098,7 +1111,7 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
                 <>
                   <section className="dm-card care-box">
                     <h3 className="care-title">{lang === "hi" ? "टीकाकरण" : "Vaccinations"}</h3>
-                    <VaccineList data={care.vaccines} lang={lang} />
+                    <VaccineList data={care.vaccines} lang={lang} fold />
                   </section>
                   <section className="dm-card care-box">
                     <h3 className="care-title">{lang === "hi" ? "विकास (WHO चार्ट)" : "Growth (WHO chart)"}</h3>
@@ -1106,30 +1119,28 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
                   </section>
                 </>
               ) : null}
-              <section className="dm-card care-box">
-                <h3 className="care-title">{lang === "hi" ? "स्वास्थ्य जानकारी (निदान नहीं)" : "Health information (not a diagnosis)"}</h3>
-                <HealthHelper lang={lang} />
-              </section>
             </div>
           ) : null}
 
-          {tab === "family" && studentId && child ? (
+          {(tab === "family" || tab === "nurse") && studentId && child ? (
             <FamilyTab
-              key={child.admissionNumber}
+              key={`${child.admissionNumber}-${tab}`}
+              part={tab === "family" ? "consent" : "nurse"}
               lang={lang}
               studentId={studentId}
               code={code}
               family={family}
-              latest={(() => {
-                const row = records.find((item) => item.alert_status === "sent");
-                return row ? { visitedAt: row.visited_at, action: row.action, emergency: row.notice_kind === "emergency", seen: row.parent_ack !== "none" } : null;
-              })()}
               allergy={child.allergy || ""}
               medicinePermission={child.medicinePermission}
               onMedicine={(permission) => saveChildCare(permission)}
-              onOpenLogs={() => setTab("logs")}
               onChanged={refreshNow}
             />
+          ) : null}
+          {tab === "nurse" ? (
+            <section className="dm-card care-box mt-4">
+              <h3 className="care-title">{lang === "hi" ? "डॉक्टर से पहले: सामान्य जानकारी (निदान नहीं)" : "Before the doctor: general information (not a diagnosis)"}</h3>
+              <HealthHelper lang={lang} />
+            </section>
           ) : null}
 
           {tab === "reports" && studentId ? (
@@ -1150,6 +1161,12 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
             />
           ) : null}
 
+          {tab === "logs" && studentId ? (
+            <section className="dm-card care-box mb-4">
+              <h3 className="care-title">🔔 {say(lang, "alertsTitle")}</h3>
+              <AlertsToggle studentId={studentId} code={code} lang={lang} />
+            </section>
+          ) : null}
           {tab === "logs" && child ? <VisitDownloads lang={lang} child={child} visits={records} /> : null}
 
           {tab === "logs" ? (
@@ -1366,6 +1383,12 @@ export function ParentPanel({ embedded = false, role, shell }: { embedded?: bool
             ? "This is your child’s page. The coloured bar shows the name, class, and ID. Below that are the photo, gender, date of birth, blood group, height, weight, BMI, and any known condition. You cannot open another child’s page."
             : tab === "logs"
               ? "A log is a visit the medical room has sent to you. The arrow opens it. Inside you see symptoms, injuries, temperature in Celsius and Fahrenheit, and the note. Tap Seen, Contacted school, or Call. If there is no log, no notice has been sent."
+              : tab === "reports"
+                ? "Check-ups shows your child's school health check results and deworming dates. You can also add a report from your own doctor."
+              : tab === "family"
+                ? "Consent is where you say yes or no to health camps for your child's class, and whether the medical room may give basic medicine."
+              : tab === "nurse"
+                ? "Talk to the nurse: tell the medical room about a fever, allergy, injury or treatment, update health information, and read the nurse's replies."
               : tab === "class"
                 ? "The ring is your child’s class over the last 3 days. The percent is how many students logged a symptom, not a mark for your child. Green means usual. Amber means the medical room may look again. Red means more students were seen than usual. This is a pattern only. It is not a diagnosis and it does not mean there is an outbreak."
                 : "Here you can say how easy the page was. 1 is hard and 5 is easy. A written comment is optional. Send feedback saves it."

@@ -1251,3 +1251,11 @@ html.lg-site-dark .vaccine-next.is-overdue,.lg-app-dark .vaccine-next.is-overdue
   .child-avatar{width:3.2rem;height:3.2rem;font-size:1.5rem}
   .child-notice{width:100%;justify-content:center}
 }
+
+/* Parent portal: the vaccine doses fold away under the next-due line. */
+.vaccine-fold > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: #1e4d3a; padding: 0.35rem 0.1rem; }
+.vaccine-fold > summary::-webkit-details-marker { display: none; }
+.vaccine-fold > summary::before { content: "▸"; transition: transform 0.2s; }
+.vaccine-fold[open] > summary::before { transform: rotate(90deg); }
+.vaccine-fold[open] > summary { margin-bottom: 0.4rem; }
+html.lg-site-dark .vaccine-fold > summary { color: #9fd9bd; }
