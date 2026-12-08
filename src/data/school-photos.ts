@@ -36,14 +36,14 @@ export const PHOTO_SETS = {
   about: ["medicalRoom", "checkupEars", "staffTest", "checkupHeight"],
   signin: ["gutSnack", "checkupBp", "menstrualKits", "medicalRoom"],
   parentCheckups: ["checkupHeight", "checkupBp", "checkupEyes", "checkupEars"],
-  webinars: ["menstrualKits", "gutSnack", "bloodCert", "checkupEyes", "staffTest", "medicalRoom"],
+  webinars: ["gutTalk", "menstrualPosters", "mindFriends", "gutSnack", "menstrualKits"],
   health: {
     "blood-bank": ["bloodDonor", "bloodCert"],
     nutrition: ["checkupWeight", "checkupHeight"],
     deworming: ["deworming"],
     mind: ["mindFriends", "medicalRoom"],
-    camps: ["bloodVan", "menstrualPosters"],
+    camps: ["checkupBp", "bloodVan"],
     "before-the-doctor": ["checkupEars", "checkupEyes"],
-    council: ["medicalRoom", "menstrualPosters"],
+    council: ["medicalRoom"],
   } as Record<string, Key[]>,
 } satisfies Record<string, Key[] | Record<string, Key[]>>;

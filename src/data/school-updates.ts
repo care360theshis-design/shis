@@ -38,12 +38,6 @@ export const whatsNew: SchoolUpdate[] = [
     imageShape: "tall",
   },
   {
-    date: "2026-10-17",
-    title: "Bal Bharati Public School, Noida hosts Pragyan – The STEAM Confluence",
-    note: "Students of Classes VI to VIII presented a morning of science, technology, engineering, arts and maths to their parents. The Guest of Honour was a scientist from the Technology Development Board, Department of Science and Technology.",
-    href: "https://bbpsnoida.balbharati.org/",
-  },
-  {
     date: "2026-09-03",
     title: "“Eat Well Live Well” begins in 75 Delhi CM SHRI schools",
     note: "About 30,000 children learn healthy habits through practical lessons on food, hygiene and physical activity.",
@@ -67,12 +61,6 @@ export const whatsNew: SchoolUpdate[] = [
     title: "Bal Bharati Public Schools launch Yog Sankalp across all 26 schools",
     note: "The Child Education Society began a month-long yoga and wellness programme in every Bal Bharati Public School, with short videos on physical, mental and emotional well-being for students and parents. It ends on 21 June, International Day of Yoga.",
     href: "https://educationworld.in/child-education-society-launches-yog-sankalp-across-bal-bharati-schools/",
-  },
-  {
-    date: "2026-05-02",
-    title: "Bal Bharati Public School, Noida holds its 21st Investiture Ceremony",
-    note: "The new Student Council for 2026–27 took charge. The Chief Guest was a senior urology consultant from Sir Ganga Ram Hospital.",
-    href: "https://bbpsnoida.balbharati.org/",
   },
   {
     date: "2026-02-28",
@@ -103,15 +91,6 @@ export const webinars: SchoolUpdate[] = [
     image: "/menstrual-health-posters.jpg",
     imageAlt: "Students hold posters on the use and disposal of sanitary napkins beside the Menstrual Health and Hygiene Management slide",
     imageShape: "photo",
-  },
-  {
-    date: "2026-09-19",
-    title: "Cancer Awareness on Wheels — screening at school",
-    note: "Saturday, 10 AM to 1 PM at BBPS Pitampura. Rajiv Gandhi Cancer Institute and Research Centre with the BBPS Pitampura Alumni Association: mammography, Pap smear, oral and ENT checks, blood pressure and blood sugar.",
-    href: "https://alumni.balbharatipp.org",
-    image: "/cancer-awareness-on-wheels.jpg",
-    imageAlt: "Poster: Cancer Awareness on Wheels at BBPS Pitampura",
-    imageShape: "tall",
   },
   {
     date: "2026-09-29",

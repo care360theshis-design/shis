@@ -94,11 +94,11 @@ const COPY = {
     mostTag: "Most seen",
     mostSign: "Sign in to see your own child’s class.",
     newsTitle: "What's new",
-    webinarTitle: "Webinars",
+    webinarTitle: "Talks and webinars",
     newsEmpty: "Nothing has been listed yet.",
     viewItem: "View",
     navNews: "What's new",
-    navWebinars: "Webinars",
+    navWebinars: "Talks and webinars",
   },
   hi: {
     audiences: [
@@ -183,11 +183,11 @@ const COPY = {
     mostTag: "सबसे अधिक देखे गए",
     mostSign: "अपने बच्चे की कक्षा देखने के लिए प्रवेश करें।",
     newsTitle: "नया क्या है",
-    webinarTitle: "वेबिनार",
+    webinarTitle: "वार्ता और वेबिनार",
     newsEmpty: "अभी कुछ सूची में नहीं है।",
     viewItem: "देखें",
     navNews: "नया क्या है",
-    navWebinars: "वेबिनार",
+    navWebinars: "वार्ता और वेबिनार",
   },
 } as const;
 
@@ -245,10 +245,10 @@ const GROUPS: { id: Group; icon: IconName; en: string; hi: string; lead: { en: s
     icon: "news",
     en: "Updates",
     hi: "अपडेट",
-    lead: { en: "News from the medical room and recorded webinars.", hi: "मेडिकल रूम से समाचार और रिकॉर्ड किए वेबिनार।" },
+    lead: { en: "News from the medical room, and health talks and webinars at school.", hi: "मेडिकल रूम से समाचार, और स्कूल की स्वास्थ्य वार्ताएँ और वेबिनार।" },
     items: [
       { id: "whats-new", icon: "news", en: "What's new", hi: "नया क्या है" },
-      { id: "webinars", icon: "video", en: "Webinars", hi: "वेबिनार" },
+      { id: "webinars", icon: "video", en: "Talks and webinars", hi: "वार्ता और वेबिनार" },
     ],
   },
   {
